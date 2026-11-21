@@ -1,0 +1,844 @@
+{
+  "status": "checked-no-clean-replacements-published",
+  "checkedAt": "2026-11-21T05:24:48.726330+00:00",
+  "scope": {
+    "series": "May/June 2026",
+    "geography9696": {
+      "kinds": ["qp", "ms", "in"],
+      "components": [12, 22, 32, 42]
+    },
+    "biology9700": {
+      "kinds": ["ms"],
+      "components": [14, 24, 37, 38, 44, 54]
+    }
+  },
+  "summary": {
+    "targetFiles": 18,
+    "downloadedCandidates": 36,
+    "pagesPerSource": 216,
+    "azIdenticalToRetainedOriginals": 18,
+    "azPapaCambridgeMarkedPages": 216,
+    "xtremePapersSiteMarkedFiles": 18,
+    "xtremePapersSiteMarkedPages": 216,
+    "cleanReplacementFiles": 0,
+    "productionChanges": 0,
+    "remainingOriginalFiles": 18,
+    "physicalPrintTested": false
+  },
+  "method": [
+    "Download actual public PDFs linked by each site; require HTTP 200 and PDF signature.",
+    "Recompute SHA-256 for all 36 candidates and 18 retained deployment originals.",
+    "Compare page counts, dimensions, extracted official words and displayed raster images; investigate representation differences.",
+    "Scan recursive page/Form content and extracted text for known archive strings; inspect metadata and optional content separately.",
+    "Render every XtremePapers page footer; manually identify every distinct pixel-hash group as the site URL. All 216 pages are covered.",
+    "Visually inspect all 24 Geography Insert pages and anomalous Biology images/formula."
+  ],
+  "limitations": [
+    "Known-string scan negatives do not establish absence of page marks: XtremePapers branding is vector outlines.",
+    "No physical printing was performed. Full official vector-content equivalence is not asserted.",
+    "Original baseline is the retained file used for deployment, not a newly downloaded authenticated Cambridge original.",
+    "Findings apply to these exact 2026 files and hashes; no site-wide or other-year claim is made."
+  ],
+  "existingCopyrightOmissions": [
+    {
+      "filename": "9696_s26_in_12.pdf",
+      "page": 2,
+      "figure": "Figure 1.1 for Question 1"
+    },
+    {
+      "filename": "9696_s26_in_32.pdf",
+      "page": 2,
+      "figure": "Figure 1.1 for Question 1"
+    },
+    {
+      "filename": "9696_s26_in_32.pdf",
+      "page": 3,
+      "figure": "Figure 1.2 for Question 1"
+    }
+  ],
+  "xtremePapersImageDifferences": [
+    {
+      "filename": "9696_s26_in_22.pdf",
+      "page": 4,
+      "originalPixels": [2837, 1600],
+      "candidatePixels": [1418, 800],
+      "resizedMeanAbsolutePixelDifference": [
+        13.881609661495064, 12.836638751763047, 16.67226110719323
+      ]
+    },
+    {
+      "filename": "9696_s26_in_32.pdf",
+      "page": 6,
+      "originalPixels": [2835, 1884],
+      "candidatePixels": [1417, 942],
+      "resizedMeanAbsolutePixelDifference": [
+        13.046839484752184, 13.044439150323566, 23.869073144273283
+      ]
+    },
+    {
+      "filename": "9700_s26_ms_24.pdf",
+      "page": 10,
+      "originalPixels": [560, 335],
+      "candidatePixels": [560, 335],
+      "observation": "Same image placement and dimensions; decoded pixels differ, mean absolute sample difference 3.02166/255. Axis, ticks and curve retained in visual comparison."
+    }
+  ],
+  "reviewedFormulaDifference": {
+    "filename": "9700_s26_ms_54.pdf",
+    "page": 16,
+    "observation": "Same formula characters and character origins within 0.001pt; font bounding boxes differ. Visual comparison did not identify a missing formula."
+  },
+  "files": [
+    {
+      "filename": "9696_s26_in_12.pdf",
+      "pages": 4,
+      "originalSha256": "aec5149ee4fb1bc8bf8a3a09e3b39e26c30d836d4769fa44bd3c4aa05e1d73dc",
+      "az": {
+        "url": "https://azpastpapers.com/api/past-papers/CIE/Cambridge%20AS%20A%20Level/Geography%20-%209696/2026/May%20%E2%80%93%20June/9696_s26_in_12.pdf",
+        "sha256": "aec5149ee4fb1bc8bf8a3a09e3b39e26c30d836d4769fa44bd3c4aa05e1d73dc",
+        "bytes": 355146,
+        "sameBytesAsRetainedDeployedOriginal": true,
+        "papaCambridgePageMarkerCount": 4,
+        "decision": "rejected-existing-papacambridge-page-marks"
+      },
+      "xtremePapers": {
+        "url": "https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Geography%20%289696%29/9696_s26_in_12.pdf",
+        "sha256": "a38ff824618f661b87e5ac55b5bb8da2ba1974eca4e4356d5c6632c17b1c84bd",
+        "bytes": 249945,
+        "sameBytesAsRetainedDeployedOriginal": false,
+        "knownStringPageMarkerCount": 0,
+        "knownMetadataMarkers": [],
+        "optionalContentPresent": false,
+        "visiblePageMark": "https://xtremepape.rs/",
+        "visiblePageMarkCount": 4,
+        "footerPixelHashGroups": [
+          {
+            "sha256": "f21403eaf56f4e452f6bfdfa2e2129eea667b626e101fcb64194de1989b8673d",
+            "pages": [1, 2, 3, 4]
+          }
+        ],
+        "samePageCountAndGeometryWithinPointOnePt": true,
+        "extractedOfficialWordInventoriesMatch": true,
+        "decision": "rejected-third-party-vector-footer"
+      },
+      "existingCopyrightOmissions": [
+        {
+          "filename": "9696_s26_in_12.pdf",
+          "page": 2,
+          "figure": "Figure 1.1 for Question 1"
+        }
+      ]
+    },
+    {
+      "filename": "9696_s26_in_22.pdf",
+      "pages": 4,
+      "originalSha256": "b0f1a039ef31b3a715fa46b7d34b58644ecdc042dd26948f63ded12cac43b66e",
+      "az": {
+        "url": "https://azpastpapers.com/api/past-papers/CIE/Cambridge%20AS%20A%20Level/Geography%20-%209696/2026/May%20%E2%80%93%20June/9696_s26_in_22.pdf",
+        "sha256": "b0f1a039ef31b3a715fa46b7d34b58644ecdc042dd26948f63ded12cac43b66e",
+        "bytes": 3888271,
+        "sameBytesAsRetainedDeployedOriginal": true,
+        "papaCambridgePageMarkerCount": 4,
+        "decision": "rejected-existing-papacambridge-page-marks"
+      },
+      "xtremePapers": {
+        "url": "https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Geography%20%289696%29/9696_s26_in_22.pdf",
+        "sha256": "51076ece977fcc79eb6739fb1619b460c0309e3a6454bf1517d5dc858bbbf931",
+        "bytes": 417080,
+        "sameBytesAsRetainedDeployedOriginal": false,
+        "knownStringPageMarkerCount": 0,
+        "knownMetadataMarkers": [],
+        "optionalContentPresent": false,
+        "visiblePageMark": "https://xtremepape.rs/",
+        "visiblePageMarkCount": 4,
+        "footerPixelHashGroups": [
+          {
+            "sha256": "f21403eaf56f4e452f6bfdfa2e2129eea667b626e101fcb64194de1989b8673d",
+            "pages": [1, 2, 3, 4]
+          }
+        ],
+        "samePageCountAndGeometryWithinPointOnePt": true,
+        "extractedOfficialWordInventoriesMatch": true,
+        "decision": "rejected-third-party-vector-footer"
+      },
+      "existingCopyrightOmissions": []
+    },
+    {
+      "filename": "9696_s26_in_32.pdf",
+      "pages": 8,
+      "originalSha256": "bb337c5ea230d66204672c4488bc58d53fbc4f615ae7a5ef0c55fcba3d555e3b",
+      "az": {
+        "url": "https://azpastpapers.com/api/past-papers/CIE/Cambridge%20AS%20A%20Level/Geography%20-%209696/2026/May%20%E2%80%93%20June/9696_s26_in_32.pdf",
+        "sha256": "bb337c5ea230d66204672c4488bc58d53fbc4f615ae7a5ef0c55fcba3d555e3b",
+        "bytes": 3618171,
+        "sameBytesAsRetainedDeployedOriginal": true,
+        "papaCambridgePageMarkerCount": 8,
+        "decision": "rejected-existing-papacambridge-page-marks"
+      },
+      "xtremePapers": {
+        "url": "https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Geography%20%289696%29/9696_s26_in_32.pdf",
+        "sha256": "761224b2a48ffaee376327e25c6f7212e04f68c8d8f546bd7c7596b633acedcc",
+        "bytes": 508695,
+        "sameBytesAsRetainedDeployedOriginal": false,
+        "knownStringPageMarkerCount": 0,
+        "knownMetadataMarkers": [],
+        "optionalContentPresent": false,
+        "visiblePageMark": "https://xtremepape.rs/",
+        "visiblePageMarkCount": 8,
+        "footerPixelHashGroups": [
+          {
+            "sha256": "f21403eaf56f4e452f6bfdfa2e2129eea667b626e101fcb64194de1989b8673d",
+            "pages": [1, 2, 3, 4, 5, 6, 7, 8]
+          }
+        ],
+        "samePageCountAndGeometryWithinPointOnePt": true,
+        "extractedOfficialWordInventoriesMatch": true,
+        "decision": "rejected-third-party-vector-footer"
+      },
+      "existingCopyrightOmissions": [
+        {
+          "filename": "9696_s26_in_32.pdf",
+          "page": 2,
+          "figure": "Figure 1.1 for Question 1"
+        },
+        {
+          "filename": "9696_s26_in_32.pdf",
+          "page": 3,
+          "figure": "Figure 1.2 for Question 1"
+        }
+      ]
+    },
+    {
+      "filename": "9696_s26_in_42.pdf",
+      "pages": 8,
+      "originalSha256": "edba4a36a8e8c49ef42c5103509625d55c5c16b17f583d4b0f63952d0dde51eb",
+      "az": {
+        "url": "https://azpastpapers.com/api/past-papers/CIE/Cambridge%20AS%20A%20Level/Geography%20-%209696/2026/May%20%E2%80%93%20June/9696_s26_in_42.pdf",
+        "sha256": "edba4a36a8e8c49ef42c5103509625d55c5c16b17f583d4b0f63952d0dde51eb",
+        "bytes": 1325507,
+        "sameBytesAsRetainedDeployedOriginal": true,
+        "papaCambridgePageMarkerCount": 8,
+        "decision": "rejected-existing-papacambridge-page-marks"
+      },
+      "xtremePapers": {
+        "url": "https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Geography%20%289696%29/9696_s26_in_42.pdf",
+        "sha256": "86a6ff66480a61d7dae2315ba92d850eae9debb7597bfa298a8dd893e0c08a45",
+        "bytes": 453179,
+        "sameBytesAsRetainedDeployedOriginal": false,
+        "knownStringPageMarkerCount": 0,
+        "knownMetadataMarkers": [],
+        "optionalContentPresent": false,
+        "visiblePageMark": "https://xtremepape.rs/",
+        "visiblePageMarkCount": 8,
+        "footerPixelHashGroups": [
+          {
+            "sha256": "f21403eaf56f4e452f6bfdfa2e2129eea667b626e101fcb64194de1989b8673d",
+            "pages": [1, 2, 3, 4, 5, 6, 7, 8]
+          }
+        ],
+        "samePageCountAndGeometryWithinPointOnePt": true,
+        "extractedOfficialWordInventoriesMatch": true,
+        "decision": "rejected-third-party-vector-footer"
+      },
+      "existingCopyrightOmissions": []
+    },
+    {
+      "filename": "9696_s26_ms_12.pdf",
+      "pages": 18,
+      "originalSha256": "18c317b1a7194f997bea5e68aae683fec66e60a978f3e1c38124c6f822c80626",
+      "az": {
+        "url": "https://azpastpapers.com/api/past-papers/CIE/Cambridge%20AS%20A%20Level/Geography%20-%209696/2026/May%20%E2%80%93%20June/9696_s26_ms_12.pdf",
+        "sha256": "18c317b1a7194f997bea5e68aae683fec66e60a978f3e1c38124c6f822c80626",
+        "bytes": 1182022,
+        "sameBytesAsRetainedDeployedOriginal": true,
+        "papaCambridgePageMarkerCount": 18,
+        "decision": "rejected-existing-papacambridge-page-marks"
+      },
+      "xtremePapers": {
+        "url": "https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Geography%20%289696%29/9696_s26_ms_12.pdf",
+        "sha256": "53e7708b7f8b92e12d45287cba19ebd19a425138ea26a246c674099cddf3a1db",
+        "bytes": 297610,
+        "sameBytesAsRetainedDeployedOriginal": false,
+        "knownStringPageMarkerCount": 0,
+        "knownMetadataMarkers": [],
+        "optionalContentPresent": false,
+        "visiblePageMark": "https://xtremepape.rs/",
+        "visiblePageMarkCount": 18,
+        "footerPixelHashGroups": [
+          {
+            "sha256": "9372a51eca137c587bf2724c83e6ef0cf35f6b65630def6ebfb9ae3976ee74ee",
+            "pages": [1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+          },
+          {
+            "sha256": "3c7c65cded7ea92b7ea05a3e8c2d3eff6f7f46c4a095d600bb4205da98fac9e9",
+            "pages": [3, 4]
+          }
+        ],
+        "samePageCountAndGeometryWithinPointOnePt": true,
+        "extractedOfficialWordInventoriesMatch": true,
+        "decision": "rejected-third-party-vector-footer"
+      },
+      "existingCopyrightOmissions": []
+    },
+    {
+      "filename": "9696_s26_ms_22.pdf",
+      "pages": 21,
+      "originalSha256": "f29eeeafc678edc0acfe1c8bb74f83d49822c497fcb8f25a25f8f8c275f4ca68",
+      "az": {
+        "url": "https://azpastpapers.com/api/past-papers/CIE/Cambridge%20AS%20A%20Level/Geography%20-%209696/2026/May%20%E2%80%93%20June/9696_s26_ms_22.pdf",
+        "sha256": "f29eeeafc678edc0acfe1c8bb74f83d49822c497fcb8f25a25f8f8c275f4ca68",
+        "bytes": 1315690,
+        "sameBytesAsRetainedDeployedOriginal": true,
+        "papaCambridgePageMarkerCount": 21,
+        "decision": "rejected-existing-papacambridge-page-marks"
+      },
+      "xtremePapers": {
+        "url": "https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Geography%20%289696%29/9696_s26_ms_22.pdf",
+        "sha256": "0eeeaf6ca48116c06ba6c118601fd513ee3819f2d1cf862145110f2d67869aa9",
+        "bytes": 324211,
+        "sameBytesAsRetainedDeployedOriginal": false,
+        "knownStringPageMarkerCount": 0,
+        "knownMetadataMarkers": [],
+        "optionalContentPresent": false,
+        "visiblePageMark": "https://xtremepape.rs/",
+        "visiblePageMarkCount": 21,
+        "footerPixelHashGroups": [
+          {
+            "sha256": "9372a51eca137c587bf2724c83e6ef0cf35f6b65630def6ebfb9ae3976ee74ee",
+            "pages": [1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
+          },
+          {
+            "sha256": "3c7c65cded7ea92b7ea05a3e8c2d3eff6f7f46c4a095d600bb4205da98fac9e9",
+            "pages": [3, 4]
+          }
+        ],
+        "samePageCountAndGeometryWithinPointOnePt": true,
+        "extractedOfficialWordInventoriesMatch": true,
+        "decision": "rejected-third-party-vector-footer"
+      },
+      "existingCopyrightOmissions": []
+    },
+    {
+      "filename": "9696_s26_ms_32.pdf",
+      "pages": 26,
+      "originalSha256": "6d0c27f653a49aad8a85cd8d3f8f1ba8a7fcf14caed9472f625c8a2e85238765",
+      "az": {
+        "url": "https://azpastpapers.com/api/past-papers/CIE/Cambridge%20AS%20A%20Level/Geography%20-%209696/2026/May%20%E2%80%93%20June/9696_s26_ms_32.pdf",
+        "sha256": "6d0c27f653a49aad8a85cd8d3f8f1ba8a7fcf14caed9472f625c8a2e85238765",
+        "bytes": 1596849,
+        "sameBytesAsRetainedDeployedOriginal": true,
+        "papaCambridgePageMarkerCount": 26,
+        "decision": "rejected-existing-papacambridge-page-marks"
+      },
+      "xtremePapers": {
+        "url": "https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Geography%20%289696%29/9696_s26_ms_32.pdf",
+        "sha256": "06dc653ea0b7bc1c6da1331d0e1c85e4e029203c3b6030ae377942bf206be94f",
+        "bytes": 359269,
+        "sameBytesAsRetainedDeployedOriginal": false,
+        "knownStringPageMarkerCount": 0,
+        "knownMetadataMarkers": [],
+        "optionalContentPresent": false,
+        "visiblePageMark": "https://xtremepape.rs/",
+        "visiblePageMarkCount": 26,
+        "footerPixelHashGroups": [
+          {
+            "sha256": "9372a51eca137c587bf2724c83e6ef0cf35f6b65630def6ebfb9ae3976ee74ee",
+            "pages": [
+              1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+              26
+            ]
+          },
+          {
+            "sha256": "3c7c65cded7ea92b7ea05a3e8c2d3eff6f7f46c4a095d600bb4205da98fac9e9",
+            "pages": [3, 4]
+          }
+        ],
+        "samePageCountAndGeometryWithinPointOnePt": true,
+        "extractedOfficialWordInventoriesMatch": true,
+        "decision": "rejected-third-party-vector-footer"
+      },
+      "existingCopyrightOmissions": []
+    },
+    {
+      "filename": "9696_s26_ms_42.pdf",
+      "pages": 23,
+      "originalSha256": "9c94490442a9b6c7e515328c16c37cb85be6c793ab24a18851d0015c3f054ab9",
+      "az": {
+        "url": "https://azpastpapers.com/api/past-papers/CIE/Cambridge%20AS%20A%20Level/Geography%20-%209696/2026/May%20%E2%80%93%20June/9696_s26_ms_42.pdf",
+        "sha256": "9c94490442a9b6c7e515328c16c37cb85be6c793ab24a18851d0015c3f054ab9",
+        "bytes": 1411069,
+        "sameBytesAsRetainedDeployedOriginal": true,
+        "papaCambridgePageMarkerCount": 23,
+        "decision": "rejected-existing-papacambridge-page-marks"
+      },
+      "xtremePapers": {
+        "url": "https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Geography%20%289696%29/9696_s26_ms_42.pdf",
+        "sha256": "9700ccfced73ff52dd27ea8c5b66c4e5edec4c0ceca85090edd1fea5195c0059",
+        "bytes": 334931,
+        "sameBytesAsRetainedDeployedOriginal": false,
+        "knownStringPageMarkerCount": 0,
+        "knownMetadataMarkers": [],
+        "optionalContentPresent": false,
+        "visiblePageMark": "https://xtremepape.rs/",
+        "visiblePageMarkCount": 23,
+        "footerPixelHashGroups": [
+          {
+            "sha256": "9372a51eca137c587bf2724c83e6ef0cf35f6b65630def6ebfb9ae3976ee74ee",
+            "pages": [1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+          },
+          {
+            "sha256": "3c7c65cded7ea92b7ea05a3e8c2d3eff6f7f46c4a095d600bb4205da98fac9e9",
+            "pages": [3, 4]
+          }
+        ],
+        "samePageCountAndGeometryWithinPointOnePt": true,
+        "extractedOfficialWordInventoriesMatch": true,
+        "decision": "rejected-third-party-vector-footer"
+      },
+      "existingCopyrightOmissions": []
+    },
+    {
+      "filename": "9696_s26_qp_12.pdf",
+      "pages": 4,
+      "originalSha256": "4a449c76d21065cebd595d0f94add2853dc5c3d3989ed61ed0c64478b63bbabe",
+      "az": {
+        "url": "https://azpastpapers.com/api/past-papers/CIE/Cambridge%20AS%20A%20Level/Geography%20-%209696/2026/May%20%E2%80%93%20June/9696_s26_qp_12.pdf",
+        "sha256": "4a449c76d21065cebd595d0f94add2853dc5c3d3989ed61ed0c64478b63bbabe",
+        "bytes": 273462,
+        "sameBytesAsRetainedDeployedOriginal": true,
+        "papaCambridgePageMarkerCount": 4,
+        "decision": "rejected-existing-papacambridge-page-marks"
+      },
+      "xtremePapers": {
+        "url": "https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Geography%20%289696%29/9696_s26_qp_12.pdf",
+        "sha256": "1859e2b8f59a7e5d1256c68a07d302f729a784a3a21ce676ef36f46a1708c315",
+        "bytes": 124439,
+        "sameBytesAsRetainedDeployedOriginal": false,
+        "knownStringPageMarkerCount": 0,
+        "knownMetadataMarkers": [],
+        "optionalContentPresent": false,
+        "visiblePageMark": "https://xtremepape.rs/",
+        "visiblePageMarkCount": 4,
+        "footerPixelHashGroups": [
+          {
+            "sha256": "f21403eaf56f4e452f6bfdfa2e2129eea667b626e101fcb64194de1989b8673d",
+            "pages": [1, 2, 3, 4]
+          }
+        ],
+        "samePageCountAndGeometryWithinPointOnePt": true,
+        "extractedOfficialWordInventoriesMatch": true,
+        "decision": "rejected-third-party-vector-footer"
+      },
+      "existingCopyrightOmissions": []
+    },
+    {
+      "filename": "9696_s26_qp_22.pdf",
+      "pages": 4,
+      "originalSha256": "da58e101e4416a78f15b064dba945b4fd7588cf3a72be926370636103396804d",
+      "az": {
+        "url": "https://azpastpapers.com/api/past-papers/CIE/Cambridge%20AS%20A%20Level/Geography%20-%209696/2026/May%20%E2%80%93%20June/9696_s26_qp_22.pdf",
+        "sha256": "da58e101e4416a78f15b064dba945b4fd7588cf3a72be926370636103396804d",
+        "bytes": 272303,
+        "sameBytesAsRetainedDeployedOriginal": true,
+        "papaCambridgePageMarkerCount": 4,
+        "decision": "rejected-existing-papacambridge-page-marks"
+      },
+      "xtremePapers": {
+        "url": "https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Geography%20%289696%29/9696_s26_qp_22.pdf",
+        "sha256": "b11261604c89cdf93fcef65613efc8ca7f0f3b86a5d025849936ae618502694b",
+        "bytes": 125034,
+        "sameBytesAsRetainedDeployedOriginal": false,
+        "knownStringPageMarkerCount": 0,
+        "knownMetadataMarkers": [],
+        "optionalContentPresent": false,
+        "visiblePageMark": "https://xtremepape.rs/",
+        "visiblePageMarkCount": 4,
+        "footerPixelHashGroups": [
+          {
+            "sha256": "f21403eaf56f4e452f6bfdfa2e2129eea667b626e101fcb64194de1989b8673d",
+            "pages": [1, 2, 3, 4]
+          }
+        ],
+        "samePageCountAndGeometryWithinPointOnePt": true,
+        "extractedOfficialWordInventoriesMatch": true,
+        "decision": "rejected-third-party-vector-footer"
+      },
+      "existingCopyrightOmissions": []
+    },
+    {
+      "filename": "9696_s26_qp_32.pdf",
+      "pages": 4,
+      "originalSha256": "9c715f9f3e7b97cbdb89d5ff21c4ef63f13114249fbde1309d4865fa7c667653",
+      "az": {
+        "url": "https://azpastpapers.com/api/past-papers/CIE/Cambridge%20AS%20A%20Level/Geography%20-%209696/2026/May%20%E2%80%93%20June/9696_s26_qp_32.pdf",
+        "sha256": "9c715f9f3e7b97cbdb89d5ff21c4ef63f13114249fbde1309d4865fa7c667653",
+        "bytes": 273130,
+        "sameBytesAsRetainedDeployedOriginal": true,
+        "papaCambridgePageMarkerCount": 4,
+        "decision": "rejected-existing-papacambridge-page-marks"
+      },
+      "xtremePapers": {
+        "url": "https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Geography%20%289696%29/9696_s26_qp_32.pdf",
+        "sha256": "a643431c83be4596581c0b4e7c8148f1bdc89824af745fddf6dc9723f583c40c",
+        "bytes": 125656,
+        "sameBytesAsRetainedDeployedOriginal": false,
+        "knownStringPageMarkerCount": 0,
+        "knownMetadataMarkers": [],
+        "optionalContentPresent": false,
+        "visiblePageMark": "https://xtremepape.rs/",
+        "visiblePageMarkCount": 4,
+        "footerPixelHashGroups": [
+          {
+            "sha256": "f21403eaf56f4e452f6bfdfa2e2129eea667b626e101fcb64194de1989b8673d",
+            "pages": [1, 2, 3, 4]
+          }
+        ],
+        "samePageCountAndGeometryWithinPointOnePt": true,
+        "extractedOfficialWordInventoriesMatch": true,
+        "decision": "rejected-third-party-vector-footer"
+      },
+      "existingCopyrightOmissions": []
+    },
+    {
+      "filename": "9696_s26_qp_42.pdf",
+      "pages": 4,
+      "originalSha256": "45e87135e1765dcf25b6ca5d55e5ea80d308cfea15f7825cedbef522d4470db8",
+      "az": {
+        "url": "https://azpastpapers.com/api/past-papers/CIE/Cambridge%20AS%20A%20Level/Geography%20-%209696/2026/May%20%E2%80%93%20June/9696_s26_qp_42.pdf",
+        "sha256": "45e87135e1765dcf25b6ca5d55e5ea80d308cfea15f7825cedbef522d4470db8",
+        "bytes": 274400,
+        "sameBytesAsRetainedDeployedOriginal": true,
+        "papaCambridgePageMarkerCount": 4,
+        "decision": "rejected-existing-papacambridge-page-marks"
+      },
+      "xtremePapers": {
+        "url": "https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Geography%20%289696%29/9696_s26_qp_42.pdf",
+        "sha256": "d77a63689c060ede70a1a5697c7b9a6b93b8de9f7626f719c67b4589b94630ec",
+        "bytes": 127006,
+        "sameBytesAsRetainedDeployedOriginal": false,
+        "knownStringPageMarkerCount": 0,
+        "knownMetadataMarkers": [],
+        "optionalContentPresent": false,
+        "visiblePageMark": "https://xtremepape.rs/",
+        "visiblePageMarkCount": 4,
+        "footerPixelHashGroups": [
+          {
+            "sha256": "f21403eaf56f4e452f6bfdfa2e2129eea667b626e101fcb64194de1989b8673d",
+            "pages": [1, 2, 3, 4]
+          }
+        ],
+        "samePageCountAndGeometryWithinPointOnePt": true,
+        "extractedOfficialWordInventoriesMatch": true,
+        "decision": "rejected-third-party-vector-footer"
+      },
+      "existingCopyrightOmissions": []
+    },
+    {
+      "filename": "9700_s26_ms_14.pdf",
+      "pages": 3,
+      "originalSha256": "f2575278c121bb2f472615fd11d6f7507a811aacc0d2961267c6fd4a2c7c2bab",
+      "az": {
+        "url": "https://azpastpapers.com/api/past-papers/CIE/Cambridge%20AS%20A%20Level/Biology%20-%209700/2026/May%20%E2%80%93%20June/9700_s26_ms_14.pdf",
+        "sha256": "f2575278c121bb2f472615fd11d6f7507a811aacc0d2961267c6fd4a2c7c2bab",
+        "bytes": 329694,
+        "sameBytesAsRetainedDeployedOriginal": true,
+        "papaCambridgePageMarkerCount": 3,
+        "decision": "rejected-existing-papacambridge-page-marks"
+      },
+      "xtremePapers": {
+        "url": "https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Biology%20%289700%29/9700_s26_ms_14.pdf",
+        "sha256": "f230271d5bd4fb9705347557a1f8adb00b0a4eab897f15cde94ec17d835b41f1",
+        "bytes": 121865,
+        "sameBytesAsRetainedDeployedOriginal": false,
+        "knownStringPageMarkerCount": 0,
+        "knownMetadataMarkers": [],
+        "optionalContentPresent": false,
+        "visiblePageMark": "https://xtremepape.rs/",
+        "visiblePageMarkCount": 3,
+        "footerPixelHashGroups": [
+          {
+            "sha256": "f76e320a511c759968894c5d404e36b4cad389a1b12336057f4c3f8441ce6025",
+            "pages": [1, 2, 3]
+          }
+        ],
+        "samePageCountAndGeometryWithinPointOnePt": true,
+        "extractedOfficialWordInventoriesMatch": true,
+        "decision": "rejected-third-party-vector-footer"
+      },
+      "existingCopyrightOmissions": []
+    },
+    {
+      "filename": "9700_s26_ms_24.pdf",
+      "pages": 25,
+      "originalSha256": "3447701911288e4c290bd91f19d1cb202eec2ca4eed8045376937900364cd16d",
+      "az": {
+        "url": "https://azpastpapers.com/api/past-papers/CIE/Cambridge%20AS%20A%20Level/Biology%20-%209700/2026/May%20%E2%80%93%20June/9700_s26_ms_24.pdf",
+        "sha256": "3447701911288e4c290bd91f19d1cb202eec2ca4eed8045376937900364cd16d",
+        "bytes": 1683917,
+        "sameBytesAsRetainedDeployedOriginal": true,
+        "papaCambridgePageMarkerCount": 25,
+        "decision": "rejected-existing-papacambridge-page-marks"
+      },
+      "xtremePapers": {
+        "url": "https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Biology%20%289700%29/9700_s26_ms_24.pdf",
+        "sha256": "7f5b5f3303ed9af1e36b33ec9ca5d639cf2ec39640d3df0c35562c25f1dc1c42",
+        "bytes": 435714,
+        "sameBytesAsRetainedDeployedOriginal": false,
+        "knownStringPageMarkerCount": 0,
+        "knownMetadataMarkers": [],
+        "optionalContentPresent": false,
+        "visiblePageMark": "https://xtremepape.rs/",
+        "visiblePageMarkCount": 25,
+        "footerPixelHashGroups": [
+          {
+            "sha256": "f76e320a511c759968894c5d404e36b4cad389a1b12336057f4c3f8441ce6025",
+            "pages": [1]
+          },
+          {
+            "sha256": "d4e7ed1ce9dda582a672e3e186269e6c382f6f86ae1ab414463cb520eb7d4f2e",
+            "pages": [2, 3, 4, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
+          },
+          {
+            "sha256": "ffa015b14990d71665c1442b6bf676e566674cddd89fbf5132c80da7f548412c",
+            "pages": [5, 6, 9]
+          }
+        ],
+        "samePageCountAndGeometryWithinPointOnePt": true,
+        "extractedOfficialWordInventoriesMatch": true,
+        "decision": "rejected-third-party-vector-footer"
+      },
+      "existingCopyrightOmissions": []
+    },
+    {
+      "filename": "9700_s26_ms_37.pdf",
+      "pages": 10,
+      "originalSha256": "380df0b96b265c8cdef56794867aa046c1ae5dffaca0f0bcd94c819b133bc1b3",
+      "az": {
+        "url": "https://azpastpapers.com/api/past-papers/CIE/Cambridge%20AS%20A%20Level/Biology%20-%209700/2026/May%20%E2%80%93%20June/9700_s26_ms_37.pdf",
+        "sha256": "380df0b96b265c8cdef56794867aa046c1ae5dffaca0f0bcd94c819b133bc1b3",
+        "bytes": 741358,
+        "sameBytesAsRetainedDeployedOriginal": true,
+        "papaCambridgePageMarkerCount": 10,
+        "decision": "rejected-existing-papacambridge-page-marks"
+      },
+      "xtremePapers": {
+        "url": "https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Biology%20%289700%29/9700_s26_ms_37.pdf",
+        "sha256": "e159aa2b743d78ce3b604d74dcde4730c0f3005f1c209371304dc65ae91689a0",
+        "bytes": 246945,
+        "sameBytesAsRetainedDeployedOriginal": false,
+        "knownStringPageMarkerCount": 0,
+        "knownMetadataMarkers": [],
+        "optionalContentPresent": false,
+        "visiblePageMark": "https://xtremepape.rs/",
+        "visiblePageMarkCount": 10,
+        "footerPixelHashGroups": [
+          {
+            "sha256": "f76e320a511c759968894c5d404e36b4cad389a1b12336057f4c3f8441ce6025",
+            "pages": [1]
+          },
+          {
+            "sha256": "d4e7ed1ce9dda582a672e3e186269e6c382f6f86ae1ab414463cb520eb7d4f2e",
+            "pages": [2, 3, 4, 7, 8, 9, 10]
+          },
+          {
+            "sha256": "ffa015b14990d71665c1442b6bf676e566674cddd89fbf5132c80da7f548412c",
+            "pages": [5, 6]
+          }
+        ],
+        "samePageCountAndGeometryWithinPointOnePt": true,
+        "extractedOfficialWordInventoriesMatch": true,
+        "decision": "rejected-third-party-vector-footer"
+      },
+      "existingCopyrightOmissions": []
+    },
+    {
+      "filename": "9700_s26_ms_38.pdf",
+      "pages": 10,
+      "originalSha256": "1addc33a413874e3e932db4039c6eb95ed5be3ad3f0fcb51706474cb9876fdca",
+      "az": {
+        "url": "https://azpastpapers.com/api/past-papers/CIE/Cambridge%20AS%20A%20Level/Biology%20-%209700/2026/May%20%E2%80%93%20June/9700_s26_ms_38.pdf",
+        "sha256": "1addc33a413874e3e932db4039c6eb95ed5be3ad3f0fcb51706474cb9876fdca",
+        "bytes": 720723,
+        "sameBytesAsRetainedDeployedOriginal": true,
+        "papaCambridgePageMarkerCount": 10,
+        "decision": "rejected-existing-papacambridge-page-marks"
+      },
+      "xtremePapers": {
+        "url": "https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Biology%20%289700%29/9700_s26_ms_38.pdf",
+        "sha256": "0c80c147c8a1d22ddbe0155f29274c8e85b4a201a6d3ad9127640b8443ce3426",
+        "bytes": 237709,
+        "sameBytesAsRetainedDeployedOriginal": false,
+        "knownStringPageMarkerCount": 0,
+        "knownMetadataMarkers": [],
+        "optionalContentPresent": false,
+        "visiblePageMark": "https://xtremepape.rs/",
+        "visiblePageMarkCount": 10,
+        "footerPixelHashGroups": [
+          {
+            "sha256": "f76e320a511c759968894c5d404e36b4cad389a1b12336057f4c3f8441ce6025",
+            "pages": [1]
+          },
+          {
+            "sha256": "d4e7ed1ce9dda582a672e3e186269e6c382f6f86ae1ab414463cb520eb7d4f2e",
+            "pages": [2, 3, 4, 7, 8, 9, 10]
+          },
+          {
+            "sha256": "ffa015b14990d71665c1442b6bf676e566674cddd89fbf5132c80da7f548412c",
+            "pages": [5, 6]
+          }
+        ],
+        "samePageCountAndGeometryWithinPointOnePt": true,
+        "extractedOfficialWordInventoriesMatch": true,
+        "decision": "rejected-third-party-vector-footer"
+      },
+      "existingCopyrightOmissions": []
+    },
+    {
+      "filename": "9700_s26_ms_44.pdf",
+      "pages": 22,
+      "originalSha256": "b3d6e7b44eadc0b7bd129c10b08e5e17a2ea77cb71f46c13d9dc8d7ca4b49044",
+      "az": {
+        "url": "https://azpastpapers.com/api/past-papers/CIE/Cambridge%20AS%20A%20Level/Biology%20-%209700/2026/May%20%E2%80%93%20June/9700_s26_ms_44.pdf",
+        "sha256": "b3d6e7b44eadc0b7bd129c10b08e5e17a2ea77cb71f46c13d9dc8d7ca4b49044",
+        "bytes": 1334257,
+        "sameBytesAsRetainedDeployedOriginal": true,
+        "papaCambridgePageMarkerCount": 22,
+        "decision": "rejected-existing-papacambridge-page-marks"
+      },
+      "xtremePapers": {
+        "url": "https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Biology%20%289700%29/9700_s26_ms_44.pdf",
+        "sha256": "7fca89b17a117a9a1d8cfa820892c3d97420f622e8dd0d0a51fd78ad40dc9558",
+        "bytes": 330531,
+        "sameBytesAsRetainedDeployedOriginal": false,
+        "knownStringPageMarkerCount": 0,
+        "knownMetadataMarkers": [],
+        "optionalContentPresent": false,
+        "visiblePageMark": "https://xtremepape.rs/",
+        "visiblePageMarkCount": 22,
+        "footerPixelHashGroups": [
+          {
+            "sha256": "f76e320a511c759968894c5d404e36b4cad389a1b12336057f4c3f8441ce6025",
+            "pages": [1]
+          },
+          {
+            "sha256": "d4e7ed1ce9dda582a672e3e186269e6c382f6f86ae1ab414463cb520eb7d4f2e",
+            "pages": [2, 3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+          },
+          {
+            "sha256": "ffa015b14990d71665c1442b6bf676e566674cddd89fbf5132c80da7f548412c",
+            "pages": [5, 6]
+          }
+        ],
+        "samePageCountAndGeometryWithinPointOnePt": true,
+        "extractedOfficialWordInventoriesMatch": true,
+        "decision": "rejected-third-party-vector-footer"
+      },
+      "existingCopyrightOmissions": []
+    },
+    {
+      "filename": "9700_s26_ms_54.pdf",
+      "pages": 18,
+      "originalSha256": "8b5a45965fdf61b02bdad233688b6187586b126b91a2b88d1f31f58d67515264",
+      "az": {
+        "url": "https://azpastpapers.com/api/past-papers/CIE/Cambridge%20AS%20A%20Level/Biology%20-%209700/2026/May%20%E2%80%93%20June/9700_s26_ms_54.pdf",
+        "sha256": "8b5a45965fdf61b02bdad233688b6187586b126b91a2b88d1f31f58d67515264",
+        "bytes": 1381517,
+        "sameBytesAsRetainedDeployedOriginal": true,
+        "papaCambridgePageMarkerCount": 18,
+        "decision": "rejected-existing-papacambridge-page-marks"
+      },
+      "xtremePapers": {
+        "url": "https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Biology%20%289700%29/9700_s26_ms_54.pdf",
+        "sha256": "08d8e07406e5bb3284c4ea8a7a0d5e89a4613e1b62f3a6da8c9f27f91d5bb505",
+        "bytes": 409679,
+        "sameBytesAsRetainedDeployedOriginal": false,
+        "knownStringPageMarkerCount": 0,
+        "knownMetadataMarkers": [],
+        "optionalContentPresent": false,
+        "visiblePageMark": "https://xtremepape.rs/",
+        "visiblePageMarkCount": 18,
+        "footerPixelHashGroups": [
+          {
+            "sha256": "f76e320a511c759968894c5d404e36b4cad389a1b12336057f4c3f8441ce6025",
+            "pages": [1]
+          },
+          {
+            "sha256": "d4e7ed1ce9dda582a672e3e186269e6c382f6f86ae1ab414463cb520eb7d4f2e",
+            "pages": [2, 3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+          },
+          {
+            "sha256": "ffa015b14990d71665c1442b6bf676e566674cddd89fbf5132c80da7f548412c",
+            "pages": [5, 6]
+          }
+        ],
+        "samePageCountAndGeometryWithinPointOnePt": true,
+        "extractedOfficialWordInventoriesMatch": true,
+        "decision": "rejected-third-party-vector-footer"
+      },
+      "existingCopyrightOmissions": []
+    }
+  ],
+  "evidenceDirectory": "D:\\Project\\EXPW\\source-audit-20261121",
+  "evidence": [
+    {
+      "file": "az/downloads.json",
+      "sha256": "fc9d9d4dfd7574399403e5b609354a28124b214e5b787cee923e894008d59828"
+    },
+    {
+      "file": "az/quick-audit.json",
+      "sha256": "24d4ff72b9838da0f73d2e3ccf7a41aabbac27585f3df10e7a2e1a8e1683cde6"
+    },
+    {
+      "file": "az/text-marker-audit.json",
+      "sha256": "706d84037d7d283d0e76c5ca811d3a15167551944004af66af1821bef20e1ea4"
+    },
+    {
+      "file": "az/hash-vs-originals.json",
+      "sha256": "c54f2f561d21287251008dd088591a0ef6cb5682e8b8796cb70192369bed9644"
+    },
+    {
+      "file": "xtreme-http/downloads.json",
+      "sha256": "13a0ebe1319533754ed19a644ea47f2389443b9ae9276837c0b63b5fc7fb5f68"
+    },
+    {
+      "file": "xtreme-http/quick-audit.json",
+      "sha256": "bf3ca1d71212a3e2b1394c97cdd1ca8df4b76b4cfc54352355bc1c5dd53c86ba"
+    },
+    {
+      "file": "geo-baseline.json",
+      "sha256": "e58fe749f5bb6e4d9b40b028efa5ef9029fd6843965e9ee88c6b5e77104fcd66"
+    },
+    {
+      "file": "geo-content-summary.json",
+      "sha256": "528014c18a251850eaa892fe78a652414542d5410362f114b3d9b65ca13b6e4c"
+    },
+    {
+      "file": "geo-footer-signatures.json",
+      "sha256": "47015eca400cd5069258a240f88633904628f064677ec2eb7c1dac72e8dc3bee"
+    },
+    {
+      "file": "geo-observations.md",
+      "sha256": "e439109d13f54b9a7769127fece0a8da4c6092bef26585eff3ecc0e499947716"
+    },
+    {
+      "file": "bio-summary.json",
+      "sha256": "e92fd977894e017ed9d907eb66537fdb04e8aea46da84b107c86a2cda941c112"
+    },
+    {
+      "file": "bio-footer-hashes.json",
+      "sha256": "f1946d85c263c05bf962dcad2c561d31f989f1f9c21322ab199060b6bf6c4ce5"
+    },
+    {
+      "file": "bio-special-checks.json",
+      "sha256": "e2653061c533360a17790bcb91bbaf0759482d01bb9bad6a0f1cba4a7082607b"
+    },
+    {
+      "file": "geo-review/xtreme-geography-first-page-footers.png",
+      "sha256": "7c7386e5824c7fe49262ebe0caa07e29c00d0f6890bb119f7afef1a2b246724f"
+    },
+    {
+      "file": "bio-review/biology-six-first-page-footers.png",
+      "sha256": "2717d900ed85466aac309772da4af19785bebe45009f865d227ddfc853f763df"
+    }
+  ]
+}
