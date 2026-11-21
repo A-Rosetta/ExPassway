@@ -2,6 +2,8 @@
 
 **Published and verified on 2026-10-18.** Release: `15abab2c-5f11-4683-a4a8-9a23e41effbd`. The production database now references the verified replacement PDF and practice-image objects.
 
+**Follow-up published on 2026-11-21:** the five pending Computer Science 9618 GT files have been replaced with unmodified official Cambridge PDFs. The remaining original-file count is now 18. See [the verified GT release](9618-gt-replacement-2026-11-21.md) and [the alternative-source survey](past-paper-alternative-sources-2026-11-21.md). The inventory and 23-file list below describe the original 2026-10-18 release.
+
 ## Scope and method
 
 The 2026-10-17 production inventory contains 11 subjects, 195 paper records and 32 subject/year groups. A seeded random sample selected up to two papers in each group, checking both QP and MS. Of 126 requests, 114 returned PDFs and 12 existing IGCSE Physics 0625 download routes returned `PDF_NOT_FOUND` (404). Unavailable samples are unverified, rather than clean.

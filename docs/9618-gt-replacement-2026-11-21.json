@@ -1,0 +1,129 @@
+{
+  "status": "published-and-verified",
+  "verifiedAt": "2026-11-21T03:44:26.617Z",
+  "releaseId": "c437be55-2158-47a1-bc40-db585f672de2",
+  "releasePrefix": "releases/c437be55-2158-47a1-bc40-db585f672de2",
+  "target": "https://expassway.com",
+  "rows": 5,
+  "files": 5,
+  "bytes": 686235,
+  "replacements": [
+    {
+      "id": "9618_s21_gt",
+      "year": 2021,
+      "filename": "9618_s21_gt.pdf",
+      "sourceUrl": "https://www.cambridgeinternational.org/Images/632169-computer-science-9618-.pdf",
+      "sha256": "914923e5acac7898304aa920d3cfaa69a2b37cccfe20b704475c33822610a697",
+      "pages": 1,
+      "storageKey": "releases/c437be55-2158-47a1-bc40-db585f672de2/pdfs/9618/9618_s21_gt.pdf"
+    },
+    {
+      "id": "9618_s22_gt",
+      "year": 2022,
+      "filename": "9618_s22_gt.pdf",
+      "sourceUrl": "https://www.cambridgeinternational.org/Images/659652-cambridge-international-as-and-a-level-computer-science-9618-grade-threshold-table-june-2022.pdf",
+      "sha256": "ddf427a08796b952d97d7ffc78c924f8dec01d39f5691ef4701675bc8a52f671",
+      "pages": 2,
+      "storageKey": "releases/c437be55-2158-47a1-bc40-db585f672de2/pdfs/9618/9618_s22_gt.pdf"
+    },
+    {
+      "id": "9618_s23_gt",
+      "year": 2023,
+      "filename": "9618_s23_gt.pdf",
+      "sourceUrl": "https://www.cambridgeinternational.org/Images/690784-computer-science-9618-june-2023-grade-threshold-table.pdf",
+      "sha256": "e93d43787fa284f407a6145f67b52d410fabc49165a2fe74e1f0978797f46742",
+      "pages": 2,
+      "storageKey": "releases/c437be55-2158-47a1-bc40-db585f672de2/pdfs/9618/9618_s23_gt.pdf"
+    },
+    {
+      "id": "9618_s24_gt",
+      "year": 2024,
+      "filename": "9618_s24_gt.pdf",
+      "sourceUrl": "https://www.cambridgeinternational.org/Images/716004-computer-science-9618-june-2024-grade-threshold-table.pdf",
+      "sha256": "3d1f9ce80f4a23b0ea294c9afa8e541343c15c1c193a1676499bf18e8de7776f",
+      "pages": 2,
+      "storageKey": "releases/c437be55-2158-47a1-bc40-db585f672de2/pdfs/9618/9618_s24_gt.pdf"
+    },
+    {
+      "id": "9618_s26_gt",
+      "year": 2026,
+      "filename": "9618_s26_gt.pdf",
+      "sourceUrl": "https://www.cambridgeinternational.org/Images/761508-computer-science-9618-june-2026-grade-threshold-table.pdf",
+      "sha256": "6140b3b0b508ce28ac32c7f1522094c267d18ac60a1ac41f82f485db34527f6c",
+      "pages": 2,
+      "storageKey": "releases/c437be55-2158-47a1-bc40-db585f672de2/pdfs/9618/9618_s26_gt.pdf"
+    }
+  ],
+  "validation": {
+    "allThresholdRowsMatch": true,
+    "thresholdRows": 140,
+    "renderedPages": 9,
+    "pageMarkersFound": 0,
+    "optionalContentFound": false,
+    "physicalPrintTested": false,
+    "localForwardAndRollbackVerified": true,
+    "remoteFilesHashReadbackVerified": 5,
+    "databaseAfterExact": true,
+    "anonymousResourceStatus": 401
+  },
+  "remainingOriginals": {
+    "count": 18,
+    "geographyQpMs": 8,
+    "geographyInsert": 4,
+    "biologyMs": 6,
+    "separateUnverified0625Requests": 12
+  },
+  "evidenceDirectory": "D:/Project/EXPW/deployment-9618-gt-20261121",
+  "evidence": [
+    {
+      "file": "snapshot.json",
+      "sha256": "039349a8feb13bc88c0802b8bc339014efa02562811d1b49528ae6ab66adf412",
+      "bytes": 3643
+    },
+    {
+      "file": "pdf-validation.json",
+      "sha256": "620ebe0c7074f6f57e256502c7373d044a468646fc175ef88d43bc31862e4131",
+      "bytes": 5770
+    },
+    {
+      "file": "publication-plan.json",
+      "sha256": "028e0f80a1796481c61c23c6a760612a43a6fcdd32ef018e3388eb0686a11895",
+      "bytes": 10445
+    },
+    {
+      "file": "staged/release.json",
+      "sha256": "c3ba488c223b03b428fc0a6ca04f9d1bf7b2817e1fd47bf0a0015bcc47f41f7c",
+      "bytes": 11422
+    },
+    {
+      "file": "staged/publish.sql",
+      "sha256": "6fd75287bd57940bfb9af189168e6ae6efe811c260bce2300c51f489ff8c1e6e",
+      "bytes": 10080
+    },
+    {
+      "file": "staged/rollback.sql",
+      "sha256": "0d699595f13d75dc4fa77aa92103c35c989638b0faf4fffe29c1f940be21ed4d",
+      "bytes": 13105
+    },
+    {
+      "file": "staged/upload-readback.json",
+      "sha256": "d4e1ae1ff55715824f2331e2ebc063a59e4c30c4efdada0078e775216f4faa5f",
+      "bytes": 1642
+    },
+    {
+      "file": "staged/local-database-verification.json",
+      "sha256": "c159d273810eab3f7ec60b9c4abd4e9ec744d245c669700b69d96db1c83f92ff",
+      "bytes": 188
+    },
+    {
+      "file": "staged/production-verification.json",
+      "sha256": "945786cea0dc4c039065a495c99432186c5c89f39748ee8692eca23da10502a4",
+      "bytes": 1550
+    },
+    {
+      "file": "staged/d1-publication.json",
+      "sha256": "757f1c188345e87f0c12a3f9d1c2d27b2fafeec00d764e2f92f7d831de1cd7cd",
+      "bytes": 990
+    }
+  ]
+}
