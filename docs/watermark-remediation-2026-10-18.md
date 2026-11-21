@@ -1,5 +1,7 @@
 # Past-paper source replacement — 2026-10-18
 
+**Physics 0625 follow-up:** the complete 72-route audit found all 72 QP/MS downloads missing. All 72 PDFs for the 36 published papers have now been [recovered, published and verified](physics-0625-pdf-recovery-2026-11-21.md). The earlier 12 unverified sample requests are resolved. Statements below about those pending requests describe the earlier release state.
+
 **Latest publication, 2026-11-21:** the remaining 18 Geography/Biology PDFs and their practice images are now published using verified footer-overlay copies. Together with the five official 9618 GT replacements, the original 23-file pending publication list is complete. The 12 separate Physics 0625 PDF requests remain unverified. See the [verified footer-overlay release](footer-overlay-release-2026-11-21.md). The original inventory and pending table below are historical records of the October release.
 
 **Published and verified on 2026-10-18.** Release: `15abab2c-5f11-4683-a4a8-9a23e41effbd`. The production database now references the verified replacement PDF and practice-image objects.

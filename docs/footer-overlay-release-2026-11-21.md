@@ -1,5 +1,7 @@
 # Footer overlay release, 2026-11-21
 
+**Physics 0625 follow-up:** the complete 72-route audit found all 72 QP/MS downloads missing. All 72 PDFs for the 36 published papers have now been [recovered, published and verified](physics-0625-pdf-recovery-2026-11-21.md). The earlier 12 unverified sample requests are resolved. Statements below about those pending requests describe the earlier release state.
+
 Published and verified at 2026-11-21T06:22:54.300Z. Release: `5cede878-0aca-4f5d-a67a-20417cc5fa16`.
 
 The 18 previously pending Geography and Biology PDFs now use the locally processed XtremePapers copies. Their grey website footer is covered by an opaque white rectangle in normal PDF page content. The publication also switches the related practice images to the corresponding source versions. The original 23-file pending publication list is complete: five 9618 GT files were published in the [earlier official-source release](9618-gt-replacement-2026-11-21.md), and these remaining 18 are published here. Twelve separate Physics 0625 PDF requests remain unresolved and unverified.
