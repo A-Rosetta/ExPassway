@@ -1,5 +1,7 @@
 # Alternative past-paper sources checked on 2026-11-21
 
+**Publication follow-up:** [18 locally processed footer-overlay copies and their practice images are now published](footer-overlay-release-2026-11-21.md). They are processed derivatives of the checked XtremePapers files; this does not change the original-source acceptance findings below.
+
 This is source discovery, not acceptance of replacement PDFs. A directory entry or matching filename does not establish that a PDF is complete or free of third-party page marks. No Geography or Biology replacement is published by this report.
 
 Follow-up: the [completed XtremePapers and AZ PDF audit](past-paper-source-audit-2026-11-21.md) downloaded all 36 candidates. Neither source supplied an unmarked replacement for the 18 target files. The rows below reflect those completed checks; other sites remain discovery only.

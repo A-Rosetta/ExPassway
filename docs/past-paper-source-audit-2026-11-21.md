@@ -1,5 +1,7 @@
 # XtremePapers and AZ Past Papers PDF audit, 2026-11-21
 
+**Publication follow-up:** the 18 XtremePapers candidates were subsequently processed with opaque footer overlays and [published with their practice images](footer-overlay-release-2026-11-21.md). The source-audit findings below describe the unmodified downloaded candidates; the source websites themselves still supplied marked PDFs.
+
 Neither source supplies an unmarked replacement for the 18 outstanding files in this check. All 36 candidate PDFs were downloaded and inspected. No production resource, storage object or database row was changed; the remaining original-file count stays at 18.
 
 This is the completed PDF follow-up to [source discovery](past-paper-alternative-sources-2026-11-21.md). The scope is Geography 9696 May/June 2026 QP/MS/Insert components 12, 22, 32 and 42, plus Biology 9700 May/June 2026 MS components 14, 24, 37, 38, 44 and 54. Results apply to the exact files and hashes below, not every paper on either website.
