@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="180" viewBox="0 0 400 180" role="img" aria-labelledby="title desc">
+  <title id="title">光线照向平面镜</title>
+  <desc id="desc">水平镜面上方的入射光线与镜面夹角为30度，虚线法线与镜面垂直。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#21618c"/></marker>
+  </defs>
+  <rect width="400" height="180" rx="16" fill="#f2f7fb"/>
+  <g font-family="'Microsoft YaHei','PingFang SC',sans-serif" fill="#23394a" font-size="16">
+    <path d="M35 136H365" stroke="#23394a" stroke-width="4"/>
+    <path d="M45 138l-9 12m35-12l-9 12m35-12l-9 12m35-12l-9 12m35-12l-9 12m35-12l-9 12m35-12l-9 12m35-12l-9 12m35-12l-9 12m35-12l-9 12m35-12l-9 12m35-12l-9 12" stroke="#8fa7b8" stroke-width="2"/>
+    <path d="M210 26V136" stroke="#73899a" stroke-width="2" stroke-dasharray="6 5"/>
+    <path d="M44 40L204 132" stroke="#21618c" stroke-width="3" marker-end="url(#arrow)"/>
+    <path d="M169 136A41 41 0 0 1 174.5 115.5" fill="none" stroke="#b76c29" stroke-width="2"/>
+    <path d="M210 122H224V136" fill="none" stroke="#73899a" stroke-width="1.5"/>
+    <text x="132" y="125" fill="#9a551c">30°</text>
+    <text x="225" y="37">法线</text>
+    <text x="48" y="29">入射光线</text>
+    <text x="308" y="166">镜面</text>
+  </g>
+</svg>

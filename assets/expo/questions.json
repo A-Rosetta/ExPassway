@@ -1,0 +1,1553 @@
+{
+  "version": 1,
+  "categories": [
+    {
+      "id": "jokes",
+      "name": "冷笑话",
+      "tagline": "谐音和汉字，谁先转过弯？",
+      "symbol": "笑",
+      "tone": "peach"
+    },
+    {
+      "id": "chemistry",
+      "name": "化学",
+      "tagline": "生活里，藏着元素的秘密。",
+      "symbol": "化",
+      "tone": "mint"
+    },
+    {
+      "id": "physics",
+      "name": "物理",
+      "tagline": "把日常现象，想明白一点。",
+      "symbol": "光",
+      "tone": "sky"
+    },
+    {
+      "id": "sports",
+      "name": "运动",
+      "tagline": "上场之前，先接住这道题。",
+      "symbol": "动",
+      "tone": "sand"
+    },
+    {
+      "id": "makeup",
+      "name": "化妆",
+      "tagline": "认认工具，也读懂小标签。",
+      "symbol": "妆",
+      "tone": "lilac"
+    },
+    {
+      "id": "fashion",
+      "name": "衣服与穿搭",
+      "tagline": "从衣料到洗标，发现小门道。",
+      "symbol": "衣",
+      "tone": "peach"
+    },
+    {
+      "id": "food",
+      "name": "美食",
+      "tagline": "熟悉的味道，意外的来历。",
+      "symbol": "食",
+      "tone": "sand"
+    },
+    {
+      "id": "animals",
+      "name": "动物",
+      "tagline": "动物朋友，各有隐藏技能。",
+      "symbol": "爪",
+      "tone": "mint"
+    },
+    {
+      "id": "screen",
+      "name": "影视与动漫",
+      "tagline": "走进故事，认出熟悉的伙伴。",
+      "symbol": "映",
+      "tone": "lilac"
+    },
+    {
+      "id": "logic",
+      "name": "逻辑与观察",
+      "tagline": "多看一眼，答案就会出现。",
+      "symbol": "思",
+      "tone": "sky"
+    }
+  ],
+  "questions": [
+    {
+      "id": "jokes-01",
+      "category": "jokes",
+      "prompt": "一只鸭子抱着一个梨，按普通话谐音，它抱着什么？",
+      "options": ["动力", "压力", "引力"],
+      "answer": 1,
+      "explanation": "“鸭梨”谐音“压力”。这只鸭子也有自己的小压力。",
+      "difficulty": "easy",
+      "source": { "title": "原创文字游戏", "url": "" }
+    },
+    {
+      "id": "jokes-02",
+      "category": "jokes",
+      "prompt": "两只羊拿到奖状就开始炫耀。用“羊”的谐音给这幅画配成语，应选哪句？",
+      "options": ["洋洋得意", "闷闷不乐", "垂头丧气"],
+      "answer": 0,
+      "explanation": "两只“羊”对应“洋洋”，拿奖后炫耀又很“得意”，合起来就是“洋洋得意”。",
+      "difficulty": "easy",
+      "source": { "title": "原创文字游戏", "url": "" }
+    },
+    {
+      "id": "jokes-03",
+      "category": "jokes",
+      "prompt": "两颗橙子牵手报队名：“橙双橙对！”它们把哪个成语改成了谐音？",
+      "options": ["单枪匹马", "各奔东西", "成双成对"],
+      "answer": 2,
+      "explanation": "“橙”和“成”都读 chéng，两颗橙子又恰好是一对，于是有了“橙双橙对”。",
+      "difficulty": "easy",
+      "source": { "title": "原创文字游戏", "url": "" }
+    },
+    {
+      "id": "jokes-04",
+      "category": "jokes",
+      "prompt": "蚕的单口喜剧：“我给自己织了个茧，结果把自己裹住了！”哪句成语正好描述这个动作？",
+      "options": ["金蝉脱壳", "作茧自缚", "画蛇添足"],
+      "answer": 1,
+      "explanation": "自己做茧，再把自己包裹束缚起来，正是把“作茧自缚”按字面演出来了。",
+      "difficulty": "easy",
+      "source": { "title": "原创文字游戏", "url": "" }
+    },
+    {
+      "id": "jokes-05",
+      "category": "jokes",
+      "prompt": "虾当导游，在地图上乱指路线。朋友用“虾”的谐音吐槽：“你这是在____！”",
+      "options": ["守时间", "认方向", "瞎指挥"],
+      "answer": 2,
+      "explanation": "“虾”和“瞎”都读 xiā；不认路线还乱指挥，刚好能用“瞎指挥”接住这个谐音梗。",
+      "difficulty": "easy",
+      "source": { "title": "原创文字游戏", "url": "" }
+    },
+    {
+      "id": "jokes-06",
+      "category": "jokes",
+      "prompt": "蒜头自荐当会计：“我的特长是精打细蒜！”它把哪个成语改成了谐音？",
+      "options": ["精打细算", "粗心大意", "丢三落四"],
+      "answer": 0,
+      "explanation": "“蒜”和“算”都读 suàn，会计蒜头就把“精打细算”说成了自己的招牌。",
+      "difficulty": "easy",
+      "source": { "title": "原创文字游戏", "url": "" }
+    },
+    {
+      "id": "jokes-07",
+      "category": "jokes",
+      "prompt": "葱说自己特别“葱明”。按普通话谐音，它想夸自己什么？",
+      "options": ["从容", "充实", "聪明"],
+      "answer": 2,
+      "explanation": "“葱”和“聪”都读 cōng，所以“葱明”谐音“聪明”。",
+      "difficulty": "medium",
+      "source": { "title": "原创文字游戏", "url": "" }
+    },
+    {
+      "id": "jokes-08",
+      "category": "jokes",
+      "prompt": "小鱼祝你“周末鱼快”，它把哪个词换成了谐音？",
+      "options": ["愉快", "轻快", "飞快"],
+      "answer": 0,
+      "explanation": "“鱼”和“愉”都读 yú，“鱼快”就是“愉快”的谐音。",
+      "difficulty": "medium",
+      "source": { "title": "原创文字游戏", "url": "" }
+    },
+    {
+      "id": "jokes-09",
+      "category": "jokes",
+      "prompt": "蜜蜂的演唱会叫“蜂狂之夜”。“蜂狂”谐音哪个词？",
+      "options": ["风光", "疯狂", "丰收"],
+      "answer": 1,
+      "explanation": "“蜂”和“疯”都读 fēng，所以“蜂狂”谐音“疯狂”。",
+      "difficulty": "medium",
+      "source": { "title": "原创文字游戏", "url": "" }
+    },
+    {
+      "id": "jokes-10",
+      "category": "jokes",
+      "prompt": "螃蟹递来纸条：“蟹蟹你！”按普通话谐音，它在说什么？",
+      "options": ["谢谢你", "歇一歇", "写写字"],
+      "answer": 0,
+      "explanation": "“蟹”和“谢”都读 xiè；“蟹蟹你”就是“谢谢你”。",
+      "difficulty": "medium",
+      "source": { "title": "原创文字游戏", "url": "" }
+    },
+    {
+      "id": "jokes-11",
+      "category": "jokes",
+      "prompt": "“多”字说要把自己上下平均分给两个人，每人拿到哪个字？",
+      "options": ["夕夕", "少", "夕"],
+      "answer": 2,
+      "explanation": "“多”由上下两个“夕”组成，按这两个部件平分，每人一个“夕”。",
+      "difficulty": "tricky",
+      "source": { "title": "原创文字游戏", "url": "" }
+    },
+    {
+      "id": "jokes-12",
+      "category": "jokes",
+      "prompt": "“鸟”说：“我把肚子里的那一点藏起来了。”它变成哪个字？",
+      "options": ["马", "乌", "鸣"],
+      "answer": 1,
+      "explanation": "“鸟”去掉内部的一点就是“乌”；看字时别被外形带跑了。",
+      "difficulty": "tricky",
+      "source": { "title": "原创文字游戏", "url": "" }
+    },
+    {
+      "id": "chemistry-01",
+      "category": "chemistry",
+      "prompt": "首饰标签上的元素符号 Au，代表哪种金属？",
+      "options": ["银", "金", "铜"],
+      "answer": 1,
+      "explanation": "Au 是金的元素符号。银是 Ag，铜是 Cu。",
+      "difficulty": "easy",
+      "source": {
+        "title": "英国皇家化学学会：金",
+        "url": "https://periodic-table.rsc.org/element/79/gold"
+      }
+    },
+    {
+      "id": "chemistry-02",
+      "category": "chemistry",
+      "prompt": "元素符号 O 代表什么？",
+      "options": ["氧", "金", "氮"],
+      "answer": 0,
+      "explanation": "O 代表氧元素。常见氧气分子由两个氧原子组成，写作 O₂。",
+      "difficulty": "easy",
+      "source": {
+        "title": "英国皇家化学学会：氧",
+        "url": "https://periodic-table.rsc.org/element/8/oxygen"
+      }
+    },
+    {
+      "id": "chemistry-03",
+      "category": "chemistry",
+      "prompt": "日常食盐的主要成分是哪一种？",
+      "options": ["碳酸钙", "蔗糖", "氯化钠"],
+      "answer": 2,
+      "explanation": "食盐的主要成分是氯化钠，化学式为 NaCl。",
+      "difficulty": "easy",
+      "source": {
+        "title": "英国皇家化学学会：钠的化合物",
+        "url": "https://periodic-table.rsc.org/element/11/sodium"
+      }
+    },
+    {
+      "id": "chemistry-04",
+      "category": "chemistry",
+      "prompt": "普通石墨铅笔的笔芯，负责留下黑色痕迹的主要材料是什么？",
+      "options": ["金属铅", "石墨", "玻璃"],
+      "answer": 1,
+      "explanation": "普通石墨铅笔使用石墨等材料制成笔芯，“铅笔”这个名字不表示笔芯含金属铅。",
+      "difficulty": "easy",
+      "source": {
+        "title": "英国皇家化学学会：碳与石墨的用途",
+        "url": "https://periodic-table.rsc.org/element/6/carbon"
+      }
+    },
+    {
+      "id": "chemistry-05",
+      "category": "chemistry",
+      "prompt": "“Fe”是哪种常见金属的元素符号？",
+      "options": ["铝", "银", "铁"],
+      "answer": 2,
+      "explanation": "Fe 代表铁。铁在潮湿空气中容易生锈。",
+      "difficulty": "easy",
+      "source": {
+        "title": "英国皇家化学学会：铁",
+        "url": "https://periodic-table.rsc.org/element/26/iron"
+      }
+    },
+    {
+      "id": "chemistry-06",
+      "category": "chemistry",
+      "prompt": "一个水分子 H₂O 中，有几个氧原子？",
+      "options": ["1 个", "2 个", "3 个"],
+      "answer": 0,
+      "explanation": "H 后的下标 2 表示两个氢原子；O 后没有下标，表示一个氧原子。",
+      "difficulty": "easy",
+      "source": {
+        "title": "英国皇家化学学会：氧与水",
+        "url": "https://periodic-table.rsc.org/element/8/oxygen"
+      }
+    },
+    {
+      "id": "chemistry-07",
+      "category": "chemistry",
+      "prompt": "按体积计算，干燥空气中含量最多的气体是什么？",
+      "options": ["氧气", "二氧化碳", "氮气"],
+      "answer": 2,
+      "explanation": "氮气约占空气体积的 78%，比约占 21% 的氧气更多。",
+      "difficulty": "medium",
+      "source": {
+        "title": "英国皇家化学学会：空气中的氮",
+        "url": "https://periodic-table.rsc.org/element/7/nitrogen"
+      }
+    },
+    {
+      "id": "chemistry-08",
+      "category": "chemistry",
+      "prompt": "钻石和石墨外貌差很大，它们都由哪种元素组成？",
+      "options": ["碳", "硅", "钙"],
+      "answer": 0,
+      "explanation": "钻石和石墨都是碳的不同单质形态，原子的排列方式不同。",
+      "difficulty": "medium",
+      "source": {
+        "title": "英国皇家化学学会：碳的不同形态",
+        "url": "https://periodic-table.rsc.org/element/6/carbon"
+      }
+    },
+    {
+      "id": "chemistry-09",
+      "category": "chemistry",
+      "prompt": "在 20℃、常压下，下面哪种纯金属是液态？",
+      "options": ["铁", "汞", "金"],
+      "answer": 1,
+      "explanation": "汞在 20℃时为液态，也叫水银。铁和金在这一条件下都是固态。",
+      "difficulty": "medium",
+      "source": {
+        "title": "英国皇家化学学会：汞的物态",
+        "url": "https://periodic-table.rsc.org/element/80/mercury"
+      }
+    },
+    {
+      "id": "chemistry-10",
+      "category": "chemistry",
+      "prompt": "碳的原子序数是 6，这个数字表示一个碳原子有几个质子？",
+      "options": ["6 个", "12 个", "18 个"],
+      "answer": 0,
+      "explanation": "原子序数等于原子核中的质子数，所以碳原子有 6 个质子。",
+      "difficulty": "medium",
+      "source": {
+        "title": "英国皇家化学学会：碳与原子序数",
+        "url": "https://periodic-table.rsc.org/element/6/carbon"
+      }
+    },
+    {
+      "id": "chemistry-11",
+      "category": "chemistry",
+      "prompt": "氧气 O₂ 和臭氧 O₃ 的关系，哪项正确？",
+      "options": ["是同一种分子", "由不同元素组成", "都只含氧元素"],
+      "answer": 2,
+      "explanation": "两者都由氧元素组成，但每个分子分别有 2 个和 3 个氧原子，因此是不同物质。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "英国皇家化学学会：氧气与臭氧",
+        "url": "https://periodic-table.rsc.org/element/8/oxygen"
+      }
+    },
+    {
+      "id": "chemistry-12",
+      "category": "chemistry",
+      "prompt": "要选一种比空气轻、又不易发生化学反应的气球填充气体，应选谁？",
+      "options": ["氢气", "氦气", "氧气"],
+      "answer": 1,
+      "explanation": "氦气密度低，化学性质很不活泼，常用于填充气球；氢气则容易燃烧。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "英国皇家化学学会：氦气的性质与用途",
+        "url": "https://periodic-table.rsc.org/element/2/helium"
+      }
+    },
+    {
+      "id": "physics-01",
+      "category": "physics",
+      "prompt": "打雷时，为什么通常先看到闪电，后听到雷声？",
+      "options": ["光在空气中传播更快", "雷声要等闪电结束", "眼睛离天空更近"],
+      "answer": 0,
+      "explanation": "光在空气中的传播速度远大于声速，所以同一次雷电的光通常先到达。",
+      "difficulty": "easy",
+      "source": {
+        "title": "OpenStax 物理：声速",
+        "url": "https://openstax.org/books/physics/pages/14-1-speed-of-sound-frequency-and-wavelength"
+      }
+    },
+    {
+      "id": "physics-02",
+      "category": "physics",
+      "prompt": "照镜子时，光从镜面返回眼睛，这主要是什么现象？",
+      "options": ["蒸发", "熔化", "反射"],
+      "answer": 2,
+      "explanation": "镜面让入射光改变传播方向，返回眼睛，这叫光的反射。",
+      "difficulty": "easy",
+      "source": {
+        "title": "OpenStax 物理：反射",
+        "url": "https://openstax.org/books/physics/pages/16-1-reflection"
+      }
+    },
+    {
+      "id": "physics-03",
+      "category": "physics",
+      "prompt": "橡皮在桌面上滑动时，哪种力会阻碍它与桌面的相对滑动？",
+      "options": ["浮力", "摩擦力", "磁力"],
+      "answer": 1,
+      "explanation": "滑动摩擦力沿接触面，方向与物体相对接触面的滑动方向相反。",
+      "difficulty": "easy",
+      "source": {
+        "title": "OpenStax 物理：惯性与摩擦",
+        "url": "https://openstax.org/books/physics/pages/4-2-newtons-first-law-of-motion-inertia"
+      }
+    },
+    {
+      "id": "physics-04",
+      "category": "physics",
+      "prompt": "电池、灯泡、开关串成简单电路。开关断开后，灯泡怎样？",
+      "options": ["熄灭", "更亮", "持续闪烁"],
+      "answer": 0,
+      "explanation": "开关断开使电路不再闭合，没有持续电流通过，灯泡便熄灭。",
+      "difficulty": "easy",
+      "source": {
+        "title": "OpenStax 物理：串联电路与开关",
+        "url": "https://openstax.org/books/physics/pages/19-2-series-circuits"
+      }
+    },
+    {
+      "id": "physics-05",
+      "category": "physics",
+      "prompt": "小车 5 秒走了 10 米，平均速率是多少？",
+      "options": ["50 米/秒", "5 米/秒", "2 米/秒"],
+      "answer": 2,
+      "explanation": "平均速率等于路程除以时间：10 ÷ 5 = 2 米/秒。",
+      "difficulty": "easy",
+      "source": {
+        "title": "OpenStax 物理：平均速率",
+        "url": "https://openstax.org/books/physics/pages/2-2-speed-and-velocity"
+      }
+    },
+    {
+      "id": "physics-06",
+      "category": "physics",
+      "prompt": "力的国际单位是下面哪一个？",
+      "options": ["瓦特", "牛顿", "伏特"],
+      "answer": 1,
+      "explanation": "力的国际单位是牛顿，符号 N；瓦特是功率单位，伏特是电压单位。",
+      "difficulty": "easy",
+      "source": {
+        "title": "美国 NIST：国际单位制导出单位",
+        "url": "https://www.nist.gov/system/files/documents/2017/03/29/si-base-units.pdf"
+      }
+    },
+    {
+      "id": "physics-07",
+      "category": "physics",
+      "prompt": "同一声音的频率升高时，通常哪个听觉特征随之升高？",
+      "options": ["音调", "响度必定升高", "持续时间必定变长"],
+      "answer": 0,
+      "explanation": "频率决定音调的高低；频率升高不表示声音一定更响或更长。",
+      "difficulty": "medium",
+      "source": {
+        "title": "OpenStax 物理：频率与音调",
+        "url": "https://openstax.org/books/physics/pages/14-1-speed-of-sound-frequency-and-wavelength"
+      }
+    },
+    {
+      "id": "physics-08",
+      "category": "physics",
+      "prompt": "稳定工作的简单串联电路中，各处电流大小有什么关系？",
+      "options": ["越靠近电池越大", "经过灯泡后变小", "各处相等"],
+      "answer": 2,
+      "explanation": "串联电路没有分支，稳定时各处通过的电流相等。电流不会被灯泡“吃掉”。",
+      "difficulty": "medium",
+      "source": {
+        "title": "OpenStax 物理：串联电路的电流",
+        "url": "https://openstax.org/books/physics/pages/19-2-series-circuits"
+      }
+    },
+    {
+      "id": "physics-09",
+      "category": "physics",
+      "prompt": "你站在平面镜前 1 米处，镜中的像离镜面多远？",
+      "options": ["0.5 米", "1 米", "2 米"],
+      "answer": 1,
+      "explanation": "平面镜所成的像与物体到镜面的距离相等，因此像在镜后 1 米处。",
+      "difficulty": "medium",
+      "source": {
+        "title": "OpenStax 物理：平面镜成像",
+        "url": "https://openstax.org/books/physics/pages/16-1-reflection"
+      }
+    },
+    {
+      "id": "physics-10",
+      "category": "physics",
+      "prompt": "公交车突然刹车，站着的人上身容易向前倾，主要与什么有关？",
+      "options": ["惯性", "浮力增大", "重力消失"],
+      "answer": 0,
+      "explanation": "车减速时，上身仍有保持原来运动状态的趋势，这体现了惯性。",
+      "difficulty": "medium",
+      "source": {
+        "title": "OpenStax 物理：牛顿第一定律与惯性",
+        "url": "https://openstax.org/books/physics/pages/4-2-newtons-first-law-of-motion-inertia"
+      }
+    },
+    {
+      "id": "physics-11",
+      "category": "physics",
+      "prompt": "图中入射光线与镜面夹角为 30°。反射角（相对法线）是多少？",
+      "options": ["30°", "90°", "60°"],
+      "answer": 2,
+      "explanation": "法线垂直镜面，所以入射角为 90° − 30° = 60°；反射角等于入射角。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "OpenStax 物理：反射定律",
+        "url": "https://openstax.org/books/physics/pages/16-1-reflection"
+      },
+      "image": "reflection-angle.svg",
+      "imageAlt": "水平镜面上方有一条入射光线，光线与镜面的夹角标为30度；虚线法线垂直镜面。"
+    },
+    {
+      "id": "physics-12",
+      "category": "physics",
+      "prompt": "小车原本沿直线运动，此后所受合力一直为零，它会怎样？",
+      "options": ["立刻停止", "保持匀速直线运动", "越来越快"],
+      "answer": 1,
+      "explanation": "合力为零时，物体保持静止或匀速直线运动；题中的小车原本在运动。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "OpenStax 物理：牛顿第一定律",
+        "url": "https://openstax.org/books/physics/pages/4-2-newtons-first-law-of-motion-inertia"
+      }
+    },
+    {
+      "id": "sports-01",
+      "category": "sports",
+      "prompt": "标准十一人制足球比赛，一队场上最多有几名球员（含守门员）？",
+      "options": ["9 名", "11 名", "12 名"],
+      "answer": 1,
+      "explanation": "IFAB 规则规定，一队最多 11 名场上球员，其中必须有一名守门员。",
+      "difficulty": "easy",
+      "source": {
+        "title": "IFAB 足球竞赛规则：队员",
+        "url": "https://www.theifab.com/laws/latest/the-players/"
+      }
+    },
+    {
+      "id": "sports-02",
+      "category": "sports",
+      "prompt": "FIBA 标准五人制篮球，一队正常有几名球员同时在场？",
+      "options": ["5 名", "6 名", "7 名"],
+      "answer": 0,
+      "explanation": "标准五人制篮球每队同时上场 5 人，替补球员不计在这 5 人中。",
+      "difficulty": "easy",
+      "source": {
+        "title": "FIBA／WABC 教练手册：篮球基本规则",
+        "url": "https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaches-manual-eng.pdf"
+      }
+    },
+    {
+      "id": "sports-03",
+      "category": "sports",
+      "prompt": "FIBA 标准五人制篮球，一次罚球命中得几分？",
+      "options": ["3 分", "2 分", "1 分"],
+      "answer": 2,
+      "explanation": "罚球每次命中得 1 分；比赛中的普通投篮可得 2 分或 3 分。",
+      "difficulty": "easy",
+      "source": {
+        "title": "FIBA／WABC 教练手册：计分",
+        "url": "https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaches-manual-eng.pdf"
+      }
+    },
+    {
+      "id": "sports-04",
+      "category": "sports",
+      "prompt": "FIVB 室内六人制排球，一队正常有几名球员同时在场？",
+      "options": ["5 名", "6 名", "7 名"],
+      "answer": 1,
+      "explanation": "室内六人制排球每队场上 6 人；沙滩排球的赛制不同。",
+      "difficulty": "easy",
+      "source": {
+        "title": "FIVB：排球基本规则",
+        "url": "https://www.fivb.com/volleyball/the-game/basic-rules/"
+      }
+    },
+    {
+      "id": "sports-05",
+      "category": "sports",
+      "prompt": "按 ITTF 乒乓球规则，一局未出现 10 平时，先得多少分获胜？",
+      "options": ["15 分", "21 分", "11 分"],
+      "answer": 2,
+      "explanation": "一局通常先得 11 分者获胜；双方达到 10 平后，需要领先 2 分。",
+      "difficulty": "easy",
+      "source": {
+        "title": "ITTF 规则 2.11：一局比赛",
+        "url": "https://documents.ittf.sport/sites/default/files/public/2025-02/2025_ITTF_Statutes_clean_version.pdf"
+      }
+    },
+    {
+      "id": "sports-06",
+      "category": "sports",
+      "prompt": "十一人制足球掷界外球，出手时通常要用哪种方式？",
+      "options": ["双手从头后经头顶掷出", "单手从身体侧面抛出", "用脚踢出"],
+      "answer": 0,
+      "explanation": "规则要求双手从头后经头顶掷出，并满足双脚位置等要求。",
+      "difficulty": "easy",
+      "source": {
+        "title": "IFAB 足球竞赛规则：掷界外球",
+        "url": "https://www.theifab.com/laws/latest/the-throw-in/"
+      }
+    },
+    {
+      "id": "sports-07",
+      "category": "sports",
+      "prompt": "FIBA 五人制篮球，投篮时踩着三分线起跳，命中算几分？",
+      "options": ["1 分", "3 分", "2 分"],
+      "answer": 2,
+      "explanation": "三分投篮须从三分线外出手；踩线不属于线外，命中的运动战投篮得 2 分。",
+      "difficulty": "medium",
+      "source": {
+        "title": "FIBA 官方篮球规则：三分投篮区域",
+        "url": "https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2024-v10a.pdf"
+      }
+    },
+    {
+      "id": "sports-08",
+      "category": "sports",
+      "prompt": "室内六人制排球，除拦网触球外，一队最多击球几次便须过网？",
+      "options": ["3 次", "4 次", "5 次"],
+      "answer": 0,
+      "explanation": "一队最多可击球 3 次把球送回对方场区；室内排球的拦网触球另计。",
+      "difficulty": "medium",
+      "source": {
+        "title": "FIVB：排球触球规则",
+        "url": "https://www.fivb.com/volleyball/the-game/basic-rules/"
+      }
+    },
+    {
+      "id": "sports-09",
+      "category": "sports",
+      "prompt": "按 ITTF 规则，乒乓球单打打到 10 平后，怎样才赢下这一局？",
+      "options": ["再得 1 分", "领先对手 2 分", "率先到 15 分即可"],
+      "answer": 1,
+      "explanation": "10 平后须领先 2 分，例如 12∶10；11∶10 时比赛还没结束。",
+      "difficulty": "medium",
+      "source": {
+        "title": "ITTF 规则 2.11：平分后的胜负",
+        "url": "https://documents.ittf.sport/sites/default/files/public/2025-02/2025_ITTF_Statutes_clean_version.pdf"
+      }
+    },
+    {
+      "id": "sports-10",
+      "category": "sports",
+      "prompt": "十一人制足球，球的一部分仍在边线上方，裁判未叫停，算出界吗？",
+      "options": ["不算", "球心过线就算", "碰到边线就算"],
+      "answer": 0,
+      "explanation": "足球须整体越过边线才算从边线出界，无论球在地面还是空中。",
+      "difficulty": "medium",
+      "source": {
+        "title": "IFAB 足球竞赛规则：比赛进行及停止",
+        "url": "https://www.theifab.com/laws/latest/the-ball-in-and-out-of-play/"
+      }
+    },
+    {
+      "id": "sports-11",
+      "category": "sports",
+      "prompt": "室内六人制排球，合法拦网触球后，刚才触球的队员能立即再击球吗？",
+      "options": ["禁止任何队员再击球", "只能换其他队员击球", "允许该队员再击球"],
+      "answer": 2,
+      "explanation": "拦网触球后，本队第一次击球可由任一队员完成，包括刚才拦网触球的队员。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "FIVB 官方排球规则 14.4.2：拦网后的击球",
+        "url": "https://www.fivb.com/wp-content/uploads/2025/01/FIVB-Volleyball_Rules2025_2028-EN.pdf"
+      }
+    },
+    {
+      "id": "sports-12",
+      "category": "sports",
+      "prompt": "十一人制足球，直接把界外球掷进对方球门，途中无人触球，如何判？",
+      "options": ["进球有效", "判对方球门球", "判重掷界外球"],
+      "answer": 1,
+      "explanation": "界外球不能直接得分。无人触球便进入对方球门时，判对方球门球。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "IFAB 足球竞赛规则：界外球不能直接得分",
+        "url": "https://www.theifab.com/laws/latest/the-throw-in/"
+      }
+    },
+    {
+      "id": "makeup-01",
+      "category": "makeup",
+      "prompt": "睫毛夹的主要用途是什么？",
+      "options": ["削眉笔", "涂口红", "让睫毛弯翘"],
+      "answer": 2,
+      "explanation": "睫毛夹通过夹压使睫毛形成弧度，是睫毛造型工具。",
+      "difficulty": "easy",
+      "source": {
+        "title": "资生堂：睫毛夹产品说明",
+        "url": "https://www.shiseido.com/us/en/eyelash-curler-0729238500969.html"
+      }
+    },
+    {
+      "id": "makeup-02",
+      "category": "makeup",
+      "prompt": "想描画嘴唇边缘的线条，下面哪件工具正是为此设计的？",
+      "options": ["唇线笔", "散粉刷", "睫毛夹"],
+      "answer": 0,
+      "explanation": "唇线笔可用于勾勒唇形，也可以填涂唇部。",
+      "difficulty": "easy",
+      "source": {
+        "title": "M·A·C：唇线笔用途",
+        "url": "https://www.maccosmetics.com/collections/lip-liners"
+      }
+    },
+    {
+      "id": "makeup-03",
+      "category": "makeup",
+      "prompt": "像迷你螺旋刷的眉刷（spoolie），常用来做什么？",
+      "options": ["卷头发", "梳理眉毛", "修剪指甲"],
+      "answer": 1,
+      "explanation": "螺旋眉刷可梳理眉毛，也能晕开眉部产品，让颜色分布更均匀。",
+      "difficulty": "easy",
+      "source": {
+        "title": "Real Techniques：化妆刷用途指南",
+        "url": "https://realtechniques.com/blogs/technique-talk/which-makeup-brush-does-what-a-complete-guide-to-every-brush-in-your-kit"
+      }
+    },
+    {
+      "id": "makeup-04",
+      "category": "makeup",
+      "prompt": "眼影刷主要服务于哪个部位的上色？",
+      "options": ["嘴唇", "指甲", "眼睑"],
+      "answer": 2,
+      "explanation": "眼影刷用于在眼睑涂抹、叠加或晕染眼影。",
+      "difficulty": "easy",
+      "source": {
+        "title": "Real Techniques：眼影刷组合与用法",
+        "url": "https://realtechniques.com/products/eye-shade-blend-makeup-brush-trio"
+      }
+    },
+    {
+      "id": "makeup-05",
+      "category": "makeup",
+      "prompt": "想大面积扫上定妆散粉，通常对应哪一种刷子？",
+      "options": ["细唇刷", "大号蓬松散粉刷", "螺旋眉刷"],
+      "answer": 1,
+      "explanation": "大号、蓬松的散粉刷可用于大面积铺开粉状底妆或定妆粉。",
+      "difficulty": "easy",
+      "source": {
+        "title": "Real Techniques：新手刷具指南",
+        "url": "https://realtechniques.com/blogs/technique-talk/building-your-first-makeup-brush-kit-a-beginners-guide"
+      }
+    },
+    {
+      "id": "makeup-06",
+      "category": "makeup",
+      "prompt": "腮红刷最直接的用途是哪一项？",
+      "options": ["在面颊涂抹腮红", "给指甲打磨", "把眉笔削尖"],
+      "answer": 0,
+      "explanation": "腮红刷用于面颊上色；中等大小的蓬松刷头便于铺开和晕染腮红。",
+      "difficulty": "easy",
+      "source": {
+        "title": "Real Techniques：新手刷具指南",
+        "url": "https://realtechniques.com/blogs/technique-talk/building-your-first-makeup-brush-kit-a-beginners-guide"
+      }
+    },
+    {
+      "id": "makeup-07",
+      "category": "makeup",
+      "prompt": "眼影晕染刷的“晕染”，主要是在做什么？",
+      "options": ["把刷毛染色", "把眼影刮掉", "柔化颜色之间的边界"],
+      "answer": 2,
+      "explanation": "晕染是把颜色过渡和边缘柔化，让相邻色块之间的衔接更均匀。",
+      "difficulty": "medium",
+      "source": {
+        "title": "Real Techniques：眼部刷具与晕染",
+        "url": "https://realtechniques.com/blogs/technique-talk/which-makeup-brush-does-what-a-complete-guide-to-every-brush-in-your-kit"
+      }
+    },
+    {
+      "id": "makeup-08",
+      "category": "makeup",
+      "prompt": "短而薄、刷毛斜切的眼线刷，主要方便完成哪种操作？",
+      "options": ["大面积扑散粉", "描画精细线条", "夹翘睫毛"],
+      "answer": 1,
+      "explanation": "斜切眼线刷的薄边便于精细描线，也可用于眉部轮廓等细节。",
+      "difficulty": "medium",
+      "source": {
+        "title": "Real Techniques：斜角眼线刷",
+        "url": "https://realtechniques.com/blogs/technique-talk/which-makeup-brush-does-what-a-complete-guide-to-every-brush-in-your-kit"
+      }
+    },
+    {
+      "id": "makeup-09",
+      "category": "makeup",
+      "prompt": "按 Beautyblender 原版美妆蛋说明，打湿并挤掉多余水后，怎样上妆？",
+      "options": ["轻轻拍压", "像橡皮一样用力搓", "把水滴进粉底瓶"],
+      "answer": 0,
+      "explanation": "品牌说明使用轻拍、弹压的动作来铺开底妆；先打湿，再挤去多余水分。",
+      "difficulty": "medium",
+      "source": {
+        "title": "Beautyblender：原版美妆蛋使用说明",
+        "url": "https://beautyblender.com/products/beautyblender-original"
+      }
+    },
+    {
+      "id": "makeup-10",
+      "category": "makeup",
+      "prompt": "相比哑光唇膏，唇蜜通常最突出的表面效果是什么？",
+      "options": ["完全不反光", "变成粉末", "更有光泽、反光更强"],
+      "answer": 2,
+      "explanation": "唇蜜通常呈现更明显的光泽感；“哑光”则指反光较弱的妆面效果。",
+      "difficulty": "medium",
+      "source": {
+        "title": "M·A·C：唇膏与唇蜜的区别",
+        "url": "https://www.maccosmetics.com/collections/lip"
+      }
+    },
+    {
+      "id": "makeup-11",
+      "category": "makeup",
+      "prompt": "欧盟化妆品包装的“开盖罐子＋12M”，表示什么？",
+      "options": ["未开封可放 12 年", "开封后的使用期限为 12 个月", "瓶内有 12 毫升"],
+      "answer": 1,
+      "explanation": "开盖罐子表示开封后的使用期限，M 表示月；12M 即开封后 12 个月，仍须遵守其他保存说明。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "Cosmetics Europe：化妆品标签与开封后期限",
+        "url": "https://cosmeticseurope.eu/wp-content/uploads/2024/10/Compliance_with_regulation_1223-2009_new.pdf"
+      }
+    },
+    {
+      "id": "makeup-12",
+      "category": "makeup",
+      "prompt": "按美国 FDA 化妆品标签规则，含量均超过 1% 的普通非色素成分通常怎样排列？",
+      "options": ["按含量从高到低", "按名称字母顺序", "按原料价格从低到高"],
+      "answer": 0,
+      "explanation": "这些成分按含量递减排列；不超过 1% 的成分及色素等有另行规定，不能一概而论。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "美国 FDA：化妆品标签指南",
+        "url": "https://www.fda.gov/cosmetics/cosmetics-labeling-regulations/cosmetics-labeling-guide"
+      }
+    },
+    {
+      "id": "fashion-01",
+      "category": "fashion",
+      "prompt": "衣服标签写“羊毛”，它主要来自哪一种动物？",
+      "options": ["鸭", "羊", "蚕"],
+      "answer": 1,
+      "explanation": "羊毛是绵羊生长出的天然动物纤维，主要成分为角蛋白。",
+      "difficulty": "easy",
+      "source": {
+        "title": "Woolmark：羊毛纤维是什么",
+        "url": "https://www.woolmark.com/fibre/what-is-the-wool-fibre"
+      }
+    },
+    {
+      "id": "fashion-02",
+      "category": "fashion",
+      "prompt": "纯棉 T 恤里的“棉”，属于哪一类来源？",
+      "options": ["植物纤维", "动物毛发", "金属丝"],
+      "answer": 0,
+      "explanation": "棉纤维来自棉花植物。轧棉等工序会把棉纤维与棉籽分开。",
+      "difficulty": "easy",
+      "source": {
+        "title": "Cotton Incorporated：棉花与棉纤维指南",
+        "url": "https://cottontoday.cottoninc.com/wp-content/uploads/2025/06/Cotton_Guide_2024-2025.pdf"
+      }
+    },
+    {
+      "id": "fashion-03",
+      "category": "fashion",
+      "prompt": "亚麻衣物所用的亚麻纤维，主要取自植物的哪个部位？",
+      "options": ["花瓣", "果肉", "茎部"],
+      "answer": 2,
+      "explanation": "亚麻纤维属于韧皮纤维，位于亚麻茎的外层组织中。",
+      "difficulty": "easy",
+      "source": {
+        "title": "欧洲亚麻与大麻联盟：亚麻词汇表",
+        "url": "https://allianceflaxlinenhemp.eu/en/document_resources/35/download"
+      }
+    },
+    {
+      "id": "fashion-04",
+      "category": "fashion",
+      "prompt": "按 GINETEX 洗护标识，水盆里的“30”表示什么？",
+      "options": ["至少洗 30 分钟", "最高洗涤温度 30℃", "必须放 30 毫升洗衣液"],
+      "answer": 1,
+      "explanation": "水盆内数字表示不可超过的洗涤温度，不表示时间或洗衣液用量。",
+      "difficulty": "easy",
+      "source": {
+        "title": "GINETEX：洗涤标识",
+        "url": "https://www.ginetex.net/GB/labelling/care-symbols.asp"
+      }
+    },
+    {
+      "id": "fashion-05",
+      "category": "fashion",
+      "prompt": "GINETEX 洗护标签上，三角形这一类符号说明什么？",
+      "options": ["衣服尺码", "熨烫方法", "漂白要求"],
+      "answer": 2,
+      "explanation": "三角形用于表示能否漂白及允许的漂白方式；熨烫使用熨斗形符号。",
+      "difficulty": "easy",
+      "source": {
+        "title": "GINETEX：漂白标识",
+        "url": "https://www.ginetex.net/GB/labelling/care-symbols.asp"
+      }
+    },
+    {
+      "id": "fashion-06",
+      "category": "fashion",
+      "prompt": "洗护标签上的小熨斗图案，主要告诉你哪件事？",
+      "options": ["熨烫要求", "衣服生产国家", "纽扣数量"],
+      "answer": 0,
+      "explanation": "熨斗符号说明能否熨烫及相应条件，里面的点还可表示温度档位。",
+      "difficulty": "easy",
+      "source": {
+        "title": "GINETEX：熨烫标识",
+        "url": "https://www.ginetex.net/GB/labelling/care-symbols.asp"
+      }
+    },
+    {
+      "id": "fashion-07",
+      "category": "fashion",
+      "prompt": "GINETEX 洗护符号中，“正方形里一个圆”指向哪种处理？",
+      "options": ["手洗", "漂白", "滚筒烘干"],
+      "answer": 2,
+      "explanation": "正方形表示干燥处理，内有圆形时指滚筒烘干；附加符号再说明具体条件。",
+      "difficulty": "medium",
+      "source": {
+        "title": "GINETEX：干燥与滚筒烘干标识",
+        "url": "https://www.ginetex.net/GB/labelling/care-symbols.asp"
+      }
+    },
+    {
+      "id": "fashion-08",
+      "category": "fashion",
+      "prompt": "洗护标签的三角形被一个叉划掉，表示什么？",
+      "options": ["不可漂白", "只能热水洗", "必须干洗"],
+      "answer": 0,
+      "explanation": "划叉的三角形表示不可漂白，应使用不含漂白剂的洗涤产品。",
+      "difficulty": "medium",
+      "source": {
+        "title": "GINETEX：不可漂白标识",
+        "url": "https://www.ginetex.net/GB/labelling/care-symbols.asp"
+      }
+    },
+    {
+      "id": "fashion-09",
+      "category": "fashion",
+      "prompt": "GINETEX 水盆符号下面多一条横线，通常表示什么？",
+      "options": ["多加一倍洗衣液", "采用更温和的洗涤程序", "延长一倍洗涤时间"],
+      "answer": 1,
+      "explanation": "水盆下的一条横线表示较温和的程序，需要减少机械作用。",
+      "difficulty": "medium",
+      "source": {
+        "title": "GINETEX：温和洗涤程序",
+        "url": "https://www.ginetex.net/GB/labelling/care-symbols.asp"
+      }
+    },
+    {
+      "id": "fashion-10",
+      "category": "fashion",
+      "prompt": "GINETEX 熨斗符号中的点数，主要用来区分什么？",
+      "options": ["熨烫温度档位", "衣物穿过几次", "需要几个人熨"],
+      "answer": 0,
+      "explanation": "熨斗内的点表示温度范围，应按衣物的具体标签选择相应档位。",
+      "difficulty": "medium",
+      "source": {
+        "title": "GINETEX：熨烫温度标记",
+        "url": "https://www.ginetex.net/GB/labelling/care-symbols.asp"
+      }
+    },
+    {
+      "id": "fashion-11",
+      "category": "fashion",
+      "prompt": "衣料中的“粘胶纤维”通常属于哪一类？",
+      "options": ["羊身上直接剪下的毛", "金属拉出的细丝", "再生纤维素纤维"],
+      "answer": 2,
+      "explanation": "粘胶纤维由纤维素原料经加工再生制成，属于人造纤维，并非直接从羊身上取得。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "兰精：粘胶纤维定义",
+        "url": "https://reports.lenzing.com/annual-and-sustainability-report/2023/further-information/glossary.html"
+      }
+    },
+    {
+      "id": "fashion-12",
+      "category": "fashion",
+      "prompt": "只考虑 GINETEX 水盆内的“30”这一温度上限，20℃洗涤是否超过它？",
+      "options": ["超过了", "没有超过", "必须恰好 30℃才行"],
+      "answer": 1,
+      "explanation": "30℃是上限，20℃没有超过。完整洗护方式还要结合标签上的其他符号。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "GINETEX：水盆数字表示最高温度",
+        "url": "https://www.ginetex.net/GB/labelling/care-symbols.asp"
+      }
+    },
+    {
+      "id": "food-01",
+      "category": "food",
+      "prompt": "巧克力中提供可可风味的原料，主要来自哪种植物？",
+      "options": ["可可树", "茶树", "肉桂树"],
+      "answer": 0,
+      "explanation": "可可树果实中的种子就是可可豆，可用于制作可可固形物、可可脂和巧克力。",
+      "difficulty": "easy",
+      "source": {
+        "title": "英国皇家植物园邱园：可可树",
+        "url": "https://www.kew.org/plants/cacao-tree"
+      }
+    },
+    {
+      "id": "food-02",
+      "category": "food",
+      "prompt": "磨咖啡用的“咖啡豆”，在植物学上主要是什么？",
+      "options": ["根", "叶片", "种子"],
+      "answer": 2,
+      "explanation": "咖啡豆是咖啡果实里的种子，经过加工、烘焙后用于冲煮咖啡。",
+      "difficulty": "easy",
+      "source": {
+        "title": "英国皇家植物园邱园：阿拉比卡咖啡",
+        "url": "https://www.kew.org/plants/arabica-coffee"
+      }
+    },
+    {
+      "id": "food-03",
+      "category": "food",
+      "prompt": "日常用来泡茶的茶叶，主要取自茶树的哪个部位？",
+      "options": ["树皮", "叶片", "果核"],
+      "answer": 1,
+      "explanation": "茶主要由茶树的叶片加工制成，不同加工方式带来不同茶类。",
+      "difficulty": "easy",
+      "source": {
+        "title": "英国皇家植物园邱园：茶树",
+        "url": "https://www.kew.org/plants/tea-plant"
+      }
+    },
+    {
+      "id": "food-04",
+      "category": "food",
+      "prompt": "肉桂卷中的锡兰肉桂香料，主要取自树的哪一部分？",
+      "options": ["内层树皮", "种子", "花瓣"],
+      "answer": 0,
+      "explanation": "锡兰肉桂取自肉桂树的内层树皮，可以卷成条状，也可磨成粉。",
+      "difficulty": "easy",
+      "source": {
+        "title": "英国皇家植物园邱园：锡兰肉桂",
+        "url": "https://www.kew.org/plants/cinnamon"
+      }
+    },
+    {
+      "id": "food-05",
+      "category": "food",
+      "prompt": "烹饪中常见的“香草荚”，通常来自哪一类植物？",
+      "options": ["海藻", "松树", "兰科植物"],
+      "answer": 2,
+      "explanation": "天然香草荚来自香荚兰等兰科植物的果实，可用于甜点调味。",
+      "difficulty": "easy",
+      "source": {
+        "title": "英国皇家植物园邱园：香荚兰",
+        "url": "https://www.kew.org/plants/vanilla"
+      }
+    },
+    {
+      "id": "food-06",
+      "category": "food",
+      "prompt": "花生的花开在地上，结出的果实通常在哪里发育？",
+      "options": ["高树枝上", "地下", "水面上"],
+      "answer": 1,
+      "explanation": "花生属于地上开花、地下结果的植物；果实并不是挂在高高的树枝上。",
+      "difficulty": "easy",
+      "source": {
+        "title": "英国皇家植物园邱园：地下结果的植物",
+        "url": "https://www.kew.org/about-us/press-media/pinanga-subterranea"
+      }
+    },
+    {
+      "id": "food-07",
+      "category": "food",
+      "prompt": "厨房里用来切片调味的生姜，在植物学上主要属于什么？",
+      "options": ["地下茎", "果实", "叶片"],
+      "answer": 0,
+      "explanation": "生姜食用部分是根状茎，也就是地下茎；长在地下并不表示它一定是根。",
+      "difficulty": "medium",
+      "source": { "title": "英国皇家植物园邱园：姜", "url": "https://www.kew.org/plants/ginger" }
+    },
+    {
+      "id": "food-08",
+      "category": "food",
+      "prompt": "可可脂的“脂”，主要从下面哪种原料取得？",
+      "options": ["肉桂树皮", "茶叶", "可可豆"],
+      "answer": 2,
+      "explanation": "可可豆可以加工得到可可固形物和可可脂，它们都是巧克力的重要原料。",
+      "difficulty": "medium",
+      "source": {
+        "title": "英国皇家植物园邱园：可可豆的食品用途",
+        "url": "https://www.kew.org/plants/cacao-tree"
+      }
+    },
+    {
+      "id": "food-09",
+      "category": "food",
+      "prompt": "阿拉比卡咖啡的绿色生豆，通常经过什么工序变成常见的棕色咖啡豆？",
+      "options": ["冷冻", "烘焙", "加盐腌渍"],
+      "answer": 1,
+      "explanation": "咖啡种子烘焙后会变成棕色，再进行研磨和冲煮。",
+      "difficulty": "medium",
+      "source": {
+        "title": "英国皇家植物园邱园：咖啡从植物到杯中",
+        "url": "https://www.kew.org/plants/arabica-coffee"
+      }
+    },
+    {
+      "id": "food-10",
+      "category": "food",
+      "prompt": "切开香草荚后，里面常见的细小黑色颗粒主要是什么？",
+      "options": ["种子", "盐粒", "树皮碎屑"],
+      "answer": 0,
+      "explanation": "香草荚里有大量细小的黑色种子，整荚和种子都可用于食品调味。",
+      "difficulty": "medium",
+      "source": {
+        "title": "英国皇家植物园邱园：香草荚与种子",
+        "url": "https://www.kew.org/plants/vanilla"
+      }
+    },
+    {
+      "id": "food-11",
+      "category": "food",
+      "prompt": "传统红茶与绿茶，必须来自两个不同植物物种吗？",
+      "options": ["必须，红茶来自红树", "必须，绿茶来自薄荷", "不必，可来自同一物种茶树"],
+      "answer": 2,
+      "explanation": "红茶与绿茶都可由茶树 Camellia sinensis 制成，茶类差别与加工方式等有关。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "邱园植物志：茶树及红茶、绿茶",
+        "url": "https://powo.science.kew.org/taxon/urn%3Alsid%3Aipni.org%3Anames%3A828548-1/general-information"
+      }
+    },
+    {
+      "id": "food-12",
+      "category": "food",
+      "prompt": "香草荚常被英文叫作 vanilla bean，这里的整根“bean”其实是什么？",
+      "options": ["一颗巨大种子", "香荚兰的果实", "豆科植物的根"],
+      "answer": 1,
+      "explanation": "vanilla bean 是俗称，指香荚兰的长形果实；它属于兰科，里面才装着许多种子。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "英国皇家植物园邱园：香草名称与果实",
+        "url": "https://www.kew.org/read-and-watch/vanilla-digitisation"
+      }
+    },
+    {
+      "id": "animals-01",
+      "category": "animals",
+      "prompt": "会飞的蝙蝠，属于下面哪一类动物？",
+      "options": ["鸟类", "昆虫", "哺乳动物"],
+      "answer": 2,
+      "explanation": "蝙蝠属于哺乳动物。能飞并不是鸟类独有的特征。",
+      "difficulty": "easy",
+      "source": {
+        "title": "圣迭戈动物园：蝙蝠",
+        "url": "https://animals.sandiegozoo.org/animals/bat"
+      }
+    },
+    {
+      "id": "animals-02",
+      "category": "animals",
+      "prompt": "擅长游泳的非洲企鹅，属于哪一类动物？",
+      "options": ["鸟类", "鱼类", "两栖动物"],
+      "answer": 0,
+      "explanation": "非洲企鹅属于鸟类，它的翅膀在游泳时起到类似鳍的作用。",
+      "difficulty": "easy",
+      "source": {
+        "title": "蒙特雷湾水族馆：非洲企鹅",
+        "url": "https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/african-penguin"
+      }
+    },
+    {
+      "id": "animals-03",
+      "category": "animals",
+      "prompt": "一只腕足完整的北太平洋巨型章鱼，通常有几条腕？",
+      "options": ["6 条", "8 条", "10 条"],
+      "answer": 1,
+      "explanation": "章鱼通常有 8 条腕，腕上排列着吸盘。",
+      "difficulty": "easy",
+      "source": {
+        "title": "蒙特雷湾水族馆：北太平洋巨型章鱼",
+        "url": "https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/giant-pacific-octopus"
+      }
+    },
+    {
+      "id": "animals-04",
+      "category": "animals",
+      "prompt": "一只腿部完整的成年蜘蛛，通常有几条腿？",
+      "options": ["4 条", "6 条", "8 条"],
+      "answer": 2,
+      "explanation": "蜘蛛有 8 条腿；昆虫成虫的基本身体结构则有 6 条腿。",
+      "difficulty": "easy",
+      "source": {
+        "title": "圣迭戈动物园：蜘蛛与昆虫的区别",
+        "url": "https://animals.sandiegozoo.org/animals/spider"
+      }
+    },
+    {
+      "id": "animals-05",
+      "category": "animals",
+      "prompt": "长颈鹿的长脖子，主要方便它够到哪类食物？",
+      "options": ["海底贝壳", "树上的叶子", "飞行的蚊子"],
+      "answer": 1,
+      "explanation": "长颈鹿以植物为食，长脖子帮助它取食树上的叶片。",
+      "difficulty": "easy",
+      "source": {
+        "title": "圣迭戈动物园：长颈鹿的栖息地与食物",
+        "url": "https://animals.sandiegozoo.org/animals/giraffe"
+      }
+    },
+    {
+      "id": "animals-06",
+      "category": "animals",
+      "prompt": "鸭嘴兽的野生分布主要在哪个国家？",
+      "options": ["澳大利亚", "冰岛", "埃及"],
+      "answer": 0,
+      "explanation": "鸭嘴兽原生于澳大利亚东部及南部，包括塔斯马尼亚。",
+      "difficulty": "easy",
+      "source": {
+        "title": "圣迭戈动物园：鸭嘴兽的分布",
+        "url": "https://animals.sandiegozoo.org/animals/platypus"
+      }
+    },
+    {
+      "id": "animals-07",
+      "category": "animals",
+      "prompt": "许多食虫蝙蝠在黑暗中定位猎物，主要利用什么？",
+      "options": ["月光一定更亮", "读取昆虫颜色", "发声并接收回声"],
+      "answer": 2,
+      "explanation": "它们发出声音，再分析返回的回声，这叫回声定位；并非所有蝙蝠都依赖同一种方式。",
+      "difficulty": "medium",
+      "source": {
+        "title": "圣迭戈动物园：蝙蝠的回声定位",
+        "url": "https://animals.sandiegozoo.org/animals/bat"
+      }
+    },
+    {
+      "id": "animals-08",
+      "category": "animals",
+      "prompt": "下面哪处有非洲企鹅的自然栖息地？",
+      "options": ["北极冰盖中央", "南非沿海", "喜马拉雅高山"],
+      "answer": 1,
+      "explanation": "非洲企鹅分布于南非和纳米比亚沿海；并不是所有企鹅都住在南极冰雪里。",
+      "difficulty": "medium",
+      "source": {
+        "title": "蒙特雷湾水族馆：非洲企鹅的分布",
+        "url": "https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/african-penguin"
+      }
+    },
+    {
+      "id": "animals-09",
+      "category": "animals",
+      "prompt": "北太平洋巨型章鱼的腕上，什么结构帮助它牢牢抓住猎物？",
+      "options": ["吸盘", "羽毛", "蹄子"],
+      "answer": 0,
+      "explanation": "它的腕上有许多吸盘，可牢牢抓握物体，并有感知味道与气味的作用。",
+      "difficulty": "medium",
+      "source": {
+        "title": "蒙特雷湾水族馆：章鱼的腕与吸盘",
+        "url": "https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/giant-pacific-octopus"
+      }
+    },
+    {
+      "id": "animals-10",
+      "category": "animals",
+      "prompt": "蜘蛛的身体主要分成哪两个部分？",
+      "options": ["头和尾巴", "胸部和翅膀", "头胸部和腹部"],
+      "answer": 2,
+      "explanation": "蜘蛛主要分头胸部和腹部；昆虫的基本分区则是头、胸、腹三部分。",
+      "difficulty": "medium",
+      "source": {
+        "title": "圣迭戈动物园：蜘蛛的身体结构",
+        "url": "https://animals.sandiegozoo.org/animals/spider"
+      }
+    },
+    {
+      "id": "animals-11",
+      "category": "animals",
+      "prompt": "长颈鹿脖子那么长，通常有几节颈椎？",
+      "options": ["27 节", "7 节", "70 节"],
+      "answer": 1,
+      "explanation": "长颈鹿和人通常都有 7 节颈椎，它的单节颈椎比人的长得多。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "圣迭戈动物园：长颈鹿的颈椎",
+        "url": "https://animals.sandiegozoo.org/animals/giraffe"
+      }
+    },
+    {
+      "id": "animals-12",
+      "category": "animals",
+      "prompt": "下面哪种动物属于哺乳动物，却会产卵？",
+      "options": ["鸭嘴兽", "非洲企鹅", "蜘蛛"],
+      "answer": 0,
+      "explanation": "鸭嘴兽属于单孔目，是会产卵的哺乳动物；企鹅和蜘蛛也产卵，但不是哺乳动物。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "圣迭戈动物园：产卵的哺乳动物鸭嘴兽",
+        "url": "https://animals.sandiegozoo.org/animals/platypus"
+      }
+    },
+    {
+      "id": "screen-01",
+      "category": "screen",
+      "prompt": "《宝可梦》中的皮卡丘，通常是什么属性？",
+      "options": ["水", "电", "冰"],
+      "answer": 1,
+      "explanation": "皮卡丘是电属性宝可梦，脸颊上的电气囊能储存电力。",
+      "difficulty": "easy",
+      "source": {
+        "title": "宝可梦官方图鉴：皮卡丘",
+        "url": "https://ph.portal-pokemon.com/pokedex/0025/"
+      }
+    },
+    {
+      "id": "screen-02",
+      "category": "screen",
+      "prompt": "《玩具总动员》里的胡迪，是什么造型的玩具？",
+      "options": ["牛仔", "潜水员", "消防员"],
+      "answer": 0,
+      "explanation": "胡迪是牛仔造型的玩具，也是《玩具总动员》的主要角色之一。",
+      "difficulty": "easy",
+      "source": { "title": "皮克斯官方：玩具总动员", "url": "https://www.pixar.com/toy-story" }
+    },
+    {
+      "id": "screen-03",
+      "category": "screen",
+      "prompt": "《玩具总动员》里的巴斯光年，被设定成哪种身份？",
+      "options": ["海盗船长", "西部牛仔", "太空骑警"],
+      "answer": 2,
+      "explanation": "巴斯光年是太空骑警造型的玩具，与牛仔胡迪组成冒险搭档。",
+      "difficulty": "easy",
+      "source": { "title": "皮克斯官方：胡迪与巴斯光年", "url": "https://www.pixar.com/toy-story" }
+    },
+    {
+      "id": "screen-04",
+      "category": "screen",
+      "prompt": "《冰雪奇缘》中，艾莎最具代表性的魔法与什么有关？",
+      "options": ["火焰", "冰雪", "沙尘"],
+      "answer": 1,
+      "explanation": "艾莎拥有冰雪魔法，故事中她的力量曾让阿伦黛尔陷入寒冬。",
+      "difficulty": "easy",
+      "source": { "title": "迪士尼官方：冰雪奇缘", "url": "https://movies.disney.com/frozen" }
+    },
+    {
+      "id": "screen-05",
+      "category": "screen",
+      "prompt": "《料理鼠王》（又名《美食总动员》）里的小米，梦想成为谁？",
+      "options": ["飞行员", "宇航员", "厨师"],
+      "answer": 2,
+      "explanation": "小米（Remy，也译雷米）是一只热爱烹饪、梦想成为优秀厨师的老鼠。",
+      "difficulty": "easy",
+      "source": { "title": "皮克斯官方：料理鼠王", "url": "https://www.pixar.com/ratatouille" }
+    },
+    {
+      "id": "screen-06",
+      "category": "screen",
+      "prompt": "《宝可梦》中的杰尼龟，通常是什么属性？",
+      "options": ["水", "火", "电"],
+      "answer": 0,
+      "explanation": "杰尼龟是水属性宝可梦，官方图鉴把它归为“小龟宝可梦”。",
+      "difficulty": "easy",
+      "source": {
+        "title": "宝可梦官方图鉴：杰尼龟",
+        "url": "https://ph.portal-pokemon.com/pokedex/0007/"
+      }
+    },
+    {
+      "id": "screen-07",
+      "category": "screen",
+      "prompt": "《冰雪奇缘》中，安娜和艾莎是什么关系？",
+      "options": ["母女", "师徒", "姐妹"],
+      "answer": 2,
+      "explanation": "安娜是艾莎的妹妹。第一部中，安娜踏上旅程去寻找姐姐。",
+      "difficulty": "medium",
+      "source": {
+        "title": "迪士尼官方：冰雪奇缘剧情简介",
+        "url": "https://movies.disney.com/frozen"
+      }
+    },
+    {
+      "id": "screen-08",
+      "category": "screen",
+      "prompt": "《海底总动员》中，马林踏上跨海旅程，主要是为了寻找谁？",
+      "options": ["儿子尼莫", "姐姐多莉", "老师胡迪"],
+      "answer": 0,
+      "explanation": "马林是尼莫的父亲；尼莫被带走后，他在多莉帮助下踏上寻找儿子的旅程。",
+      "difficulty": "medium",
+      "source": {
+        "title": "皮克斯官方：海底总动员角色与剧情",
+        "url": "https://www.pixar.com/finding-nemo"
+      }
+    },
+    {
+      "id": "screen-09",
+      "category": "screen",
+      "prompt": "《头脑特工队》第一部中，乐乐、忧忧等角色主要代表什么？",
+      "options": ["天气", "情绪", "乐器"],
+      "answer": 1,
+      "explanation": "它们是莱莉脑海里不同情绪的拟人化角色，协助她面对成长和生活变化。",
+      "difficulty": "medium",
+      "source": { "title": "皮克斯官方：头脑特工队", "url": "https://www.pixar.com/inside-out" }
+    },
+    {
+      "id": "screen-10",
+      "category": "screen",
+      "prompt": "《料理鼠王》（《美食总动员》）的主要故事发生在哪座城市？",
+      "options": ["巴黎", "纽约", "东京"],
+      "answer": 0,
+      "explanation": "故事中的小米来到巴黎，在一家著名餐厅附近展开自己的厨师之梦。",
+      "difficulty": "medium",
+      "source": {
+        "title": "皮克斯官方：料理鼠王的巴黎故事",
+        "url": "https://www.pixar.com/ratatouille"
+      }
+    },
+    {
+      "id": "screen-11",
+      "category": "screen",
+      "prompt": "按《宝可梦》官方图鉴，妙蛙种子拥有哪些属性？",
+      "options": ["只有草", "草和水", "草和毒"],
+      "answer": 2,
+      "explanation": "妙蛙种子是草、毒双属性宝可梦；名字里有“种子”，也不代表它只有草属性。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "宝可梦官方图鉴：妙蛙种子",
+        "url": "https://ph.portal-pokemon.com/play/pokedex/01/"
+      }
+    },
+    {
+      "id": "screen-12",
+      "category": "screen",
+      "prompt": "只看《头脑特工队》第一部：谁不属于莱莉最初的五种情绪角色？",
+      "options": ["乐乐（Joy）", "焦焦（Anxiety）", "忧忧（Sadness）"],
+      "answer": 1,
+      "explanation": "第一部的五种情绪是快乐、悲伤、愤怒、恐惧和厌恶，Anxiety 不在这个名单中。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "皮克斯官方：头脑特工队第一部角色",
+        "url": "https://www.pixar.com/inside-out"
+      }
+    },
+    {
+      "id": "logic-01",
+      "category": "logic",
+      "prompt": "跑步比赛中，没有套圈、并列或其他名次变化。你刚超过第二名，此刻排第几？",
+      "options": ["第二名", "第一名", "第三名"],
+      "answer": 0,
+      "explanation": "超过第二名，是取代了第二名的位置；原来的第一名仍在你前面。",
+      "difficulty": "easy",
+      "source": { "title": "原创逻辑题", "url": "" }
+    },
+    {
+      "id": "logic-02",
+      "category": "logic",
+      "prompt": "按“红、蓝、绿”循环排灯：红、蓝、绿、红、蓝、绿。下一盏是什么颜色？",
+      "options": ["蓝", "绿", "红"],
+      "answer": 2,
+      "explanation": "每三盏重复一次，两个完整循环后，下一盏又从红色开始。",
+      "difficulty": "easy",
+      "source": { "title": "原创逻辑题", "url": "" }
+    },
+    {
+      "id": "logic-03",
+      "category": "logic",
+      "prompt": "小禾比小雨高，小雨比小川高。这三人中谁最矮？",
+      "options": ["小禾", "小川", "小雨"],
+      "answer": 1,
+      "explanation": "身高顺序是小禾、小雨、小川，所以小川最矮。",
+      "difficulty": "easy",
+      "source": { "title": "原创逻辑题", "url": "" }
+    },
+    {
+      "id": "logic-04",
+      "category": "logic",
+      "prompt": "桌上原有 5 个苹果。你原本没有，拿走其中 2 个并一直拿着。此刻你有几个苹果？",
+      "options": ["2 个", "3 个", "5 个"],
+      "answer": 0,
+      "explanation": "问的是你有几个：拿到手的是 2 个。3 个是桌上剩下的数量。",
+      "difficulty": "easy",
+      "source": { "title": "原创逻辑题", "url": "" }
+    },
+    {
+      "id": "logic-05",
+      "category": "logic",
+      "prompt": "入场口令是“社团体验券”。下面哪张票与口令逐字一致？",
+      "options": ["社团体检券", "社团体验卷", "社团体验券"],
+      "answer": 2,
+      "explanation": "第一张把“验”写成“检”，第二张把“券”写成“卷”，只有第三张逐字相同。",
+      "difficulty": "easy",
+      "source": { "title": "原创逻辑题", "url": "" }
+    },
+    {
+      "id": "logic-06",
+      "category": "logic",
+      "prompt": "展台停电，蜡烛和油灯都没点亮。只能用一根未点燃的火柴取火，你首先得点燃什么？",
+      "options": ["蜡烛", "火柴", "油灯"],
+      "answer": 1,
+      "explanation": "唯一可用的取火工具也还没点燃，所以得先点燃火柴，才能用它点亮蜡烛或油灯。",
+      "difficulty": "easy",
+      "source": { "title": "原创逻辑题", "url": "" }
+    },
+    {
+      "id": "logic-07",
+      "category": "logic",
+      "prompt": "红、蓝、黄三本书从左到右排成一行。红书在蓝书左边，黄书在蓝书右边。谁在中间？",
+      "options": ["蓝书", "红书", "黄书"],
+      "answer": 0,
+      "explanation": "红书必须在蓝书左边，黄书必须在蓝书右边，所以顺序只能是红、蓝、黄。",
+      "difficulty": "medium",
+      "source": { "title": "原创逻辑题", "url": "" }
+    },
+    {
+      "id": "logic-08",
+      "category": "logic",
+      "prompt": "图中的线段一共组成了几个正方形？大小都要数。",
+      "options": ["4 个", "6 个", "5 个"],
+      "answer": 2,
+      "explanation": "有 4 个小正方形，外面还有 1 个大正方形，一共 5 个。",
+      "difficulty": "medium",
+      "source": { "title": "原创逻辑题", "url": "" },
+      "image": "square-grid.svg",
+      "imageAlt": "一个大正方形，被一条水平中线和一条竖直中线均匀分成二乘二的方格，除此以外没有其他线段。"
+    },
+    {
+      "id": "logic-09",
+      "category": "logic",
+      "prompt": "图中相同图形代表相同数字。圆和三角形相加等于 9，三角形代表几？",
+      "options": ["3", "6", "9"],
+      "answer": 1,
+      "explanation": "两个圆合计 6，所以一个圆是 3；圆加三角形是 9，因此三角形是 6。",
+      "difficulty": "medium",
+      "source": { "title": "原创逻辑题", "url": "" },
+      "image": "shape-sums.svg",
+      "imageAlt": "第一行：圆加圆等于6。第二行：圆加三角形等于9。两行中的圆相同，三角形的数值待求。"
+    },
+    {
+      "id": "logic-10",
+      "category": "logic",
+      "prompt": "不透明袋里只有红球和蓝球，两种都至少有 3 个。至少取几个，才能保证有两个同色？",
+      "options": ["3 个", "2 个", "1 个"],
+      "answer": 0,
+      "explanation": "最不巧时，前两个一红一蓝；第三个无论什么颜色，都能与前面某个同色。",
+      "difficulty": "medium",
+      "source": { "title": "原创逻辑题", "url": "" }
+    },
+    {
+      "id": "logic-11",
+      "category": "logic",
+      "prompt": "甲乙中恰有一人说真话。甲说“钥匙在我这”，乙说“钥匙不在甲这”。能确定钥匙在哪吗？",
+      "options": ["一定在甲这", "一定在乙这", "不能确定"],
+      "answer": 2,
+      "explanation": "两句话正好互相否定。钥匙在甲处或不在甲处，都会恰有一句真话，无法确定位置。",
+      "difficulty": "tricky",
+      "source": { "title": "原创逻辑题", "url": "" }
+    },
+    {
+      "id": "logic-12",
+      "category": "logic",
+      "prompt": "抽屉有红袜和蓝袜，两种都至少有 4 只，每只同色袜都能配对。摸黑至少拿几只，保证凑成两双？",
+      "options": ["4 只", "5 只", "6 只"],
+      "answer": 1,
+      "explanation": "4 只可能是 3 红 1 蓝，只能配一双；5 只的任何分法都至少能配两双同色袜。",
+      "difficulty": "tricky",
+      "source": { "title": "原创逻辑题", "url": "" }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="180" viewBox="0 0 400 180" role="img" aria-labelledby="title desc">
+  <title id="title">图形等式</title>
+  <desc id="desc">第一行圆加圆等于6，第二行圆加三角形等于9；相同图形代表相同数字。</desc>
+  <rect width="400" height="180" rx="16" fill="#f7f4fc"/>
+  <g fill="#dbe9f6" stroke="#23394a" stroke-width="3">
+    <circle cx="80" cy="49" r="23"/>
+    <circle cx="204" cy="49" r="23"/>
+    <circle cx="80" cy="130" r="23"/>
+    <path d="M204 105L231 153H177Z" fill="#f8d9bf"/>
+  </g>
+  <g fill="#23394a" font-family="'Microsoft YaHei','PingFang SC',sans-serif" font-size="34" text-anchor="middle" dominant-baseline="central">
+    <text x="142" y="49">+</text><text x="266" y="49">=</text><text x="323" y="49">6</text>
+    <text x="142" y="130">+</text><text x="266" y="130">=</text><text x="323" y="130">9</text>
+  </g>
+</svg>

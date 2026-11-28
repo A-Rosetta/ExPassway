@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "npm run lint && npm run typecheck && npm run test:unit && npm run cloudflare:build",
+    "check": "npm run lint && npm run typecheck && npm run test:unit && npm run test:expo-bank && npm run cloudflare:build",
     "build:chat-crypto": "node tools/build-chat-crypto.mjs",
     "classify:subjects": "node tools/classify-all-subjects.mjs && node tools/classify-static-physics-0625.mjs",
     "cloudflare:build": "npm run build:chat-crypto && node tools/build-cloudflare-assets.mjs",
@@ -26,6 +26,8 @@
     "test:as-level-archives": "node tests/as-a-level-archives-api-smoke.mjs",
     "test:as-level-practice": "node tests/as-a-level-practice-smoke.mjs",
     "test:paper-export": "node tests/paper-export-smoke.mjs",
+    "test:expo": "node tests/expo-smoke.cjs",
+    "test:expo-bank": "node tests/expo-smoke.cjs --bank-only",
     "test:structured-resource-import": "node tests/structured-resource-import-smoke.mjs",
     "test:chat-browser": "node tests/chat-account-passkey-safety-smoke.cjs && node tests/chat-session-browser-smoke.cjs && node tests/chat-account-v2-browser-smoke.cjs && node tests/chat-friend-membership-browser-smoke.cjs && node tests/chat-delivery-browser-smoke.cjs",
     "test:login-browser": "node tests/login-flow-smoke.cjs && node tests/passkey-settings-browser-smoke.cjs",

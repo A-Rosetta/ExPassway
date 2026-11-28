@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="180" viewBox="0 0 400 180" role="img" aria-labelledby="title desc">
+  <title id="title">数一数正方形</title>
+  <desc id="desc">一个大正方形，被水平中线和竖直中线均匀分成二乘二的方格，没有其他线段。</desc>
+  <rect width="400" height="180" rx="16" fill="#f2f7fb"/>
+  <path d="M130 20H270V160H130ZM200 20V160M130 90H270" fill="none" stroke="#23394a" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter"/>
+</svg>
