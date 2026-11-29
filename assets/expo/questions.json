@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "categories": [
     {
       "id": "jokes",
@@ -76,419 +76,491 @@
     {
       "id": "jokes-01",
       "category": "jokes",
-      "prompt": "一只鸭子抱着一个梨，按普通话谐音，它抱着什么？",
-      "options": ["动力", "压力", "引力"],
+      "prompt": "程序员坚持“万圣节等于圣诞节”，写下 Oct 31 = Dec 25。这个冷笑话偷换了什么？",
+      "options": ["日期与星期数", "八进制与十进制", "二进制与十进制"],
       "answer": 1,
-      "explanation": "“鸭梨”谐音“压力”。这只鸭子也有自己的小压力。",
-      "difficulty": "easy",
-      "source": { "title": "原创文字游戏", "url": "" }
+      "explanation": "Oct 可指 October，也可指 octal（八进制）；Dec 可指 December，也可指 decimal（十进制）。八进制31恰好是十进制25。",
+      "difficulty": "medium",
+      "source": {
+        "title": "原创数字双关",
+        "url": ""
+      }
     },
     {
       "id": "jokes-02",
       "category": "jokes",
-      "prompt": "两只羊拿到奖状就开始炫耀。用“羊”的谐音给这幅画配成语，应选哪句？",
-      "options": ["洋洋得意", "闷闷不乐", "垂头丧气"],
-      "answer": 0,
-      "explanation": "两只“羊”对应“洋洋”，拿奖后炫耀又很“得意”，合起来就是“洋洋得意”。",
-      "difficulty": "easy",
-      "source": { "title": "原创文字游戏", "url": "" }
+      "prompt": "三位诚实的逻辑学家只知道自己是否喝咖啡，被问“你们都喝吗？”依次听到回答：“不知道”“不知道”“是”。谁喝？",
+      "options": ["只有前两位", "只有第三位", "三位都喝"],
+      "answer": 2,
+      "explanation": "若第一位不喝，他会直接答“不”，所以他喝。第二位同理也喝。第三位听完已知前两位喝，再结合自己喝，才能回答“是”。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "原创逻辑对话冷笑话",
+        "url": ""
+      }
     },
     {
       "id": "jokes-03",
       "category": "jokes",
-      "prompt": "两颗橙子牵手报队名：“橙双橙对！”它们把哪个成语改成了谐音？",
-      "options": ["单枪匹马", "各奔东西", "成双成对"],
-      "answer": 2,
-      "explanation": "“橙”和“成”都读 chéng，两颗橙子又恰好是一对，于是有了“橙双橙对”。",
-      "difficulty": "easy",
-      "source": { "title": "原创文字游戏", "url": "" }
+      "prompt": "一个负数拒绝参加“实数开平方派对”：“我一进去就不真实了。”笑点对应哪个数学事实？",
+      "options": ["负数平方仍是负数", "负实数没有实数平方根", "负数没有复数平方根"],
+      "answer": 1,
+      "explanation": "负实数没有实数平方根，但有复数平方根。“不真实”借用了 real 既指“真实”又指“实数”的双关。",
+      "difficulty": "medium",
+      "source": {
+        "title": "原创数学冷笑话",
+        "url": ""
+      }
     },
     {
       "id": "jokes-04",
       "category": "jokes",
-      "prompt": "蚕的单口喜剧：“我给自己织了个茧，结果把自己裹住了！”哪句成语正好描述这个动作？",
-      "options": ["金蝉脱壳", "作茧自缚", "画蛇添足"],
-      "answer": 1,
-      "explanation": "自己做茧，再把自己包裹束缚起来，正是把“作茧自缚”按字面演出来了。",
-      "difficulty": "easy",
-      "source": { "title": "原创文字游戏", "url": "" }
+      "prompt": "程序员按字面“加倍努力”：文件初始1份，每轮把已有的每份各复制1份。重复4轮后，一共有几份（含原件）？",
+      "options": ["5份", "8份", "16份"],
+      "answer": 2,
+      "explanation": "每一轮都使总数翻倍：1→2→4→8→16。不是每轮只多一份，也不是把初始的1和轮数4直接相加。",
+      "difficulty": "medium",
+      "source": {
+        "title": "原创程序员冷笑话",
+        "url": ""
+      }
     },
     {
       "id": "jokes-05",
       "category": "jokes",
-      "prompt": "虾当导游，在地图上乱指路线。朋友用“虾”的谐音吐槽：“你这是在____！”",
-      "options": ["守时间", "认方向", "瞎指挥"],
-      "answer": 2,
-      "explanation": "“虾”和“瞎”都读 xiā；不认路线还乱指挥，刚好能用“瞎指挥”接住这个谐音梗。",
-      "difficulty": "easy",
-      "source": { "title": "原创文字游戏", "url": "" }
+      "prompt": "面试官：“你最大的缺点？”应聘者：“过于诚实。”对方说“不算缺点”，他回“我没问你意见”。最后一句怎样推翻了前面的判断？",
+      "options": ["诚实的表达方式暴露了缺乏分寸", "说明他没有听懂问题", "证明他前面一直在撒谎"],
+      "answer": 0,
+      "explanation": "最后一句确实直说了想法，却显得失礼，直接展示“诚实过头”如何变成缺点，让“不算缺点”的评价当场失效。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "原创对话笑点分析",
+        "url": ""
+      }
     },
     {
       "id": "jokes-06",
       "category": "jokes",
-      "prompt": "蒜头自荐当会计：“我的特长是精打细蒜！”它把哪个成语改成了谐音？",
-      "options": ["精打细算", "粗心大意", "丢三落四"],
-      "answer": 0,
-      "explanation": "“蒜”和“算”都读 suàn，会计蒜头就把“精打细算”说成了自己的招牌。",
-      "difficulty": "easy",
-      "source": { "title": "原创文字游戏", "url": "" }
+      "prompt": "“买一斤土豆；有番茄就买两斤。”程序员只带回两斤土豆。若本意是两样都买，哪句改写最明确？",
+      "options": [
+        "买一斤土豆；若有番茄，就多买一斤",
+        "若有番茄，改买两斤土豆",
+        "买一斤土豆；若有番茄，再买两斤番茄"
+      ],
+      "answer": 2,
+      "explanation": "原句省略了“两斤”的对象，程序员沿用了土豆。明确写出“再买两斤番茄”，才能同时指定增加的动作和购买的对象。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "原创程序员歧义冷笑话",
+        "url": ""
+      }
     },
     {
       "id": "jokes-07",
       "category": "jokes",
-      "prompt": "葱说自己特别“葱明”。按普通话谐音，它想夸自己什么？",
-      "options": ["从容", "充实", "聪明"],
-      "answer": 2,
-      "explanation": "“葱”和“聪”都读 cōng，所以“葱明”谐音“聪明”。",
-      "difficulty": "medium",
-      "source": { "title": "原创文字游戏", "url": "" }
+      "prompt": "两位统计师投飞镖，分别偏离靶心左、右各10厘米，却欢呼“平均正中靶心！”以向右为正，哪项才准确？",
+      "options": [
+        "平均偏移0厘米，实际命中靶心0次",
+        "平均到靶心的距离0厘米，命中靶心0次",
+        "平均偏移10厘米，命中靶心1次"
+      ],
+      "answer": 0,
+      "explanation": "有符号的偏移−10与+10平均为0，但每一镖到靶心的距离都是10厘米，也没有任何一镖命中靶心。笑点是拿均值掩盖实际表现。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "原创统计冷笑话",
+        "url": ""
+      }
     },
     {
       "id": "jokes-08",
       "category": "jokes",
-      "prompt": "小鱼祝你“周末鱼快”，它把哪个词换成了谐音？",
-      "options": ["愉快", "轻快", "飞快"],
-      "answer": 0,
-      "explanation": "“鱼”和“愉”都读 yú，“鱼快”就是“愉快”的谐音。",
-      "difficulty": "medium",
-      "source": { "title": "原创文字游戏", "url": "" }
+      "prompt": "老师问两人为何答案相同。乙说“正确答案本来就相同”。甲写“不会”，乙写“我也不会”。哪点最削弱乙的辩解？",
+      "options": ["难题绝不能空着", "两人回答的是同一道题", "“我也”像是在回应另一人的表述"],
+      "answer": 2,
+      "explanation": "“我也”不只是相同答案，还像接上了别人说的“不会”，所以更支持老师的怀疑；这仍不是必然证明抄袭。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "原创课堂对话冷笑话",
+        "url": ""
+      }
     },
     {
       "id": "jokes-09",
       "category": "jokes",
-      "prompt": "蜜蜂的演唱会叫“蜂狂之夜”。“蜂狂”谐音哪个词？",
-      "options": ["风光", "疯狂", "丰收"],
-      "answer": 1,
-      "explanation": "“蜂”和“疯”都读 fēng，所以“蜂狂”谐音“疯狂”。",
-      "difficulty": "medium",
-      "source": { "title": "原创文字游戏", "url": "" }
+      "prompt": "预报员说“两天各有50%概率下雨，加起来总会下一场！”若两天是否下雨相互独立，至少一天下雨的概率是多少？",
+      "options": ["75%", "100%", "50%"],
+      "answer": 0,
+      "explanation": "两天都不下雨的概率是50%×50%=25%，所以至少一天下雨为1−25%=75%。不能直接把两个概率相加。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "原创概率冷笑话",
+        "url": ""
+      }
     },
     {
       "id": "jokes-10",
       "category": "jokes",
-      "prompt": "螃蟹递来纸条：“蟹蟹你！”按普通话谐音，它在说什么？",
-      "options": ["谢谢你", "歇一歇", "写写字"],
+      "prompt": "公平硬币已连续5次正面。朋友说“反面欠账，该连来两次了”。各次独立时，接下来两次全是反面的概率？",
+      "options": ["1/4", "3/4", "1/2"],
       "answer": 0,
-      "explanation": "“蟹”和“谢”都读 xiè；“蟹蟹你”就是“谢谢你”。",
-      "difficulty": "medium",
-      "source": { "title": "原创文字游戏", "url": "" }
+      "explanation": "过去5次不会改变未来独立抛掷的概率；接下来两次都反面为1/2×1/2=1/4。硬币并不需要靠下一次还账。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "原创概率冷笑话",
+        "url": ""
+      }
     },
     {
       "id": "jokes-11",
       "category": "jokes",
-      "prompt": "“多”字说要把自己上下平均分给两个人，每人拿到哪个字？",
-      "options": ["夕夕", "少", "夕"],
-      "answer": 2,
-      "explanation": "“多”由上下两个“夕”组成，按这两个部件平分，每人一个“夕”。",
-      "difficulty": "tricky",
-      "source": { "title": "原创文字游戏", "url": "" }
+      "prompt": "数学家安慰空集：“你不用讨好谁，也属于所有集合的家庭。”严谨地说，哪句才是这个包袱的数学底座？",
+      "options": ["空集是每个集合的元素", "空集是每个集合的子集", "每个集合都只有空集一个元素"],
+      "answer": 1,
+      "explanation": "空集没有元素，因此不会出现违反“子集”条件的元素；它是任意集合的子集，但不一定是其中的一个元素。",
+      "difficulty": "medium",
+      "source": {
+        "title": "原创集合冷笑话",
+        "url": ""
+      }
     },
     {
       "id": "jokes-12",
       "category": "jokes",
-      "prompt": "“鸟”说：“我把肚子里的那一点藏起来了。”它变成哪个字？",
-      "options": ["马", "乌", "鸣"],
+      "prompt": "停钟笑慢钟“我每天还准两次”。12小时制指针钟每天均匀慢1分钟，从完全对准起，时针、分针首次再次与标准钟对应指针完全重合需几天？忽略日期。",
+      "options": ["1440天", "720天", "60天"],
       "answer": 1,
-      "explanation": "“鸟”去掉内部的一点就是“乌”；看字时别被外形带跑了。",
+      "explanation": "12小时表盘一圈是720分钟。每天慢1分钟，要累计慢整整720分钟才会再次与准确时刻重合，所以需要720天。",
       "difficulty": "tricky",
-      "source": { "title": "原创文字游戏", "url": "" }
+      "source": {
+        "title": "原创钟表数学冷笑话",
+        "url": ""
+      }
     },
     {
       "id": "chemistry-01",
       "category": "chemistry",
-      "prompt": "首饰标签上的元素符号 Au，代表哪种金属？",
-      "options": ["银", "金", "铜"],
+      "prompt": "将20mL、0.10mol/L盐酸与10mL、0.10mol/L氢氧化钠混合。忽略水自解离，充分反应后H⁺与Cl⁻的物质的量之比为？",
+      "options": ["2∶1", "1∶2", "1∶1"],
       "answer": 1,
-      "explanation": "Au 是金的元素符号。银是 Ag，铜是 Cu。",
-      "difficulty": "easy",
+      "explanation": "原有H⁺和Cl⁻各2mmol，OH⁻为1mmol。中和只消耗H⁺，留下1mmol H⁺和2mmol Cl⁻，所以为1∶2。",
+      "difficulty": "medium",
       "source": {
-        "title": "英国皇家化学学会：金",
-        "url": "https://periodic-table.rsc.org/element/79/gold"
+        "title": "OpenStax Chemistry 2e 14.7：强酸强碱滴定的物料计算",
+        "url": "https://openstax.org/books/chemistry-2e/pages/14-7-acid-base-titrations"
       }
     },
     {
       "id": "chemistry-02",
       "category": "chemistry",
-      "prompt": "元素符号 O 代表什么？",
-      "options": ["氧", "金", "氮"],
+      "prompt": "只发生N₂＋3H₂→2NH₃，投入1mol N₂和2mol H₂。按限量反应物完全转化计算，NH₃理论产量是多少？",
+      "options": ["4/3mol", "1mol", "2mol"],
       "answer": 0,
-      "explanation": "O 代表氧元素。常见氧气分子由两个氧原子组成，写作 O₂。",
-      "difficulty": "easy",
+      "explanation": "H₂先用尽，是限量反应物。每3mol H₂对应2mol NH₃，所以2mol H₂最多生成4/3mol NH₃；真实平衡产量另论。",
+      "difficulty": "medium",
       "source": {
-        "title": "英国皇家化学学会：氧",
-        "url": "https://periodic-table.rsc.org/element/8/oxygen"
+        "title": "OpenStax Chemistry 2e 4.4：限量反应物与理论产量",
+        "url": "https://openstax.org/books/chemistry-2e/pages/4-4-reaction-yields"
       }
     },
     {
       "id": "chemistry-03",
       "category": "chemistry",
-      "prompt": "日常食盐的主要成分是哪一种？",
-      "options": ["碳酸钙", "蔗糖", "氯化钠"],
-      "answer": 2,
-      "explanation": "食盐的主要成分是氯化钠，化学式为 NaCl。",
-      "difficulty": "easy",
+      "prompt": "无水NaCl晶体不导电，熔融后能导电；已排除分解和杂质。哪种微观解释同时符合这两个现象？",
+      "options": [
+        "熔融使中性NaCl分子定向移动并传递电荷",
+        "离子原本就存在，熔融后可定向移动",
+        "熔融使电子成为主要载流子，类似金属"
+      ],
+      "answer": 1,
+      "explanation": "NaCl固体中已有Na⁺和Cl⁻，但它们受晶格约束。熔融使离子能移动，导电载流子是离子；不能把它类比成金属的电子导电。",
+      "difficulty": "medium",
       "source": {
-        "title": "英国皇家化学学会：钠的化合物",
-        "url": "https://periodic-table.rsc.org/element/11/sodium"
+        "title": "OpenStax Chemistry 2e 10.5：离子固体与熔体的导电性",
+        "url": "https://openstax.org/books/chemistry-2e/pages/10-5-the-solid-state-of-matter"
       }
     },
     {
       "id": "chemistry-04",
       "category": "chemistry",
-      "prompt": "普通石墨铅笔的笔芯，负责留下黑色痕迹的主要材料是什么？",
-      "options": ["金属铅", "石墨", "玻璃"],
-      "answer": 1,
-      "explanation": "普通石墨铅笔使用石墨等材料制成笔芯，“铅笔”这个名字不表示笔芯含金属铅。",
-      "difficulty": "easy",
+      "prompt": "铜片放入硝酸银，只发生Cu＋2Ag⁺→Cu²⁺＋2Ag。关于氧化剂及每消耗1mol铜析出的银，哪组正确？",
+      "options": ["Cu是氧化剂；析出2mol银", "Ag⁺是氧化剂；析出1mol银", "Ag⁺是氧化剂；析出2mol银"],
+      "answer": 2,
+      "explanation": "每个Cu失去2个电子，每个Ag⁺接受1个电子，故1mol铜对应2mol银。Ag⁺得到电子而被还原，是氧化剂。",
+      "difficulty": "medium",
       "source": {
-        "title": "英国皇家化学学会：碳与石墨的用途",
-        "url": "https://periodic-table.rsc.org/element/6/carbon"
+        "title": "OpenStax Chemistry 2e 17.2：铜与银离子的氧化还原反应",
+        "url": "https://openstax.org/books/chemistry-2e/pages/17-2-galvanic-cells"
       }
     },
     {
       "id": "chemistry-05",
       "category": "chemistry",
-      "prompt": "“Fe”是哪种常见金属的元素符号？",
-      "options": ["铝", "银", "铁"],
-      "answer": 2,
-      "explanation": "Fe 代表铁。铁在潮湿空气中容易生锈。",
-      "difficulty": "easy",
+      "prompt": "乙酸与乙酸钠缓冲液中加入少量盐酸，未超缓冲容量，体积变化忽略。哪组变化符合反应后的组成与pH？",
+      "options": [
+        "乙酸根减少、乙酸增多，pH略降",
+        "乙酸根减少、乙酸增多，pH略升",
+        "乙酸根增多、乙酸减少，pH略降"
+      ],
+      "answer": 0,
+      "explanation": "乙酸根结合加入的H⁺生成乙酸。弱酸增多、共轭碱减少，pH会小幅下降；缓冲是减小变化，不是让pH严格不变。",
+      "difficulty": "tricky",
       "source": {
-        "title": "英国皇家化学学会：铁",
-        "url": "https://periodic-table.rsc.org/element/26/iron"
+        "title": "OpenStax Chemistry 2e 14.6：缓冲液加入强酸后的变化",
+        "url": "https://openstax.org/books/chemistry-2e/pages/14-6-buffers"
       }
     },
     {
       "id": "chemistry-06",
       "category": "chemistry",
-      "prompt": "一个水分子 H₂O 中，有几个氧原子？",
-      "options": ["1 个", "2 个", "3 个"],
+      "prompt": "25℃下把0.10mol/L乙酸用纯水稀释至原浓度的十分之一。忽略水自解离，重新平衡后，电离百分比与H⁺浓度怎样变？",
+      "options": [
+        "电离百分比增大，H⁺浓度降低",
+        "电离百分比减小，H⁺浓度降低",
+        "电离百分比增大，H⁺浓度升高"
+      ],
       "answer": 0,
-      "explanation": "H 后的下标 2 表示两个氢原子；O 后没有下标，表示一个氧原子。",
-      "difficulty": "easy",
+      "explanation": "稀释使弱酸电离的比例增大，但酸的总浓度降得更多，因此H⁺浓度仍降低。电离得更充分，不等于溶液更酸。",
+      "difficulty": "tricky",
       "source": {
-        "title": "英国皇家化学学会：氧与水",
-        "url": "https://periodic-table.rsc.org/element/8/oxygen"
+        "title": "OpenStax Chemistry 2e 14.3：弱酸浓度与电离百分比",
+        "url": "https://openstax.org/books/chemistry-2e/pages/14-3-relative-strengths-of-acids-and-bases"
       }
     },
     {
       "id": "chemistry-07",
       "category": "chemistry",
-      "prompt": "按体积计算，干燥空气中含量最多的气体是什么？",
-      "options": ["氧气", "二氧化碳", "氮气"],
-      "answer": 2,
-      "explanation": "氮气约占空气体积的 78%，比约占 21% 的氧气更多。",
-      "difficulty": "medium",
+      "prompt": "理想气体N₂＋3H₂⇌2NH₃已平衡。保持温度、容器体积不变，加入不反应的氦气，总压升高。平衡如何变化？",
+      "options": ["向分解NH₃方向移动", "不移动，各反应气体分压不变", "向生成NH₃方向移动"],
+      "answer": 1,
+      "explanation": "理想气体分压取决于本组分的n、T和V。定温定容加入氦气不改变反应物和产物分压，反应商仍等于K；不能只看总压升高。",
+      "difficulty": "tricky",
       "source": {
-        "title": "英国皇家化学学会：空气中的氮",
-        "url": "https://periodic-table.rsc.org/element/7/nitrogen"
+        "title": "OpenStax Chemistry 2e 13.3：分压、反应商与平衡移动",
+        "url": "https://openstax.org/books/chemistry-2e/pages/13-3-shifting-equilibria-le-chateliers-principle"
       }
     },
     {
       "id": "chemistry-08",
       "category": "chemistry",
-      "prompt": "钻石和石墨外貌差很大，它们都由哪种元素组成？",
-      "options": ["碳", "硅", "钙"],
-      "answer": 0,
-      "explanation": "钻石和石墨都是碳的不同单质形态，原子的排列方式不同。",
-      "difficulty": "medium",
+      "prompt": "恒容密闭容器中，N₂＋3H₂⇌2NH₃的正反应放热。降温并重新达到平衡，与原平衡相比，K与NH₃物质的量怎样变？",
+      "options": ["K不变，NH₃增多", "K减小，NH₃减少", "K增大，NH₃增多"],
+      "answer": 2,
+      "explanation": "降温有利于放热的正反应，平衡向生成氨方向移动，NH₃增多。温度会改变平衡常数，本题降温使K增大。",
+      "difficulty": "tricky",
       "source": {
-        "title": "英国皇家化学学会：碳的不同形态",
-        "url": "https://periodic-table.rsc.org/element/6/carbon"
+        "title": "OpenStax Chemistry 2e 13.3：温度改变平衡常数与合成氨平衡",
+        "url": "https://openstax.org/books/chemistry-2e/pages/13-3-shifting-equilibria-le-chateliers-principle"
       }
     },
     {
       "id": "chemistry-09",
       "category": "chemistry",
-      "prompt": "在 20℃、常压下，下面哪种纯金属是液态？",
-      "options": ["铁", "汞", "金"],
-      "answer": 1,
-      "explanation": "汞在 20℃时为液态，也叫水银。铁和金在这一条件下都是固态。",
-      "difficulty": "medium",
+      "prompt": "25℃下用NaOH滴定乙酸，恰好加入等物质的量的NaOH；溶液不极稀且不吸收CO₂。此时为何pH不等于7？",
+      "options": [
+        "乙酸根与水反应产生OH⁻，所以pH大于7",
+        "乙酸未完全电离，所以pH小于7",
+        "仍剩过量NaOH，所以pH大于7"
+      ],
+      "answer": 0,
+      "explanation": "当量点不意味着中性。乙酸已被计量中和，生成的乙酸根是弱碱，会水解产生OH⁻；碱性并非来自多加了NaOH。",
+      "difficulty": "tricky",
       "source": {
-        "title": "英国皇家化学学会：汞的物态",
-        "url": "https://periodic-table.rsc.org/element/80/mercury"
+        "title": "OpenStax Chemistry 2e 14.7：弱酸强碱滴定的当量点",
+        "url": "https://openstax.org/books/chemistry-2e/pages/14-7-acid-base-titrations"
       }
     },
     {
       "id": "chemistry-10",
       "category": "chemistry",
-      "prompt": "碳的原子序数是 6，这个数字表示一个碳原子有几个质子？",
-      "options": ["6 个", "12 个", "18 个"],
-      "answer": 0,
-      "explanation": "原子序数等于原子核中的质子数，所以碳原子有 6 个质子。",
-      "difficulty": "medium",
+      "prompt": "铜—银原电池用盐桥连接，放电总反应为Cu＋2Ag⁺→Cu²⁺＋2Ag；无副反应。关于导线中电子与铜电极质量，哪组正确？",
+      "options": [
+        "电子由银流向铜；铜质量增加",
+        "电子由铜流向银；铜质量增加",
+        "电子由铜流向银；铜质量减少"
+      ],
+      "answer": 2,
+      "explanation": "铜被氧化成Cu²⁺进入溶液，铜电极质量减少。它释放的电子经外导线到银电极，让Ag⁺还原析出；盐桥承担离子导电。",
+      "difficulty": "tricky",
       "source": {
-        "title": "英国皇家化学学会：碳与原子序数",
-        "url": "https://periodic-table.rsc.org/element/6/carbon"
+        "title": "OpenStax Chemistry 2e 17.2：分开的半电池与电子流向",
+        "url": "https://openstax.org/books/chemistry-2e/pages/17-2-galvanic-cells"
       }
     },
     {
       "id": "chemistry-11",
       "category": "chemistry",
-      "prompt": "氧气 O₂ 和臭氧 O₃ 的关系，哪项正确？",
-      "options": ["是同一种分子", "由不同元素组成", "都只含氧元素"],
+      "prompt": "高温下只发生Fe₂O₃＋3CO→2Fe＋3CO₂。每还原1mol Fe₂O₃，铁元素得到的电子总量相当于多少mol？",
+      "options": ["2mol", "3mol", "6mol"],
       "answer": 2,
-      "explanation": "两者都由氧元素组成，但每个分子分别有 2 个和 3 个氧原子，因此是不同物质。",
+      "explanation": "Fe₂O₃中铁为＋3价，成为单质后为0价；每个铁原子得3个电子。1mol Fe₂O₃含2mol铁，合计得到6mol电子。",
       "difficulty": "tricky",
       "source": {
-        "title": "英国皇家化学学会：氧气与臭氧",
-        "url": "https://periodic-table.rsc.org/element/8/oxygen"
+        "title": "OpenStax Chemistry 2e 4.2：氧化数与氧化还原电子转移",
+        "url": "https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions"
       }
     },
     {
       "id": "chemistry-12",
       "category": "chemistry",
-      "prompt": "要选一种比空气轻、又不易发生化学反应的气球填充气体，应选谁？",
-      "options": ["氢气", "氦气", "氧气"],
+      "prompt": "向含2mmol乙酸的溶液加入1mmol NaOH，忽略体积变化及弱酸电离对计量的影响。为何所得液能抵抗少量酸、碱？",
+      "options": [
+        "生成约2mmol乙酸根，已无乙酸",
+        "留下约1mmol乙酸并生成约1mmol乙酸根",
+        "剩余约1mmol OH⁻和约1mmol乙酸共存"
+      ],
       "answer": 1,
-      "explanation": "氦气密度低，化学性质很不活泼，常用于填充气球；氢气则容易燃烧。",
+      "explanation": "NaOH先中和一半乙酸，得到大致等量的弱酸与共轭碱。乙酸能消耗少量OH⁻，乙酸根能消耗少量H⁺，形成缓冲体系。",
       "difficulty": "tricky",
       "source": {
-        "title": "英国皇家化学学会：氦气的性质与用途",
-        "url": "https://periodic-table.rsc.org/element/2/helium"
+        "title": "OpenStax Chemistry 2e 14.6：部分中和制备酸碱缓冲液",
+        "url": "https://openstax.org/books/chemistry-2e/pages/14-6-buffers"
       }
     },
     {
       "id": "physics-01",
       "category": "physics",
-      "prompt": "打雷时，为什么通常先看到闪电，后听到雷声？",
-      "options": ["光在空气中传播更快", "雷声要等闪电结束", "眼睛离天空更近"],
-      "answer": 0,
-      "explanation": "光在空气中的传播速度远大于声速，所以同一次雷电的光通常先到达。",
-      "difficulty": "easy",
+      "prompt": "同一艘船载重不变，从淡水驶入密度更大的海水并静止漂浮。忽略空气浮力，船的浮力与排水体积怎样变化？",
+      "options": ["浮力增大，排水体积不变", "浮力不变，排水体积减小", "浮力减小，排水体积增大"],
+      "answer": 1,
+      "explanation": "静止漂浮时浮力等于船和载荷总重，重量不变，所以浮力不变。由F浮＝ρ液gV排，液体密度越大，所需排水体积越小。",
+      "difficulty": "medium",
       "source": {
-        "title": "OpenStax 物理：声速",
-        "url": "https://openstax.org/books/physics/pages/14-1-speed-of-sound-frequency-and-wavelength"
+        "title": "OpenStax University Physics 1 14.4：阿基米德原理与漂浮",
+        "url": "https://openstax.org/books/university-physics-volume-1/pages/14-4-archimedes-principle-and-buoyancy"
       }
     },
     {
       "id": "physics-02",
       "category": "physics",
-      "prompt": "照镜子时，光从镜面返回眼睛，这主要是什么现象？",
-      "options": ["蒸发", "熔化", "反射"],
-      "answer": 2,
-      "explanation": "镜面让入射光改变传播方向，返回眼睛，这叫光的反射。",
-      "difficulty": "easy",
+      "prompt": "A、B两块材料质量相同，比热容均恒定且cA＝2cB。各吸收相同热量，无热损失、无物态变化。A的温升是B的多少？",
+      "options": ["一半", "两倍", "相同"],
+      "answer": 0,
+      "explanation": "Q＝mcΔT。热量和质量相同，温升与比热容成反比，因此ΔTA＝ΔTB/2。这里比较的是温升，不能把它换成最终温度之比。",
+      "difficulty": "medium",
       "source": {
-        "title": "OpenStax 物理：反射",
-        "url": "https://openstax.org/books/physics/pages/16-1-reflection"
+        "title": "OpenStax Physics 11.2：热量、比热容与温升",
+        "url": "https://openstax.org/books/physics/pages/11-2-heat-specific-heat-and-heat-transfer"
       }
     },
     {
       "id": "physics-03",
       "category": "physics",
-      "prompt": "橡皮在桌面上滑动时，哪种力会阻碍它与桌面的相对滑动？",
-      "options": ["浮力", "摩擦力", "磁力"],
-      "answer": 1,
-      "explanation": "滑动摩擦力沿接触面，方向与物体相对接触面的滑动方向相反。",
-      "difficulty": "easy",
+      "prompt": "两个相同定值电阻并联接理想恒压电源。只断开其中一支路，导线电阻忽略。电源总电流与另一支路电流怎样变化？",
+      "options": [
+        "总电流减半，另一支路电流不变",
+        "总电流减半，另一支路电流减半",
+        "总电流不变，另一支路电流加倍"
+      ],
+      "answer": 0,
+      "explanation": "另一支路两端电压仍等于电源电压，所以它的电流不变。原先两个等大支路电流相加，断开一个后总电流减为一半。",
+      "difficulty": "medium",
       "source": {
-        "title": "OpenStax 物理：惯性与摩擦",
-        "url": "https://openstax.org/books/physics/pages/4-2-newtons-first-law-of-motion-inertia"
+        "title": "OpenStax Physics 19.3：并联支路的电压与电流",
+        "url": "https://openstax.org/books/physics/pages/19-3-parallel-circuits"
       }
     },
     {
       "id": "physics-04",
       "category": "physics",
-      "prompt": "电池、灯泡、开关串成简单电路。开关断开后，灯泡怎样？",
-      "options": ["熄灭", "更亮", "持续闪烁"],
-      "answer": 0,
-      "explanation": "开关断开使电路不再闭合，没有持续电流通过，灯泡便熄灭。",
-      "difficulty": "easy",
+      "prompt": "水平地面上木箱所受最大静摩擦力为30N。现只施加20N水平推力，木箱仍静止，无其他水平外力。实际摩擦力大小是？",
+      "options": ["0N", "20N", "30N"],
+      "answer": 1,
+      "explanation": "木箱静止，水平合力为零，所以静摩擦力大小为20N，与推力反向。30N是静摩擦力的上限，不是每次都自动取到的数值。",
+      "difficulty": "medium",
       "source": {
-        "title": "OpenStax 物理：串联电路与开关",
-        "url": "https://openstax.org/books/physics/pages/19-2-series-circuits"
+        "title": "OpenStax College Physics 2e 5.1：实际静摩擦力与最大值",
+        "url": "https://openstax.org/books/college-physics-2e/pages/5-1-friction"
       }
     },
     {
       "id": "physics-05",
       "category": "physics",
-      "prompt": "小车 5 秒走了 10 米，平均速率是多少？",
-      "options": ["50 米/秒", "5 米/秒", "2 米/秒"],
-      "answer": 2,
-      "explanation": "平均速率等于路程除以时间：10 ÷ 5 = 2 米/秒。",
-      "difficulty": "easy",
+      "prompt": "漂浮小船上的石块被投入同一池中并沉底，小船仍漂浮。石块不吸水，池不溢水，忽略水的压缩。稳定后池水位怎样变？",
+      "options": ["降低", "升高", "不变"],
+      "answer": 0,
+      "explanation": "石块在船上时，船为承载它而多排开与它等重的水；沉入水后，石块只排开自身等体积的水。石头比水密，后者体积更小，水位降低。",
+      "difficulty": "tricky",
       "source": {
-        "title": "OpenStax 物理：平均速率",
-        "url": "https://openstax.org/books/physics/pages/2-2-speed-and-velocity"
+        "title": "OpenStax University Physics 1 14.4：排开液体的重量与体积",
+        "url": "https://openstax.org/books/university-physics-volume-1/pages/14-4-archimedes-principle-and-buoyancy"
       }
     },
     {
       "id": "physics-06",
       "category": "physics",
-      "prompt": "力的国际单位是下面哪一个？",
-      "options": ["瓦特", "牛顿", "伏特"],
-      "answer": 1,
-      "explanation": "力的国际单位是牛顿，符号 N；瓦特是功率单位，伏特是电压单位。",
-      "difficulty": "easy",
+      "prompt": "刚性密封小球完全浸在水里，从1m深移到3m深并分别静止悬挂，不触底。水密度、g与小球体积不变。水压和浮力怎样变？",
+      "options": ["水压不变，浮力不变", "水压增大，浮力增大", "水压增大，浮力不变"],
+      "answer": 2,
+      "explanation": "水压随深度增大，但浮力由排水体积、液体密度和g决定。小球完全浸没且不压缩，排水体积不变，故浮力不变。",
+      "difficulty": "tricky",
       "source": {
-        "title": "美国 NIST：国际单位制导出单位",
-        "url": "https://www.nist.gov/system/files/documents/2017/03/29/si-base-units.pdf"
+        "title": "OpenStax University Physics 1 14.4：压强差与浮力",
+        "url": "https://openstax.org/books/university-physics-volume-1/pages/14-4-archimedes-principle-and-buoyancy"
       }
     },
     {
       "id": "physics-07",
       "category": "physics",
-      "prompt": "同一声音的频率升高时，通常哪个听觉特征随之升高？",
-      "options": ["音调", "响度必定升高", "持续时间必定变长"],
-      "answer": 0,
-      "explanation": "频率决定音调的高低；频率升高不表示声音一定更响或更长。",
-      "difficulty": "medium",
+      "prompt": "两个电阻均恒为R的小灯泡串联接理想恒压电源。用零电阻导线短接其中一个，另一个灯泡的功率变为原来的多少？",
+      "options": ["2倍", "4倍", "1/2"],
+      "answer": 1,
+      "explanation": "原来每灯分得电源电压的一半，短接后剩余灯得到全部电压。电阻不变时P＝U²/R，电压加倍使功率变为4倍。",
+      "difficulty": "tricky",
       "source": {
-        "title": "OpenStax 物理：频率与音调",
-        "url": "https://openstax.org/books/physics/pages/14-1-speed-of-sound-frequency-and-wavelength"
+        "title": "OpenStax Physics 第19章：串联电阻与电功率公式",
+        "url": "https://openstax.org/books/physics/pages/19-key-equations"
       }
     },
     {
       "id": "physics-08",
       "category": "physics",
-      "prompt": "稳定工作的简单串联电路中，各处电流大小有什么关系？",
-      "options": ["越靠近电池越大", "经过灯泡后变小", "各处相等"],
-      "answer": 2,
-      "explanation": "串联电路没有分支，稳定时各处通过的电流相等。电流不会被灯泡“吃掉”。",
-      "difficulty": "medium",
+      "prompt": "常压绝热杯中混合等质量20℃水和0℃冰。水冷却至0℃放热8.4kJ，冰全熔需33.4kJ。忽略杯热容，平衡状态是？",
+      "options": ["冰全部融化，水为0℃", "冰未全融，冰水均为0℃", "冰全部融化，水为10℃"],
+      "answer": 1,
+      "explanation": "水最多先放出8.4kJ，不够让全部冰熔化。剩余冰与水共存时，常压平衡温度为0℃；不能直接把20℃和0℃做平均。",
+      "difficulty": "tricky",
       "source": {
-        "title": "OpenStax 物理：串联电路的电流",
-        "url": "https://openstax.org/books/physics/pages/19-2-series-circuits"
+        "title": "OpenStax Physics 11.3：熔化潜热与冰水共存",
+        "url": "https://openstax.org/books/physics/pages/11-3-phase-change-and-latent-heat"
       }
     },
     {
       "id": "physics-09",
       "category": "physics",
-      "prompt": "你站在平面镜前 1 米处，镜中的像离镜面多远？",
-      "options": ["0.5 米", "1 米", "2 米"],
-      "answer": 1,
-      "explanation": "平面镜所成的像与物体到镜面的距离相等，因此像在镜后 1 米处。",
-      "difficulty": "medium",
+      "prompt": "理想薄凸透镜焦距为f，物体从距镜2f处移到1.5f处，始终在主轴附近。与原来相比，实像的位置和大小怎样变？",
+      "options": ["像移到1.5f处，缩小", "像移到f以内，变为虚像", "像移到3f处，放大"],
+      "answer": 2,
+      "explanation": "薄透镜公式1/f＝1/u＋1/v。u＝1.5f时v＝3f，放大率的绝对值为v/u＝2；原来在2f成等大实像，现在更远且更大。",
+      "difficulty": "tricky",
       "source": {
-        "title": "OpenStax 物理：平面镜成像",
-        "url": "https://openstax.org/books/physics/pages/16-1-reflection"
+        "title": "OpenStax Physics 16.3：薄透镜公式与放大率",
+        "url": "https://openstax.org/books/physics/pages/16-3-lenses"
       }
     },
     {
       "id": "physics-10",
       "category": "physics",
-      "prompt": "公交车突然刹车，站着的人上身容易向前倾，主要与什么有关？",
-      "options": ["惯性", "浮力增大", "重力消失"],
-      "answer": 0,
-      "explanation": "车减速时，上身仍有保持原来运动状态的趋势，这体现了惯性。",
-      "difficulty": "medium",
+      "prompt": "电梯正在竖直向下运动，但速率逐渐减小。人相对电梯静止，只受重力和地板支持力。地板对人的支持力与重力相比如何？",
+      "options": ["等于重力", "小于重力", "大于重力"],
+      "answer": 2,
+      "explanation": "向下运动却减速，说明加速度向上。对人有N－mg＝ma，因此支持力大于重力；受力判断要看加速度，不能只看运动方向。",
+      "difficulty": "tricky",
       "source": {
-        "title": "OpenStax 物理：牛顿第一定律与惯性",
-        "url": "https://openstax.org/books/physics/pages/4-2-newtons-first-law-of-motion-inertia"
+        "title": "OpenStax Physics 4.3：牛顿第二定律与加速度方向",
+        "url": "https://openstax.org/books/physics/pages/4-3-newtons-second-law-of-motion"
       }
     },
     {
       "id": "physics-11",
       "category": "physics",
-      "prompt": "图中入射光线与镜面夹角为 30°。反射角（相对法线）是多少？",
-      "options": ["30°", "90°", "60°"],
+      "prompt": "图示入射光与水平镜面成30°。以入射点为顶点，一条射线沿入射路径反向指向光源，另一条沿反射光传播方向；两射线夹角为？",
+      "options": ["60°", "90°", "120°"],
       "answer": 2,
-      "explanation": "法线垂直镜面，所以入射角为 90° − 30° = 60°；反射角等于入射角。",
+      "explanation": "入射角相对法线为90°－30°＝60°，反射角也为60°。指向光源的射线和反射射线分居法线两侧，夹角为60°＋60°＝120°。",
       "difficulty": "tricky",
       "source": {
-        "title": "OpenStax 物理：反射定律",
+        "title": "OpenStax Physics 16.1：反射定律与法线角度",
         "url": "https://openstax.org/books/physics/pages/16-1-reflection"
       },
       "image": "reflection-angle.svg",
@@ -497,1057 +569,1351 @@
     {
       "id": "physics-12",
       "category": "physics",
-      "prompt": "小车原本沿直线运动，此后所受合力一直为零，它会怎样？",
-      "options": ["立刻停止", "保持匀速直线运动", "越来越快"],
-      "answer": 1,
-      "explanation": "合力为零时，物体保持静止或匀速直线运动；题中的小车原本在运动。",
+      "prompt": "某玻璃对空气的全反射临界角为42°，对水为63°。光从玻璃射向界面，相对法线入射角为50°；只把外侧空气换成水会怎样？",
+      "options": ["由全反射变为有折射光进入外侧", "两种情况下都全反射", "由有折射光变为全反射"],
+      "answer": 0,
+      "explanation": "50°大于玻璃—空气临界角42°，原先全反射；换成水后50°小于63°，不再满足全反射条件，会有光折射进入水中。",
       "difficulty": "tricky",
       "source": {
-        "title": "OpenStax 物理：牛顿第一定律",
-        "url": "https://openstax.org/books/physics/pages/4-2-newtons-first-law-of-motion-inertia"
+        "title": "OpenStax Physics 16.2：临界角与全反射条件",
+        "url": "https://openstax.org/books/physics/pages/16-2-refraction"
       }
     },
     {
       "id": "sports-01",
       "category": "sports",
-      "prompt": "标准十一人制足球比赛，一队场上最多有几名球员（含守门员）？",
-      "options": ["9 名", "11 名", "12 名"],
+      "prompt": "按FIBA 2026五人制规则，球员从三分线外且未踩线处起跳，空中向前越过三分线、落地前出手命中；无其他违例，得几分？",
+      "options": ["进球无效", "3分", "2分"],
       "answer": 1,
-      "explanation": "IFAB 规则规定，一队最多 11 名场上球员，其中必须有一名守门员。",
-      "difficulty": "easy",
+      "explanation": "第11.1条规定，腾空球员保留最后触地处的位置属性。起跳在三分区，且出手前未落到两分区，所以命中记3分。",
+      "difficulty": "medium",
       "source": {
-        "title": "IFAB 足球竞赛规则：队员",
-        "url": "https://www.theifab.com/laws/latest/the-players/"
+        "title": "FIBA Official Basketball Rules 2026 v1.1，第11.1、16.2.1条",
+        "url": "https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2026-v1-1.pdf"
       }
     },
     {
       "id": "sports-02",
       "category": "sports",
-      "prompt": "FIBA 标准五人制篮球，一队正常有几名球员同时在场？",
-      "options": ["5 名", "6 名", "7 名"],
-      "answer": 0,
-      "explanation": "标准五人制篮球每队同时上场 5 人，替补球员不计在这 5 人中。",
-      "difficulty": "easy",
+      "prompt": "按FIVB 2025—2028室内规则，甲合法拦网触球后又垫球，乙传球，丙扣过网。各动作本身合法，这次回击如何判？",
+      "options": ["甲连续触球，判连击", "合法，拦网不占三次击球额度", "全队触球四次，判四次击球"],
+      "answer": 1,
+      "explanation": "第14.4条：拦网触球不计本队击球次数，拦网者也能完成随后第一次击球。甲垫、乙传、丙扣正好是拦网后的三次击球。",
+      "difficulty": "medium",
       "source": {
-        "title": "FIBA／WABC 教练手册：篮球基本规则",
-        "url": "https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaches-manual-eng.pdf"
+        "title": "FIVB Official Volleyball Rules 2025—2028，第14.4.1、14.4.2条",
+        "url": "https://www.fivb.com/wp-content/uploads/2025/01/FIVB-Volleyball_Rules2025_2028-EN-v05.pdf"
       }
     },
     {
       "id": "sports-03",
       "category": "sports",
-      "prompt": "FIBA 标准五人制篮球，一次罚球命中得几分？",
-      "options": ["3 分", "2 分", "1 分"],
-      "answer": 2,
-      "explanation": "罚球每次命中得 1 分；比赛中的普通投篮可得 2 分或 3 分。",
-      "difficulty": "easy",
+      "prompt": "按IFAB 2026/27，队友传球瞬间，前锋在对方半场与倒数第二名对手平齐；他随后前插，越过该对手接球。无其他犯规，应怎样判？",
+      "options": [
+        "不越位，按队友触球瞬间的位置判断",
+        "只要接球时在球前方就判越位",
+        "接球时越过对手，判越位"
+      ],
+      "answer": 0,
+      "explanation": "判断越位位置看队友传球或触球的规定时刻。与倒数第二名对手平齐不属于越位位置，随后合法前插不会追溯变成越位。",
+      "difficulty": "medium",
       "source": {
-        "title": "FIBA／WABC 教练手册：计分",
-        "url": "https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaches-manual-eng.pdf"
+        "title": "IFAB 2026/27 Law 11.1、11.2：越位位置与判断时刻",
+        "url": "https://www.theifab.com/laws/latest/offside/"
       }
     },
     {
       "id": "sports-04",
       "category": "sports",
-      "prompt": "FIVB 室内六人制排球，一队正常有几名球员同时在场？",
-      "options": ["5 名", "6 名", "7 名"],
-      "answer": 1,
-      "explanation": "室内六人制排球每队场上 6 人；沙滩排球的赛制不同。",
-      "difficulty": "easy",
+      "prompt": "按ITTF 2026普通双打规则，甲乙对丙丁。某回合甲合法发球给丙，丙回球、乙回球，接着应由谁击球？四人均为站立运动员。",
+      "options": [
+        "丙，可以连续接对方来球",
+        "丙丁任一人，谁位置近谁击球",
+        "丁，接球方搭档须轮流击球"
+      ],
+      "answer": 2,
+      "explanation": "第2.8.2条规定同一回合的击球次序：发球员、接发球员、发球员搭档、接发球员搭档，再依次循环。本题是甲、丙、乙、丁。",
+      "difficulty": "medium",
       "source": {
-        "title": "FIVB：排球基本规则",
-        "url": "https://www.fivb.com/volleyball/the-game/basic-rules/"
+        "title": "ITTF Statutes 2026，第2.8.2条：双打回合次序",
+        "url": "https://db.ittf.com/sites/default/files/public/2026-02/2026_Statutes_v1_consolidated_clean.pdf"
       }
     },
     {
       "id": "sports-05",
       "category": "sports",
-      "prompt": "按 ITTF 乒乓球规则，一局未出现 10 平时，先得多少分获胜？",
-      "options": ["15 分", "21 分", "11 分"],
-      "answer": 2,
-      "explanation": "一局通常先得 11 分者获胜；双方达到 10 平后，需要领先 2 分。",
-      "difficulty": "easy",
+      "prompt": "按FIBA 2026五人制规则，A队投篮合法离手后碰到对方篮圈，A队随即在前场抢回篮板并控制球。无犯规，进攻计时应设为？",
+      "options": ["14秒", "沿用出手前剩余秒数", "24秒"],
+      "answer": 0,
+      "explanation": "第29.2.7条：球碰对方篮圈后，原进攻队重新控制球，重设14秒；若对方获得控制才是新24秒。碰篮板而不碰圈不能套用此条。",
+      "difficulty": "tricky",
       "source": {
-        "title": "ITTF 规则 2.11：一局比赛",
-        "url": "https://documents.ittf.sport/sites/default/files/public/2025-02/2025_ITTF_Statutes_clean_version.pdf"
+        "title": "FIBA Official Basketball Rules 2026 v1.1，第29.2.7条",
+        "url": "https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2026-v1-1.pdf"
       }
     },
     {
       "id": "sports-06",
       "category": "sports",
-      "prompt": "十一人制足球掷界外球，出手时通常要用哪种方式？",
-      "options": ["双手从头后经头顶掷出", "单手从身体侧面抛出", "用脚踢出"],
-      "answer": 0,
-      "explanation": "规则要求双手从头后经头顶掷出，并满足双脚位置等要求。",
-      "difficulty": "easy",
+      "prompt": "按FIBA 2026，第四节仅剩0.2秒，A队掷球入界。哪种终结方式有可能有效，且球必须在0.0前离手？",
+      "options": [
+        "先稳稳接住球再完成普通跳投",
+        "直接点拨入篮或直接空接扣篮",
+        "接球落地后立即完成勾手投篮"
+      ],
+      "answer": 1,
+      "explanation": "第16.2.5条：仅剩0.2或0.1秒时，有效进球只能通过点拨或直接扣篮，且0.0时手已离球。先控制住球再普通投篮不适用。",
+      "difficulty": "tricky",
       "source": {
-        "title": "IFAB 足球竞赛规则：掷界外球",
-        "url": "https://www.theifab.com/laws/latest/the-throw-in/"
+        "title": "FIBA Official Basketball Rules 2026 v1.1，第16.2.5条",
+        "url": "https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2026-v1-1.pdf"
       }
     },
     {
       "id": "sports-07",
       "category": "sports",
-      "prompt": "FIBA 五人制篮球，投篮时踩着三分线起跳，命中算几分？",
-      "options": ["1 分", "3 分", "2 分"],
+      "prompt": "按FIVB 2025—2028室内规则，自由人在前区上手手指传球，前排队友在球整体高于网顶时将它扣过网。无其他问题，如何判？",
+      "options": [
+        "合法，只要全队触球还未超过三次",
+        "合法，扣球者是前排队员",
+        "进攻犯规，受自由人前区手指传球限制"
+      ],
       "answer": 2,
-      "explanation": "三分投篮须从三分线外出手；踩线不属于线外，命中的运动战投篮得 2 分。",
-      "difficulty": "medium",
+      "explanation": "第19.3.1.4条：球来自自由人在前区的上手手指传球时，队友不能在球整体高于网顶时完成进攻。扣球者是前排队员也不豁免。",
+      "difficulty": "tricky",
       "source": {
-        "title": "FIBA 官方篮球规则：三分投篮区域",
-        "url": "https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2024-v10a.pdf"
+        "title": "FIVB Official Volleyball Rules 2025—2028，第19.3.1.4条",
+        "url": "https://www.fivb.com/wp-content/uploads/2025/01/FIVB-Volleyball_Rules2025_2028-EN-v05.pdf"
       }
     },
     {
       "id": "sports-08",
       "category": "sports",
-      "prompt": "室内六人制排球，除拦网触球外，一队最多击球几次便须过网？",
-      "options": ["3 次", "4 次", "5 次"],
+      "prompt": "按FIVB 2025—2028室内规则，非自由人的后排队员从进攻线后起跳，脚未触线，空中扣球时球整体高于网顶，随后落在前区。如何判？",
+      "options": [
+        "合法，起跳未触进攻线且无其他犯规",
+        "犯规，后排队员不能在网顶以上进攻",
+        "犯规，落在前区就算前区起跳"
+      ],
       "answer": 0,
-      "explanation": "一队最多可击球 3 次把球送回对方场区；室内排球的拦网触球另计。",
-      "difficulty": "medium",
+      "explanation": "第13.2.2条允许后排队员从前区之外完成任意高度的进攻。关键是起跳时脚不得触及或越过进攻线；击球后可以落在前区。",
+      "difficulty": "tricky",
       "source": {
-        "title": "FIVB：排球触球规则",
-        "url": "https://www.fivb.com/volleyball/the-game/basic-rules/"
+        "title": "FIVB Official Volleyball Rules 2025—2028，第13.2.2条",
+        "url": "https://www.fivb.com/wp-content/uploads/2025/01/FIVB-Volleyball_Rules2025_2028-EN-v05.pdf"
       }
     },
     {
       "id": "sports-09",
       "category": "sports",
-      "prompt": "按 ITTF 规则，乒乓球单打打到 10 平后，怎样才赢下这一局？",
-      "options": ["再得 1 分", "领先对手 2 分", "率先到 15 分即可"],
-      "answer": 1,
-      "explanation": "10 平后须领先 2 分，例如 12∶10；11∶10 时比赛还没结束。",
-      "difficulty": "medium",
+      "prompt": "按IFAB 2026/27，队友射门瞬间前锋已在越位位置，未干扰对手。守门员扑救将球挡到他脚下，他补射得分。应怎样判？",
+      "options": [
+        "进球无效，但只重踢原射门",
+        "进球有效，守门员主动碰球已消除越位",
+        "越位犯规，进球无效"
+      ],
+      "answer": 2,
+      "explanation": "故意救球不属于能消除原越位影响的普通故意处理球。前锋利用扑救反弹球参与比赛，构成越位犯规，应判守方间接任意球。",
+      "difficulty": "tricky",
       "source": {
-        "title": "ITTF 规则 2.11：平分后的胜负",
-        "url": "https://documents.ittf.sport/sites/default/files/public/2025-02/2025_ITTF_Statutes_clean_version.pdf"
+        "title": "IFAB 2026/27 Law 11.2：从故意救球中获利",
+        "url": "https://www.theifab.com/laws/latest/offside/"
       }
     },
     {
       "id": "sports-10",
       "category": "sports",
-      "prompt": "十一人制足球，球的一部分仍在边线上方，裁判未叫停，算出界吗？",
-      "options": ["不算", "球心过线就算", "碰到边线就算"],
-      "answer": 0,
-      "explanation": "足球须整体越过边线才算从边线出界，无论球在地面还是空中。",
-      "difficulty": "medium",
+      "prompt": "按IFAB 2026/27，守门员在本方罚球区用手控制球超过8秒，裁判已完成最后5秒可视倒数；无人阻碍其放球。首次发生，应如何重启？",
+      "options": [
+        "对方在罚球区内踢间接任意球",
+        "守门员原地重发球",
+        "对方从距守门员位置最近的一侧踢角球"
+      ],
+      "answer": 2,
+      "explanation": "现行第12.3条将这种超时控球判为对方角球，取距受罚时守门员最近一侧。首次单纯超时不自动出牌；不能套用旧六秒间接任意球规则。",
+      "difficulty": "tricky",
       "source": {
-        "title": "IFAB 足球竞赛规则：比赛进行及停止",
-        "url": "https://www.theifab.com/laws/latest/the-ball-in-and-out-of-play/"
+        "title": "IFAB 2026/27 Law 12.3：守门员超过八秒控球",
+        "url": "https://www.theifab.com/laws/latest/fouls-and-misconduct/"
       }
     },
     {
       "id": "sports-11",
       "category": "sports",
-      "prompt": "室内六人制排球，合法拦网触球后，刚才触球的队员能立即再击球吗？",
-      "options": ["禁止任何队员再击球", "只能换其他队员击球", "允许该队员再击球"],
-      "answer": 2,
-      "explanation": "拦网触球后，本队第一次击球可由任一队员完成，包括刚才拦网触球的队员。",
+      "prompt": "按ITTF 2026普通双打规则，A/B对X/Y。10平时A发给X，A/B赢到11∶10。无次序纠错，下一球应由谁发给谁？",
+      "options": ["X发给B", "X发给A", "A发给X"],
+      "answer": 0,
+      "explanation": "10平后每人轮发一球。双打换发球时，原接发球员变成发球员，原发球员的搭档接发，因此由X发给B。",
       "difficulty": "tricky",
       "source": {
-        "title": "FIVB 官方排球规则 14.4.2：拦网后的击球",
-        "url": "https://www.fivb.com/wp-content/uploads/2025/01/FIVB-Volleyball_Rules2025_2028-EN.pdf"
+        "title": "ITTF Statutes 2026，第2.13.3、2.13.5条：平分后双打换发球",
+        "url": "https://db.ittf.com/sites/default/files/public/2026-02/2026_Statutes_v1_consolidated_clean.pdf"
       }
     },
     {
       "id": "sports-12",
       "category": "sports",
-      "prompt": "十一人制足球，直接把界外球掷进对方球门，途中无人触球，如何判？",
-      "options": ["进球有效", "判对方球门球", "判重掷界外球"],
+      "prompt": "按ITTF 2026规则，一局已进行10分钟，刚打到9∶9且球不在比赛中，此前未引入轮换发球法。此时是否因满10分钟启用它？",
+      "options": [
+        "必须启用，但每人仍连发两球",
+        "不启用，本局已至少产生18分",
+        "必须启用，接发方完成13次合法回击即可得分"
+      ],
       "answer": 1,
-      "explanation": "界外球不能直接得分。无人触球便进入对方球门时，判对方球门球。",
+      "explanation": "第2.15.2条规定，一局已至少产生18分，就不再引入轮换发球法。9＋9＝18，属于这个例外；不能只记住“10分钟”。",
       "difficulty": "tricky",
       "source": {
-        "title": "IFAB 足球竞赛规则：界外球不能直接得分",
-        "url": "https://www.theifab.com/laws/latest/the-throw-in/"
+        "title": "ITTF Statutes 2026，第2.15.1、2.15.2条：轮换发球法的例外",
+        "url": "https://db.ittf.com/sites/default/files/public/2026-02/2026_Statutes_v1_consolidated_clean.pdf"
       }
     },
     {
       "id": "makeup-01",
       "category": "makeup",
-      "prompt": "睫毛夹的主要用途是什么？",
-      "options": ["削眉笔", "涂口红", "让睫毛弯翘"],
-      "answer": 2,
-      "explanation": "睫毛夹通过夹压使睫毛形成弧度，是睫毛造型工具。",
-      "difficulty": "easy",
+      "prompt": "两款粉底在暖黄柜台灯下都像肤色，但一款到窗边显橙。要选日常自然妆色号，哪种复核最可靠？",
+      "options": [
+        "在原柜台把两款都涂厚再比较",
+        "在自然光下沿下颌试色，比较与脸颈的衔接",
+        "在手背试色，选与手背最接近的一款"
+      ],
+      "answer": 1,
+      "explanation": "光源会影响颜色判断。品牌试色建议在自然光下比较下颌与脸颈的衔接；手背颜色和柜台灯下的效果不能替代这一检查。",
+      "difficulty": "medium",
       "source": {
-        "title": "资生堂：睫毛夹产品说明",
-        "url": "https://www.shiseido.com/us/en/eyelash-curler-0729238500969.html"
+        "title": "L’Oréal Paris：粉底试色与自然光检查",
+        "url": "https://www.lorealparisusa.com/beauty-magazine/makeup/face-makeup/best-foundations-for-wedding-day"
       }
     },
     {
       "id": "makeup-02",
       "category": "makeup",
-      "prompt": "想描画嘴唇边缘的线条，下面哪件工具正是为此设计的？",
-      "options": ["唇线笔", "散粉刷", "睫毛夹"],
-      "answer": 0,
-      "explanation": "唇线笔可用于勾勒唇形，也可以填涂唇部。",
-      "difficulty": "easy",
+      "prompt": "浅肤色模特的脸颊局部偏红、眼下偏蓝。仅考虑彩妆颜色中和，哪组校色应分别用于这两处？",
+      "options": ["脸颊紫色，眼下绿色", "脸颊蜜桃色，眼下绿色", "脸颊绿色，眼下蜜桃色"],
+      "answer": 2,
+      "explanation": "绿色用于中和红色，蜜桃或橙色用于中和偏蓝的暗色；浅肤色通常选较浅的蜜桃色。校色是在底妆前针对局部调整颜色。",
+      "difficulty": "medium",
       "source": {
-        "title": "M·A·C：唇线笔用途",
-        "url": "https://www.maccosmetics.com/collections/lip-liners"
+        "title": "L’Oréal Paris：校色产品的颜色与用法",
+        "url": "https://www.lorealparisusa.com/beauty-magazine/makeup/face-makeup/guide-to-color-correction"
       }
     },
     {
       "id": "makeup-03",
       "category": "makeup",
-      "prompt": "像迷你螺旋刷的眉刷（spoolie），常用来做什么？",
-      "options": ["卷头发", "梳理眉毛", "修剪指甲"],
-      "answer": 1,
-      "explanation": "螺旋眉刷可梳理眉毛，也能晕开眉部产品，让颜色分布更均匀。",
-      "difficulty": "easy",
+      "prompt": "可叠加粉底的色号已匹配，第一层只剩两处色差明显，其余肤色均匀。想保留轻薄感，下一步怎样更合理？",
+      "options": [
+        "只在两处薄量叠加并拍匀边缘",
+        "全脸再加同样厚的一层以统一厚度",
+        "改用更深色粉底全脸覆盖以加强遮盖"
+      ],
+      "answer": 0,
+      "explanation": "局部增加覆盖能保留其他区域的轻薄感。更深色号改变的是颜色，不能代替正确色号的局部叠加；品牌也建议从薄层逐步建立覆盖。",
+      "difficulty": "medium",
       "source": {
-        "title": "Real Techniques：化妆刷用途指南",
-        "url": "https://realtechniques.com/blogs/technique-talk/which-makeup-brush-does-what-a-complete-guide-to-every-brush-in-your-kit"
+        "title": "L’Oréal Paris：薄层底妆与局部覆盖",
+        "url": "https://www.lorealparisusa.com/beauty-magazine/makeup/face-makeup/best-foundations-for-wedding-day"
       }
     },
     {
       "id": "makeup-04",
       "category": "makeup",
-      "prompt": "眼影刷主要服务于哪个部位的上色？",
-      "options": ["嘴唇", "指甲", "眼睑"],
-      "answer": 2,
-      "explanation": "眼影刷用于在眼睑涂抹、叠加或晕染眼影。",
-      "difficulty": "easy",
+      "prompt": "三款唇妆颜色与遮盖力相近。造型要求柔和反光，既不要粉雾感，也不要镜面湿亮感，应优先选哪种妆效？",
+      "options": ["镜面高光唇蜜", "柔光缎面唇膏", "粉雾哑光唇膏"],
+      "answer": 1,
+      "explanation": "缎面唇膏具有柔和光泽；哑光偏低反光，镜面唇蜜偏强反光。题目已固定颜色和遮盖力，因此比较的是表面妆效。",
+      "difficulty": "medium",
       "source": {
-        "title": "Real Techniques：眼影刷组合与用法",
-        "url": "https://realtechniques.com/products/eye-shade-blend-makeup-brush-trio"
+        "title": "L’Oréal Paris：哑光、缎面和唇蜜妆效比较",
+        "url": "https://www.lorealparisusa.com/beauty-magazine/makeup/lip-makeup/national-lipstick-day-picks"
       }
     },
     {
       "id": "makeup-05",
       "category": "makeup",
-      "prompt": "想大面积扫上定妆散粉，通常对应哪一种刷子？",
-      "options": ["细唇刷", "大号蓬松散粉刷", "螺旋眉刷"],
+      "prompt": "自然光下粉底明暗与颈部一致，但整片底妆明显偏金黄；已排除随时间变色。下一次试色应先控制哪项？",
+      "options": [
+        "保留金黄底色，直接选深两档",
+        "保留相近明度，比较更中性或偏粉的底色",
+        "保留金黄底色，直接选浅两档"
+      ],
       "answer": 1,
-      "explanation": "大号、蓬松的散粉刷可用于大面积铺开粉状底妆或定妆粉。",
-      "difficulty": "easy",
+      "explanation": "明度相符而色相偏黄，首先应比较底色。单纯加深或提亮不能针对性解决偏黄；粉底匹配需要同时判断深浅与底色。",
+      "difficulty": "tricky",
       "source": {
-        "title": "Real Techniques：新手刷具指南",
-        "url": "https://realtechniques.com/blogs/technique-talk/building-your-first-makeup-brush-kit-a-beginners-guide"
+        "title": "M·A·C：粉底底色与明度匹配指南",
+        "url": "https://www.maccosmetics.co.uk/pages/foundation-shade-finder"
       }
     },
     {
       "id": "makeup-06",
       "category": "makeup",
-      "prompt": "腮红刷最直接的用途是哪一项？",
-      "options": ["在面颊涂抹腮红", "给指甲打磨", "把眉笔削尖"],
+      "prompt": "同一粉底刚涂时匹配，十分钟后看着更深。要判断是否为上脸后变色，哪种比较最能排除光线和用量的干扰？",
+      "options": [
+        "在同处以相同薄层试色，固定光源比较即时与稍后效果",
+        "把瓶中颜色与另一品牌粉底干后的颜色比较",
+        "把柜台厚涂的即时照片与室外薄涂照片比较"
+      ],
       "answer": 0,
-      "explanation": "腮红刷用于面颊上色；中等大小的蓬松刷头便于铺开和晕染腮红。",
-      "difficulty": "easy",
+      "explanation": "判断随时间变色，应固定光源、部位和用量，只改变观察时间。M·A·C 建议试色后等待几分钟再决定，以检查变深现象。",
+      "difficulty": "tricky",
       "source": {
-        "title": "Real Techniques：新手刷具指南",
-        "url": "https://realtechniques.com/blogs/technique-talk/building-your-first-makeup-brush-kit-a-beginners-guide"
+        "title": "M·A·C：粉底试色与氧化变深检查",
+        "url": "https://www.maccosmetics.co.uk/pages/foundation-shade-finder"
       }
     },
     {
       "id": "makeup-07",
       "category": "makeup",
-      "prompt": "眼影晕染刷的“晕染”，主要是在做什么？",
-      "options": ["把刷毛染色", "把眼影刮掉", "柔化颜色之间的边界"],
-      "answer": 2,
-      "explanation": "晕染是把颜色过渡和边缘柔化，让相邻色块之间的衔接更均匀。",
-      "difficulty": "medium",
+      "prompt": "按欧莱雅高光指南，要叠用膏状高光、定妆粉和粉状高光，已有粉底液打底。哪种顺序符合其按质地分层的建议？",
+      "options": [
+        "膏状高光→定妆粉→粉状高光",
+        "定妆粉→粉状高光→膏状高光",
+        "粉状高光→膏状高光→定妆粉"
+      ],
+      "answer": 0,
+      "explanation": "该指南建议膏状产品先于粉类，粉状高光在底妆和定妆粉后使用。这是给定品牌教程的叠加顺序，具体配方仍应按自身说明使用。",
+      "difficulty": "tricky",
       "source": {
-        "title": "Real Techniques：眼部刷具与晕染",
-        "url": "https://realtechniques.com/blogs/technique-talk/which-makeup-brush-does-what-a-complete-guide-to-every-brush-in-your-kit"
+        "title": "L’Oréal Paris：不同高光质地的叠加顺序",
+        "url": "https://www.lorealparisusa.com/makeup/face/highlighters"
       }
     },
     {
       "id": "makeup-08",
       "category": "makeup",
-      "prompt": "短而薄、刷毛斜切的眼线刷，主要方便完成哪种操作？",
-      "options": ["大面积扑散粉", "描画精细线条", "夹翘睫毛"],
-      "answer": 1,
-      "explanation": "斜切眼线刷的薄边便于精细描线，也可用于眉部轮廓等细节。",
-      "difficulty": "medium",
+      "prompt": "同一柔光下，想让颧骨上缘显得突出、颧骨下方视觉后退。只考虑明暗塑形，哪组修容位置更合理？",
+      "options": [
+        "同一深色同时厚涂颧骨上缘和下方",
+        "较深色在颧骨上缘，较浅色在颧骨下方",
+        "较浅色在颧骨上缘，较深色在颧骨下方"
+      ],
+      "answer": 2,
+      "explanation": "常规明暗修容将浅色放在颧骨上方等高点，深色放在颧骨下方等阴影区，再柔化边界。位置与明暗关系共同塑造立体感。",
+      "difficulty": "tricky",
       "source": {
-        "title": "Real Techniques：斜角眼线刷",
-        "url": "https://realtechniques.com/blogs/technique-talk/which-makeup-brush-does-what-a-complete-guide-to-every-brush-in-your-kit"
+        "title": "L’Oréal Paris：膏状修容的明暗位置",
+        "url": "https://www.lorealparisusa.com/beauty-magazine/makeup/face-makeup/how-to-use-liquid-and-powder-highlighters"
       }
     },
     {
       "id": "makeup-09",
       "category": "makeup",
-      "prompt": "按 Beautyblender 原版美妆蛋说明，打湿并挤掉多余水后，怎样上妆？",
-      "options": ["轻轻拍压", "像橡皮一样用力搓", "把水滴进粉底瓶"],
+      "prompt": "舞台妆已用蓝色眼影；设计师要按传统红黄蓝色轮选互补色唇妆，强调对比而非同色延伸。哪种色相方向最合适？",
+      "options": ["偏橙珊瑚色唇妆", "蓝紫色唇妆", "蓝绿色唇妆"],
       "answer": 0,
-      "explanation": "品牌说明使用轻拍、弹压的动作来铺开底妆；先打湿，再挤去多余水分。",
-      "difficulty": "medium",
+      "explanation": "传统色轮上蓝与橙相对。欧莱雅教程将蓝眼影与珊瑚色唇妆作为互补色搭配；相邻蓝紫或蓝绿更接近类似色延伸。",
+      "difficulty": "tricky",
       "source": {
-        "title": "Beautyblender：原版美妆蛋使用说明",
-        "url": "https://beautyblender.com/products/beautyblender-original"
+        "title": "L’Oréal Paris：彩妆色轮与互补配色",
+        "url": "https://www.lorealparisusa.com/beauty-magazine/makeup/makeup-looks/makeup-color-wheel"
       }
     },
     {
       "id": "makeup-10",
       "category": "makeup",
-      "prompt": "相比哑光唇膏，唇蜜通常最突出的表面效果是什么？",
-      "options": ["完全不反光", "变成粉末", "更有光泽、反光更强"],
-      "answer": 2,
-      "explanation": "唇蜜通常呈现更明显的光泽感；“哑光”则指反光较弱的妆面效果。",
-      "difficulty": "medium",
+      "prompt": "同批两盒欧盟腮红都标开盖罐12M；甲上月首次开封，乙14个月前开封，均正常保存。仅按开封期限，哪项判断成立？",
+      "options": [
+        "只要合上盖子，甲乙的12个月都会重新计时",
+        "甲未达到该期限，乙已经超过",
+        "甲乙同批生产，所以开封期限必定同日结束"
+      ],
+      "answer": 1,
+      "explanation": "12M 从首次开封起计十二个月，合盖不会重置。同批次并不意味着开封期限同日结束；未达到期限也不等于无条件保证产品状态。",
+      "difficulty": "tricky",
       "source": {
-        "title": "M·A·C：唇膏与唇蜜的区别",
-        "url": "https://www.maccosmetics.com/collections/lip"
+        "title": "Cosmetics Europe：标签与开封后期限",
+        "url": "https://cosmeticseurope.eu/cosmetic-products/understanding-the-label/"
       }
     },
     {
       "id": "makeup-11",
       "category": "makeup",
-      "prompt": "欧盟化妆品包装的“开盖罐子＋12M”，表示什么？",
-      "options": ["未开封可放 12 年", "开封后的使用期限为 12 个月", "瓶内有 12 毫升"],
-      "answer": 1,
-      "explanation": "开盖罐子表示开封后的使用期限，M 表示月；12M 即开封后 12 个月，仍须遵守其他保存说明。",
+      "prompt": "美国普通化妆品的成分甲排在乙前，已知两者都不超过1%，且都非色素。仅据排列，能否断定甲含量更高？",
+      "options": [
+        "可以，成分表所有位置都严格递减",
+        "可以，只有色素成分才允许例外",
+        "不能，1%及以下成分允许不按含量排序"
+      ],
+      "answer": 2,
+      "explanation": "FDA 允许含量不超过1%的成分不按相对含量排列。因此该区段的前后位置不足以证明两者谁更多，更不能推出具体浓度。",
       "difficulty": "tricky",
       "source": {
-        "title": "Cosmetics Europe：化妆品标签与开封后期限",
-        "url": "https://cosmeticseurope.eu/wp-content/uploads/2024/10/Compliance_with_regulation_1223-2009_new.pdf"
+        "title": "美国 FDA：化妆品成分标注的1%例外",
+        "url": "https://www.fda.gov/cosmetics/cosmetics-labeling-regulations/summary-cosmetics-labeling-requirements"
       }
     },
     {
       "id": "makeup-12",
       "category": "makeup",
-      "prompt": "按美国 FDA 化妆品标签规则，含量均超过 1% 的普通非色素成分通常怎样排列？",
-      "options": ["按含量从高到低", "按名称字母顺序", "按原料价格从低到高"],
-      "answer": 0,
-      "explanation": "这些成分按含量递减排列；不超过 1% 的成分及色素等有另行规定，不能一概而论。",
+      "prompt": "美国粉底包装仅写“hypoallergenic”，未提供其他证明。采购者说这等于通过FDA统一低敏认证。依FDA说明应如何评价？",
+      "options": [
+        "成立，该词直接证明配方完全无香精",
+        "成立，该词本身代表统一认证合格",
+        "不成立，该词没有联邦统一标准或定义"
+      ],
+      "answer": 2,
+      "explanation": "FDA 指出 hypoallergenic 没有联邦统一标准或定义。仅凭该宣称不能推出通过统一认证，也不能推断是否含香精等具体配方事实。",
       "difficulty": "tricky",
       "source": {
-        "title": "美国 FDA：化妆品标签指南",
-        "url": "https://www.fda.gov/cosmetics/cosmetics-labeling-regulations/cosmetics-labeling-guide"
+        "title": "美国 FDA：Hypoallergenic 化妆品宣称",
+        "url": "https://www.fda.gov/cosmetics/cosmetics-labeling-claims/hypoallergenic-cosmetics"
       }
     },
     {
       "id": "fashion-01",
       "category": "fashion",
-      "prompt": "衣服标签写“羊毛”，它主要来自哪一种动物？",
-      "options": ["鸭", "羊", "蚕"],
-      "answer": 1,
-      "explanation": "羊毛是绵羊生长出的天然动物纤维，主要成分为角蛋白。",
-      "difficulty": "easy",
+      "prompt": "某机织布每行交织点依次错开，形成连续斜纹。把整块布旋转90°但不拆纱，组织分类会怎样？",
+      "options": [
+        "由斜纹变为缎纹，因为斜线方向改变",
+        "由斜纹变为平纹，因为经纬方向互换",
+        "仍是斜纹，旋转没有改变纱线交织关系"
+      ],
+      "answer": 2,
+      "explanation": "斜纹组织由错位交织形成斜线。转动布面只改变观察方向，并未重织纱线，因此不会把斜纹组织改成平纹或缎纹。",
+      "difficulty": "medium",
       "source": {
-        "title": "Woolmark：羊毛纤维是什么",
-        "url": "https://www.woolmark.com/fibre/what-is-the-wool-fibre"
+        "title": "加州大学农业与自然资源部：服装面料组织教材",
+        "url": "https://ucanr.edu/sites/default/files/2021-10/359547.pdf"
       }
     },
     {
       "id": "fashion-02",
       "category": "fashion",
-      "prompt": "纯棉 T 恤里的“棉”，属于哪一类来源？",
-      "options": ["植物纤维", "动物毛发", "金属丝"],
+      "prompt": "两块布都标100%棉且没有弹性整理；针织样布横向明显比平纹机织样布易拉伸。最合理的结构解释是什么？",
+      "options": [
+        "针织线圈可改变形状，伸展不一定来自氨纶",
+        "针织的伸展只能来自纱线被永久拉长，与线圈无关",
+        "棉纤维不具备弹性，所以两种结构的伸展必定相同"
+      ],
       "answer": 0,
-      "explanation": "棉纤维来自棉花植物。轧棉等工序会把棉纤维与棉籽分开。",
-      "difficulty": "easy",
+      "explanation": "针织靠线圈互套，线圈形状变化提供结构伸展；机织靠经纬交织。纤维成分相同，也可能因结构不同而有不同伸展性。",
+      "difficulty": "medium",
       "source": {
-        "title": "Cotton Incorporated：棉花与棉纤维指南",
-        "url": "https://cottontoday.cottoninc.com/wp-content/uploads/2025/06/Cotton_Guide_2024-2025.pdf"
+        "title": "犹他州教育委员会：机织、针织与伸展性",
+        "url": "https://www.schools.utah.gov/cte/_cte/strands/SewingConstructionTextiles1.pdf"
       }
     },
     {
       "id": "fashion-03",
       "category": "fashion",
-      "prompt": "亚麻衣物所用的亚麻纤维，主要取自植物的哪个部位？",
-      "options": ["花瓣", "果肉", "茎部"],
-      "answer": 2,
-      "explanation": "亚麻纤维属于韧皮纤维，位于亚麻茎的外层组织中。",
-      "difficulty": "easy",
+      "prompt": "衬里标签写“100%涤纶，缎纹”。有人认为既然是缎，就必定含真丝。哪项说明最准确？",
+      "options": [
+        "缎纹意味着混纺，因此100%涤纶必为误标",
+        "缎纹描述交织组织，涤纶描述纤维成分",
+        "缎纹描述纤维原料，涤纶描述染色方式"
+      ],
+      "answer": 1,
+      "explanation": "缎纹是组织类别，长浮线可形成光泽；涤纶是纤维成分。组织与原料是不同维度，光亮缎面不能单独证明含真丝。",
+      "difficulty": "medium",
       "source": {
-        "title": "欧洲亚麻与大麻联盟：亚麻词汇表",
-        "url": "https://allianceflaxlinenhemp.eu/en/document_resources/35/download"
+        "title": "加州大学农业与自然资源部：纤维与缎纹结构",
+        "url": "https://ucanr.edu/sites/default/files/2021-10/359547.pdf"
       }
     },
     {
       "id": "fashion-04",
       "category": "fashion",
-      "prompt": "按 GINETEX 洗护标识，水盆里的“30”表示什么？",
-      "options": ["至少洗 30 分钟", "最高洗涤温度 30℃", "必须放 30 毫升洗衣液"],
+      "prompt": "品牌称粘胶、莫代尔和莱赛尔来自木材，因此都是直接从植物上取得的天然纤维。依据兰精的分类，哪项纠正正确？",
+      "options": [
+        "粘胶与莫代尔直接来自植物，只有莱赛尔属于再生纤维",
+        "三者都是以纤维素为基础、经过加工再生的纤维",
+        "只要原料来自木材，三者都应与直接取得的植物纤维同类"
+      ],
       "answer": 1,
-      "explanation": "水盆内数字表示不可超过的洗涤温度，不表示时间或洗衣液用量。",
-      "difficulty": "easy",
+      "explanation": "兰精将粘胶、莫代尔和莱赛尔列为再生纤维素纤维。原料可来自木材，但原料来源不能替代对纤维制造方式的分类。",
+      "difficulty": "medium",
       "source": {
-        "title": "GINETEX：洗涤标识",
-        "url": "https://www.ginetex.net/GB/labelling/care-symbols.asp"
+        "title": "兰精：再生纤维素纤维及木材原料",
+        "url": "https://www.lenzing.com/about-us/business-model/"
       }
     },
     {
       "id": "fashion-05",
       "category": "fashion",
-      "prompt": "GINETEX 洗护标签上，三角形这一类符号说明什么？",
-      "options": ["衣服尺码", "熨烫方法", "漂白要求"],
+      "prompt": "无氨纶的平纹布，沿布边方向拉动很稳，沿45°方向却较易变形。要利用这种伸展做贴身斜裁，主要依靠什么？",
+      "options": [
+        "经纬纱完全滑脱互不约束，失去原有交织关系",
+        "经纬纱本身大幅伸长，而经纬交角基本不变",
+        "经纬交角可发生变化，产生斜向的结构伸展"
+      ],
       "answer": 2,
-      "explanation": "三角形用于表示能否漂白及允许的漂白方式；熨烫使用熨斗形符号。",
-      "difficulty": "easy",
+      "explanation": "斜向受力时，经纬纱的排列角度能够调整，布面因而较易伸展。斜裁的服帖性来自这种结构变化，不等于添加了弹性纤维。",
+      "difficulty": "tricky",
       "source": {
-        "title": "GINETEX：漂白标识",
-        "url": "https://www.ginetex.net/GB/labelling/care-symbols.asp"
+        "title": "Sewing & Craft Alliance：斜裁的结构伸展",
+        "url": "https://www.sewing.org/html/biasbasics.html"
       }
     },
     {
       "id": "fashion-06",
       "category": "fashion",
-      "prompt": "洗护标签上的小熨斗图案，主要告诉你哪件事？",
-      "options": ["熨烫要求", "衣服生产国家", "纽扣数量"],
-      "answer": 0,
-      "explanation": "熨斗符号说明能否熨烫及相应条件，里面的点还可表示温度档位。",
-      "difficulty": "easy",
+      "prompt": "纸样规定长向丝缕线平行布边。为省布将整片转45°再裁，即使轮廓和尺寸不变，也最可能改变哪项？",
+      "options": [
+        "面料纤维的成分比例及单根纱线粗细",
+        "裁片相对经纬的方向及成衣悬垂表现",
+        "每条切边到纸样规定缝合线的缝份宽度"
+      ],
+      "answer": 1,
+      "explanation": "转45°会把原定直丝方向改为斜向，影响伸展和悬垂。轮廓尺寸不变，不能保证按原纸样设计获得相同的穿着表现。",
+      "difficulty": "tricky",
       "source": {
-        "title": "GINETEX：熨烫标识",
-        "url": "https://www.ginetex.net/GB/labelling/care-symbols.asp"
+        "title": "犹他州教育委员会：丝缕方向与裁片悬垂",
+        "url": "https://www.schools.utah.gov/cte/_cte/strands/SewingConstructionTextiles1.pdf"
       }
     },
     {
       "id": "fashion-07",
       "category": "fashion",
-      "prompt": "GINETEX 洗护符号中，“正方形里一个圆”指向哪种处理？",
-      "options": ["手洗", "漂白", "滚筒烘干"],
-      "answer": 2,
-      "explanation": "正方形表示干燥处理，内有圆形时指滚筒烘干；附加符号再说明具体条件。",
-      "difficulty": "medium",
+      "prompt": "同纤维、相近纱线的两种布，甲有很长的表面浮线，乙一上一下交织。要避开包袋搭扣造成的勾丝，优先选乙的结构理由是？",
+      "options": [
+        "平纹一定没有纱线间空隙，能完全隔绝搭扣接触",
+        "表面较少长距离暴露的浮线可供搭扣勾住",
+        "交织越频繁，单根纱线的捻度就必然越高"
+      ],
+      "answer": 1,
+      "explanation": "缎纹的长浮线形成光泽，也较易被勾住。平纹交织更频繁，减少长浮线暴露；实际耐用性仍受纱线、密度和整理影响。",
+      "difficulty": "tricky",
       "source": {
-        "title": "GINETEX：干燥与滚筒烘干标识",
-        "url": "https://www.ginetex.net/GB/labelling/care-symbols.asp"
+        "title": "加州大学农业与自然资源部：浮线与勾丝风险",
+        "url": "https://ucanr.edu/sites/default/files/2021-10/359547.pdf"
       }
     },
     {
       "id": "fashion-08",
       "category": "fashion",
-      "prompt": "洗护标签的三角形被一个叉划掉，表示什么？",
-      "options": ["不可漂白", "只能热水洗", "必须干洗"],
+      "prompt": "同一块有倒顺毛的绒面布，两个裁片分别朝相反方向摆放，尺寸与丝缕都正确。想避免拼缝两侧视觉色差，应怎样调整排料？",
+      "options": [
+        "让相应裁片的绒毛方向保持一致",
+        "保持相反方向，只把两个裁片裁得一样大",
+        "任意旋转裁片，只保证印花位置相同"
+      ],
       "answer": 0,
-      "explanation": "划叉的三角形表示不可漂白，应使用不含漂白剂的洗涤产品。",
-      "difficulty": "medium",
+      "explanation": "有倒顺毛的面料需要单向排料。即使同一块布，毛向相反也会因反光不同产生视觉差异；尺寸与直丝方向正确仍不足够。",
+      "difficulty": "tricky",
       "source": {
-        "title": "GINETEX：不可漂白标识",
-        "url": "https://www.ginetex.net/GB/labelling/care-symbols.asp"
+        "title": "犹他州教育委员会：有倒顺毛面料的单向排料",
+        "url": "https://www.schools.utah.gov/cte/_cte/strands/SewingConstructionTextiles1.pdf"
       }
     },
     {
       "id": "fashion-09",
       "category": "fashion",
-      "prompt": "GINETEX 水盆符号下面多一条横线，通常表示什么？",
-      "options": ["多加一倍洗衣液", "采用更温和的洗涤程序", "延长一倍洗涤时间"],
-      "answer": 1,
-      "explanation": "水盆下的一条横线表示较温和的程序，需要减少机械作用。",
-      "difficulty": "medium",
+      "prompt": "GINETEX标签为水盆40下两横、三角内两斜线、滚筒烘干划叉。仅比较这三项，哪套方案符合全部限制？",
+      "options": [
+        "30℃非常温和程序、仅氧漂、自然干燥",
+        "30℃非常温和程序、氯漂、低温滚筒烘干",
+        "40℃强力洗、氧漂、自然干燥"
+      ],
+      "answer": 0,
+      "explanation": "40是温度上限，两横要求非常温和的机械作用；两斜线三角只许氧漂；滚筒符号划叉禁止滚筒烘干，低温也不例外。",
+      "difficulty": "tricky",
       "source": {
-        "title": "GINETEX：温和洗涤程序",
+        "title": "GINETEX：洗涤、漂白与烘干限制组合",
         "url": "https://www.ginetex.net/GB/labelling/care-symbols.asp"
       }
     },
     {
       "id": "fashion-10",
       "category": "fashion",
-      "prompt": "GINETEX 熨斗符号中的点数，主要用来区分什么？",
-      "options": ["熨烫温度档位", "衣物穿过几次", "需要几个人熨"],
-      "answer": 0,
-      "explanation": "熨斗内的点表示温度范围，应按衣物的具体标签选择相应档位。",
-      "difficulty": "medium",
+      "prompt": "衣物GINETEX标签为水盆30下一横、三角划叉。有人选20℃强力洗并加“护色氧漂”，称温度更低所以都合规。错在哪里？",
+      "options": [
+        "只错在20℃低于30℃，其余均合规",
+        "只错在氧漂，强力洗可由降低水温抵消",
+        "低温不能替代温和程序，禁漂也包括氧漂"
+      ],
+      "answer": 2,
+      "explanation": "温度与机械作用是独立限制：降低水温不等于降低搅动强度。三角划叉表示不可漂白，并不因漂白剂标为护色或氧漂而放宽。",
+      "difficulty": "tricky",
       "source": {
-        "title": "GINETEX：熨烫温度标记",
+        "title": "GINETEX：温度上限、温和程序与不可漂白",
         "url": "https://www.ginetex.net/GB/labelling/care-symbols.asp"
       }
     },
     {
       "id": "fashion-11",
       "category": "fashion",
-      "prompt": "衣料中的“粘胶纤维”通常属于哪一类？",
-      "options": ["羊身上直接剪下的毛", "金属拉出的细丝", "再生纤维素纤维"],
-      "answer": 2,
-      "explanation": "粘胶纤维由纤维素原料经加工再生制成，属于人造纤维，并非直接从羊身上取得。",
+      "prompt": "GINETEX自然干燥符号为正方形内一条水平线，左上附斜线；另有滚筒烘干划叉。哪种干燥安排同时满足要求？",
+      "options": ["阴凉处平铺晾干", "先低温滚筒烘半干再平铺", "阴凉处垂直挂起晾干"],
+      "answer": 0,
+      "explanation": "水平线表示平铺干燥，附加斜线表示在阴凉处进行；划叉滚筒表示不可滚筒烘干。挂晾或先低温烘干都未满足完整限制。",
       "difficulty": "tricky",
       "source": {
-        "title": "兰精：粘胶纤维定义",
-        "url": "https://reports.lenzing.com/annual-and-sustainability-report/2023/further-information/glossary.html"
+        "title": "GINETEX：阴凉处平铺干燥与禁用滚筒",
+        "url": "https://www.ginetex.net/GB/labelling/care-symbols.asp"
       }
     },
     {
       "id": "fashion-12",
       "category": "fashion",
-      "prompt": "只考虑 GINETEX 水盆内的“30”这一温度上限，20℃洗涤是否超过它？",
-      "options": ["超过了", "没有超过", "必须恰好 30℃才行"],
-      "answer": 1,
-      "explanation": "30℃是上限，20℃没有超过。完整洗护方式还要结合标签上的其他符号。",
+      "prompt": "轻薄机织上衣刚裁出的弧形领口容易被拉长。正式缝合前，哪种做法能稳定领口又不改变设计轮廓？",
+      "options": [
+        "先把领口拉成直线熨平，再正式缝合",
+        "先沿领口剪掉全部缝份，再反复试穿",
+        "尽早在缝份内按方向车固定线，避免拉扯"
+      ],
+      "answer": 2,
+      "explanation": "固定线在正式缝合前稳定弧形或斜向边缘，通常位于缝份内并留在成衣中。拉直熨烫或大量搬动会增加变形风险。",
       "difficulty": "tricky",
       "source": {
-        "title": "GINETEX：水盆数字表示最高温度",
-        "url": "https://www.ginetex.net/GB/labelling/care-symbols.asp"
+        "title": "Sewing & Craft Alliance：领口固定线的时机与作用",
+        "url": "https://www.sewing.org/files/guidelines/11_135_staystitching.pdf"
       }
     },
     {
       "id": "food-01",
       "category": "food",
-      "prompt": "巧克力中提供可可风味的原料，主要来自哪种植物？",
-      "options": ["可可树", "茶树", "肉桂树"],
-      "answer": 0,
-      "explanation": "可可树果实中的种子就是可可豆，可用于制作可可固形物、可可脂和巧克力。",
-      "difficulty": "easy",
+      "prompt": "只含油和醋的沙拉汁摇匀后暂时浑浊，静置又分层。哪项解释最符合这一过程？",
+      "options": [
+        "摇动让油分子永久溶解，分层只是颜色重新分开",
+        "摇动把油分散成小液滴，但没有足够稳定机制阻止其重新聚并",
+        "摇动使醋发生凝固，静置时凝固物重新融化"
+      ],
+      "answer": 1,
+      "explanation": "摇动能将互不相溶的液体暂时分散成液滴；液滴重新聚并会分层。乳化剂可帮助稳定液滴，而分散不等于分子层面的溶解。",
+      "difficulty": "medium",
       "source": {
-        "title": "英国皇家植物园邱园：可可树",
-        "url": "https://www.kew.org/plants/cacao-tree"
+        "title": "Exploratorium：油水分散、乳化与稳定",
+        "url": "https://annex.exploratorium.edu/cooking/eggs/eggscience.html"
       }
     },
     {
       "id": "food-02",
       "category": "food",
-      "prompt": "磨咖啡用的“咖啡豆”，在植物学上主要是什么？",
-      "options": ["根", "叶片", "种子"],
-      "answer": 2,
-      "explanation": "咖啡豆是咖啡果实里的种子，经过加工、烘焙后用于冲煮咖啡。",
-      "difficulty": "easy",
+      "prompt": "用普通玉米淀粉给热汤勾芡，想避免结块，且不改变淀粉用量。哪种加入方式更合理？",
+      "options": [
+        "先把干淀粉结成湿团，再整团放进热汤",
+        "先用冷液体调匀，再搅拌加入热汤并加热",
+        "把干淀粉集中倒入沸汤，等表层凝成块后再搅"
+      ],
+      "answer": 1,
+      "explanation": "先用冷液体把淀粉颗粒分散，再加入热液体加热增稠，可避免干粉直接入热汤后外层先糊化而包住内层干粉。",
+      "difficulty": "medium",
       "source": {
-        "title": "英国皇家植物园邱园：阿拉比卡咖啡",
-        "url": "https://www.kew.org/plants/arabica-coffee"
+        "title": "杜克大学 Get Cooking：冷调淀粉浆与热汤增稠",
+        "url": "https://students.duke.edu/wp-content/uploads/2024/03/GetCooking-Handouts.pdf"
       }
     },
     {
       "id": "food-03",
       "category": "food",
-      "prompt": "日常用来泡茶的茶叶，主要取自茶树的哪个部位？",
-      "options": ["树皮", "叶片", "果核"],
-      "answer": 1,
-      "explanation": "茶主要由茶树的叶片加工制成，不同加工方式带来不同茶类。",
-      "difficulty": "easy",
+      "prompt": "某快速面糊没有足够酸性配料，需主要依靠酸碱反应产气。仅比较膨松剂自身组成，为什么泡打粉通常比小苏打更适合？",
+      "options": [
+        "泡打粉自带酸性组分，小苏打本身不自带酸",
+        "泡打粉中的淀粉遇水直接产生二氧化碳",
+        "泡打粉只因碱性更强，就不再需要任何酸性组分"
+      ],
+      "answer": 0,
+      "explanation": "泡打粉包含碱性的小苏打和酸性组分；小苏打通常需要配方中另有酸性配料才能完成所需的酸碱产气反应。两者不能简单等量互换。",
+      "difficulty": "medium",
       "source": {
-        "title": "英国皇家植物园邱园：茶树",
-        "url": "https://www.kew.org/plants/tea-plant"
+        "title": "King Arthur Baking：泡打粉与小苏打的组成",
+        "url": "https://www.kingarthurbaking.com/blog/2015/11/05/test-yeast-baking-powder-baking-soda-freshness"
       }
     },
     {
       "id": "food-04",
       "category": "food",
-      "prompt": "肉桂卷中的锡兰肉桂香料，主要取自树的哪一部分？",
-      "options": ["内层树皮", "种子", "花瓣"],
-      "answer": 0,
-      "explanation": "锡兰肉桂取自肉桂树的内层树皮，可以卷成条状，也可磨成粉。",
-      "difficulty": "easy",
+      "prompt": "同批鸡蛋的蛋白刚凝固时较嫩，继续高温加热很久则变韧。哪种分子变化最能解释质地差异？",
+      "options": [
+        "蛋白质全部水解成游离氨基酸后形成紧密凝胶",
+        "只有水分蒸发变干，蛋白质之间连接程度不变",
+        "蛋白质展开后相互连接，过多连接使网络变紧"
+      ],
+      "answer": 2,
+      "explanation": "受热蛋白质展开并相互连接形成网络；高温过久会形成过多连接，使蛋白变得像橡胶。冷却并不会让它恢复成原来的生蛋白。",
+      "difficulty": "medium",
       "source": {
-        "title": "英国皇家植物园邱园：锡兰肉桂",
-        "url": "https://www.kew.org/plants/cinnamon"
+        "title": "Exploratorium：蛋白受热形成网络与过度加热",
+        "url": "https://annex.exploratorium.edu/cooking/eggs/eggscience.html"
       }
     },
     {
       "id": "food-05",
       "category": "food",
-      "prompt": "烹饪中常见的“香草荚”，通常来自哪一类植物？",
-      "options": ["海藻", "松树", "兰科植物"],
-      "answer": 2,
-      "explanation": "天然香草荚来自香荚兰等兰科植物的果实，可用于甜点调味。",
-      "difficulty": "easy",
+      "prompt": "怀疑蛋黄脂肪影响蛋白打发，想将它与转速、糖量的影响区分开。哪组对照最能检验这一怀疑？",
+      "options": [
+        "让加蛋黄组低速无糖、纯蛋白组高速加糖，比较体积",
+        "固定转速、糖量、蛋温与蛋白量，只让一组加入定量蛋黄",
+        "同组同时增加蛋黄和糖量，再与原配方比较体积"
+      ],
+      "answer": 1,
+      "explanation": "蛋黄脂肪会干扰蛋白打发。先固定其他条件、比较有无蛋黄，可检验蛋黄的影响；同时改变转速或糖量，就难以判断差异来自哪项。",
+      "difficulty": "tricky",
       "source": {
-        "title": "英国皇家植物园邱园：香荚兰",
-        "url": "https://www.kew.org/plants/vanilla"
+        "title": "King Arthur Baking：蛋黄脂肪对蛋白打发的影响",
+        "url": "https://www.kingarthurbaking.com/podcast/eggs-are-the-party-animals-of-baking-with-nicola-lamb"
       }
     },
     {
       "id": "food-06",
       "category": "food",
-      "prompt": "花生的花开在地上，结出的果实通常在哪里发育？",
-      "options": ["高树枝上", "地下", "水面上"],
-      "answer": 1,
-      "explanation": "花生属于地上开花、地下结果的植物；果实并不是挂在高高的树枝上。",
-      "difficulty": "easy",
+      "prompt": "做普通法式蛋白霜，糖量固定。若既要泡沫形成，也要糖充分溶解，哪种加糖时机最符合测试厨房的实验结果？",
+      "options": [
+        "先打到起泡，再在尚未形成尖峰前加入糖",
+        "完全打到成形后才一次倒入全部糖",
+        "未开始搅打就一次加入全部糖"
+      ],
+      "answer": 0,
+      "explanation": "实验中，先短暂打出泡沫再加糖效果最佳。过早加糖干扰蛋白展开，过晚加糖则可能来不及充分溶解，并削弱泡沫结构。",
+      "difficulty": "tricky",
       "source": {
-        "title": "英国皇家植物园邱园：地下结果的植物",
-        "url": "https://www.kew.org/about-us/press-media/pinanga-subterranea"
+        "title": "America’s Test Kitchen：蛋白打发加糖时机对照实验",
+        "url": "https://www.americastestkitchen.com/how-tos/9992-whipping-whites-and-sugar-timing-matters"
       }
     },
     {
       "id": "food-07",
       "category": "food",
-      "prompt": "厨房里用来切片调味的生姜，在植物学上主要属于什么？",
-      "options": ["地下茎", "果实", "叶片"],
-      "answer": 0,
-      "explanation": "生姜食用部分是根状茎，也就是地下茎；长在地下并不表示它一定是根。",
-      "difficulty": "medium",
-      "source": { "title": "英国皇家植物园邱园：姜", "url": "https://www.kew.org/plants/ginger" }
+      "prompt": "同种小麦粉加水后，面包需揉出弹性，而松软玛芬通常只混合至无干粉。忽略配方其他差异，二者对搅拌的不同要求主要源于什么？",
+      "options": [
+        "揉拌只增加酵母产气量，不改变面团保气结构",
+        "揉拌主要破坏面筋，面包揉得越久网络越弱",
+        "揉拌促进面筋网络形成，但松软玛芬不宜过度发展面筋"
+      ],
+      "answer": 2,
+      "explanation": "小麦粉中的相关蛋白遇水形成面筋，揉拌可发展其弹性网络。面包借网络支撑气泡，松软糕点通常要限制过度揉拌造成的韧性。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "Exploratorium：小麦蛋白、面筋与揉面",
+        "url": "https://annex.exploratorium.edu/cooking/bread/bread_science.html"
+      }
     },
     {
       "id": "food-08",
       "category": "food",
-      "prompt": "可可脂的“脂”，主要从下面哪种原料取得？",
-      "options": ["肉桂树皮", "茶叶", "可可豆"],
+      "prompt": "按软糖fudge配方先静置降温、到指定温度再搅打，比刚离火就不断搅拌更细腻。最关键的结晶原因是什么？",
+      "options": [
+        "晶体大小只由最高温度决定，搅拌时机不会影响结晶",
+        "静置使糖保持无晶体状态，之后搅打也不应结晶",
+        "避免过早产生少量晶核长成大晶体，随后促成大量细晶体"
+      ],
       "answer": 2,
-      "explanation": "可可豆可以加工得到可可固形物和可可脂，它们都是巧克力的重要原料。",
-      "difficulty": "medium",
+      "explanation": "fudge需要大量微小晶体。高温冷却初期搅拌可能过早引入晶核并长大；先静置到合适温度再搅打，可形成更多细小晶体。",
+      "difficulty": "tricky",
       "source": {
-        "title": "英国皇家植物园邱园：可可豆的食品用途",
-        "url": "https://www.kew.org/plants/cacao-tree"
+        "title": "Exploratorium：fudge冷却、晶核和细腻口感",
+        "url": "https://annex.exploratorium.edu/cooking/candy/fudge-story.html"
       }
     },
     {
       "id": "food-09",
       "category": "food",
-      "prompt": "阿拉比卡咖啡的绿色生豆，通常经过什么工序变成常见的棕色咖啡豆？",
-      "options": ["冷冻", "烘焙", "加盐腌渍"],
-      "answer": 1,
-      "explanation": "咖啡种子烘焙后会变成棕色，再进行研磨和冲煮。",
-      "difficulty": "medium",
+      "prompt": "把海平面的糖果配方搬到高海拔，温度计准确且原料相同。若仍按原海平面糖浆终点温度停火，应优先怎样校正？",
+      "options": [
+        "依据海拔或当地水沸点下调糖浆终点温度",
+        "把终点温度调得更高以补偿较低气压",
+        "只增加初始加水量，终点温度始终不变"
+      ],
+      "answer": 0,
+      "explanation": "糖果终点温度表通常按海平面给出。高海拔气压较低，需要下调终点温度；单纯增加起始水量不能替代终点的海拔校正。",
+      "difficulty": "tricky",
       "source": {
-        "title": "英国皇家植物园邱园：咖啡从植物到杯中",
-        "url": "https://www.kew.org/plants/arabica-coffee"
+        "title": "Exploratorium：糖浆温度阶段与高海拔校正",
+        "url": "https://annex.exploratorium.edu/cooking/candy/sugar-stages.html"
       }
     },
     {
       "id": "food-10",
       "category": "food",
-      "prompt": "切开香草荚后，里面常见的细小黑色颗粒主要是什么？",
-      "options": ["种子", "盐粒", "树皮碎屑"],
-      "answer": 0,
-      "explanation": "香草荚里有大量细小的黑色种子，整荚和种子都可用于食品调味。",
-      "difficulty": "medium",
+      "prompt": "蛋糕主要靠天然可可粉提供酸，与小苏打反应。等量改用碱化可可粉，其他配料不变，最应警惕哪种变化？",
+      "options": [
+        "两种可可粉酸性始终相同，替换只会改变颜色",
+        "碱化粉颜色更深，说明酸性更强，产气必定更多",
+        "酸性减少，小苏打的反应和膨松效果可能减弱"
+      ],
+      "answer": 2,
+      "explanation": "天然可可有酸性，碱化处理会降低这种酸性。若配方主要靠它与小苏打配合，替换后反应可能变弱；颜色深浅不能证明产气量。",
+      "difficulty": "tricky",
       "source": {
-        "title": "英国皇家植物园邱园：香草荚与种子",
-        "url": "https://www.kew.org/plants/vanilla"
+        "title": "King Arthur Baking：天然与碱化可可粉的替换影响",
+        "url": "https://www.kingarthurbaking.com/blog/2020/07/15/dutch-process-vs-natural-cocoa"
       }
     },
     {
       "id": "food-11",
       "category": "food",
-      "prompt": "传统红茶与绿茶，必须来自两个不同植物物种吗？",
-      "options": ["必须，红茶来自红树", "必须，绿茶来自薄荷", "不必，可来自同一物种茶树"],
-      "answer": 2,
-      "explanation": "红茶与绿茶都可由茶树 Camellia sinensis 制成，茶类差别与加工方式等有关。",
+      "prompt": "同气压下，两锅纯蔗糖水都持续沸腾，甲停在软球阶段，乙继续煮到硬裂阶段。乙冷却后更脆，主要因为哪项不同？",
+      "options": [
+        "乙的沸腾温度更高只因火大，糖浓度无需改变",
+        "乙煮去更多水，停火时糖浓度更高",
+        "乙更脆只因升温更快，与停火时的含水量无关"
+      ],
+      "answer": 1,
+      "explanation": "沸煮时水逐渐蒸发，糖浓度和沸腾温度随之升高。硬裂阶段残余水分更少，冷却后可形成更硬脆的糖体。",
       "difficulty": "tricky",
       "source": {
-        "title": "邱园植物志：茶树及红茶、绿茶",
-        "url": "https://powo.science.kew.org/taxon/urn%3Alsid%3Aipni.org%3Anames%3A828548-1/general-information"
+        "title": "Exploratorium：糖浆含水量、浓度与糖果质地",
+        "url": "https://annex.exploratorium.edu/cooking/candy/sugar-stages.html"
       }
     },
     {
       "id": "food-12",
       "category": "food",
-      "prompt": "香草荚常被英文叫作 vanilla bean，这里的整根“bean”其实是什么？",
-      "options": ["一颗巨大种子", "香荚兰的果实", "豆科植物的根"],
-      "answer": 1,
-      "explanation": "vanilla bean 是俗称，指香荚兰的长形果实；它属于兰科，里面才装着许多种子。",
+      "prompt": "同配方明胶甜点中，鲜菠萝组不易凝固，充分加热制罐的菠萝组却能凝固；糖和酸度已控制。最合理的解释是什么？",
+      "options": [
+        "制罐加热使分解蛋白质的酶失活，减少其对明胶的破坏",
+        "罐头组主要靠酸度更低促凝，与热处理无关",
+        "罐头组主要靠糖浓度更高促凝，与酶活性无关"
+      ],
+      "answer": 0,
+      "explanation": "鲜菠萝中的蛋白酶会破坏明胶的蛋白质结构。制罐时的高温使酶变性失活，所以经充分热处理的菠萝对凝胶的影响不同。",
       "difficulty": "tricky",
       "source": {
-        "title": "英国皇家植物园邱园：香草名称与果实",
-        "url": "https://www.kew.org/read-and-watch/vanilla-digitisation"
+        "title": "佐治亚大学推广部：鲜菠萝、罐头菠萝与明胶对照实验",
+        "url": "https://extension.uga.edu/content/dam/extension/programs-and-services/science-behind-our-food/documents/tropicalfruitgelatinlab.pdf"
       }
     },
     {
       "id": "animals-01",
       "category": "animals",
-      "prompt": "会飞的蝙蝠，属于下面哪一类动物？",
-      "options": ["鸟类", "昆虫", "哺乳动物"],
-      "answer": 2,
-      "explanation": "蝙蝠属于哺乳动物。能飞并不是鸟类独有的特征。",
-      "difficulty": "easy",
+      "prompt": "海獭没有厚脂肪层，却会花很多时间梳毛。若油污让毛结成湿团，即使未误食油污，最直接增加的生理风险是什么？",
+      "options": [
+        "毛层吸水变厚后隔热增强，散热减少",
+        "毛中隔热空气减少，散热增加",
+        "毛被压实后热量传递减少，体内蓄热增加"
+      ],
+      "answer": 1,
+      "explanation": "海獭主要靠浓密皮毛及其中的空气保温，梳理可保持蓬松和防水。毛层被油污破坏会削弱隔热；这里是根据保温机制推断的风险。",
+      "difficulty": "medium",
       "source": {
-        "title": "圣迭戈动物园：蝙蝠",
-        "url": "https://animals.sandiegozoo.org/animals/bat"
+        "title": "蒙特雷湾水族馆：海獭皮毛、梳理与隔热空气",
+        "url": "https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/sea-otter"
       }
     },
     {
       "id": "animals-02",
       "category": "animals",
-      "prompt": "擅长游泳的非洲企鹅，属于哪一类动物？",
-      "options": ["鸟类", "鱼类", "两栖动物"],
+      "prompt": "鸭嘴兽潜水觅食时闭上眼、耳和鼻孔，却能在浑水底寻找小型无脊椎动物。哪组感觉信息最符合其喙部的已知适应？",
+      "options": [
+        "猎物电信号与水中压力变化",
+        "猎物反射的微光与水中的化学气味",
+        "自发超声的回波与头部转动方向"
+      ],
       "answer": 0,
-      "explanation": "非洲企鹅属于鸟类，它的翅膀在游泳时起到类似鳍的作用。",
-      "difficulty": "easy",
+      "explanation": "鸭嘴兽喙部同时有电感受器和对压力敏感的感受器，适合在浑水中探测猎物。这种感觉组合不同于依靠反射光或自发超声回波定位。",
+      "difficulty": "medium",
       "source": {
-        "title": "蒙特雷湾水族馆：非洲企鹅",
-        "url": "https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/african-penguin"
+        "title": "澳大利亚博物馆：鸭嘴兽水下觅食与喙部感受器",
+        "url": "https://australian.museum/learn/animals/mammals/platypus/"
       }
     },
     {
       "id": "animals-03",
       "category": "animals",
-      "prompt": "一只腕足完整的北太平洋巨型章鱼，通常有几条腕？",
-      "options": ["6 条", "8 条", "10 条"],
-      "answer": 1,
-      "explanation": "章鱼通常有 8 条腕，腕上排列着吸盘。",
-      "difficulty": "easy",
+      "prompt": "鲨鱼肝脏富含低密度油。把它与外形、体积相同，但肝油被更密组织替代的模型比较；两者均完全浸没且静止，忽略游动升力。哪项正确？",
+      "options": ["鲨鱼浮力更小，重量相同", "鲨鱼浮力更大，重量相同", "浮力相同，鲨鱼重量更小"],
+      "answer": 2,
+      "explanation": "两者排开等体积海水，浮力相同；低密度肝油使鲨鱼的重量较小，因而减轻下沉趋势。肝油并不是凭空增加了同体积物体受到的浮力。",
+      "difficulty": "medium",
       "source": {
-        "title": "蒙特雷湾水族馆：北太平洋巨型章鱼",
-        "url": "https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/giant-pacific-octopus"
+        "title": "夏威夷州自然资源部门：鲨鱼骨架与浮力",
+        "url": "https://dlnr.hawaii.gov/sharks/anatomy/skeleton-and-buoyancy/"
       }
     },
     {
       "id": "animals-04",
       "category": "animals",
-      "prompt": "一只腿部完整的成年蜘蛛，通常有几条腿？",
-      "options": ["4 条", "6 条", "8 条"],
-      "answer": 2,
-      "explanation": "蜘蛛有 8 条腿；昆虫成虫的基本身体结构则有 6 条腿。",
-      "difficulty": "easy",
+      "prompt": "帝企鹅冬季抱团，团内比迎风边缘温暖。若只比较散热，环境温度与风速不变，以下哪种改变最可能削弱抱团节能收益？",
+      "options": ["缩小相邻个体之间的空隙", "打散群体，增大个体间距", "让迎风个体换到背风位置"],
+      "answer": 1,
+      "explanation": "抱团能减少直接暴露的体表并挡风。打散后，更多体表接触冷空气、暴露于风中，热损失增加；缩小空隙或移到背风处则有助于保温。",
+      "difficulty": "medium",
       "source": {
-        "title": "圣迭戈动物园：蜘蛛与昆虫的区别",
-        "url": "https://animals.sandiegozoo.org/animals/spider"
+        "title": "澳大利亚南极计划：帝企鹅抗寒适应与抱团",
+        "url": "https://www.antarctica.gov.au/about-antarctica/animals/penguins/emperor-penguin/"
       }
     },
     {
       "id": "animals-05",
       "category": "animals",
-      "prompt": "长颈鹿的长脖子，主要方便它够到哪类食物？",
-      "options": ["海底贝壳", "树上的叶子", "飞行的蚊子"],
+      "prompt": "北太平洋巨型章鱼能穿过远窄于外套膜外观宽度的孔。若只讨论不可压缩的硬结构限制，设计防逃孔时最应关注什么？",
+      "options": ["平静状态外套膜的最大周长", "喙能否穿过孔口", "充分伸直时最长腕的长度"],
       "answer": 1,
-      "explanation": "长颈鹿以植物为食，长脖子帮助它取食树上的叶片。",
-      "difficulty": "easy",
+      "explanation": "这种章鱼身体大多柔软，坚硬的喙是关键硬结构，能限制它穿过小孔。孔比外套膜外观窄并不等于安全；实际防逃还涉及盖子等条件。",
+      "difficulty": "tricky",
       "source": {
-        "title": "圣迭戈动物园：长颈鹿的栖息地与食物",
-        "url": "https://animals.sandiegozoo.org/animals/giraffe"
+        "title": "阿拉斯加渔猎部门：北太平洋巨型章鱼的喙与穿孔能力",
+        "url": "https://newsrelease.adfg.alaska.gov/index.cfm?adfg=giantpacificoctopus.main"
       }
     },
     {
       "id": "animals-06",
       "category": "animals",
-      "prompt": "鸭嘴兽的野生分布主要在哪个国家？",
-      "options": ["澳大利亚", "冰岛", "埃及"],
+      "prompt": "某些南极鱼体内可检出微小冰晶，却未整条冻住。关于它们的抗冻蛋白，哪种机制能同时解释“已有冰晶”和“未继续冻实”？",
+      "options": [
+        "结合冰晶表面，抑制冰晶继续长大",
+        "主要靠大幅提高血盐浓度产生普通降冰点效应",
+        "迅速融掉全部微冰晶，去除冻结的晶核"
+      ],
       "answer": 0,
-      "explanation": "鸭嘴兽原生于澳大利亚东部及南部，包括塔斯马尼亚。",
-      "difficulty": "easy",
+      "explanation": "抗冻蛋白可吸附到冰晶并抑制其生长，所以有微小冰晶不等于发生全面冻结。原研究还发现它们可能抑制冰的融化，不能理解成给鱼加热。",
+      "difficulty": "tricky",
       "source": {
-        "title": "圣迭戈动物园：鸭嘴兽的分布",
-        "url": "https://animals.sandiegozoo.org/animals/platypus"
+        "title": "Cziko等，PNAS 2014：南极鱼抗冻蛋白与体内冰晶的原始研究",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/25246548/"
       }
     },
     {
       "id": "animals-07",
       "category": "animals",
-      "prompt": "许多食虫蝙蝠在黑暗中定位猎物，主要利用什么？",
-      "options": ["月光一定更亮", "读取昆虫颜色", "发声并接收回声"],
+      "prompt": "按鸟类气流的简化模型，一团新鲜空气在第一次吸气后主要进入后气囊。随后第一次呼气时，它主要被推向哪里？",
+      "options": ["直接进入前气囊并完全绕过肺", "不经肺直接从气管排到体外", "肺内的气体交换通道"],
       "answer": 2,
-      "explanation": "它们发出声音，再分析返回的回声，这叫回声定位；并非所有蝙蝠都依赖同一种方式。",
-      "difficulty": "medium",
+      "explanation": "后气囊像风箱，第一次呼气将新鲜空气推入肺，下一次吸气再移向前气囊。鸟类肺中气流可保持单向；气囊本身不等同于肺的交换表面。",
+      "difficulty": "tricky",
       "source": {
-        "title": "圣迭戈动物园：蝙蝠的回声定位",
-        "url": "https://animals.sandiegozoo.org/animals/bat"
+        "title": "OpenStax Biology 2e 29.5：鸟类两次呼吸周期的气流模型",
+        "url": "https://openstax.org/books/biology-2e/pages/29-5-birds"
       }
     },
     {
       "id": "animals-08",
       "category": "animals",
-      "prompt": "下面哪处有非洲企鹅的自然栖息地？",
-      "options": ["北极冰盖中央", "南非沿海", "喜马拉雅高山"],
+      "prompt": "只看美国短吻鳄恒温孵化研究的典型模式：温度由偏冷经中等升至偏热，雄性比例更符合哪种趋势？不直接外推野外波动巢温。",
+      "options": ["只会随温度单调升高", "可能先升后降", "温度只影响孵化快慢，雄性比例恒定"],
       "answer": 1,
-      "explanation": "非洲企鹅分布于南非和纳米比亚沿海；并不是所有企鹅都住在南极冰雪里。",
-      "difficulty": "medium",
+      "explanation": "典型恒温结果是低温多雌、中温多雄、高温又多雌，故不能说越热越多雄。佐治亚大学2026研究还指出，波动温度下的阈值可能改变。",
+      "difficulty": "tricky",
       "source": {
-        "title": "蒙特雷湾水族馆：非洲企鹅的分布",
-        "url": "https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/african-penguin"
+        "title": "佐治亚大学2026研究发布：短吻鳄性别与恒温、波动孵化温度",
+        "url": "https://news.uga.edu/alligator-sex-determined-by-temperature/"
       }
     },
     {
       "id": "animals-09",
       "category": "animals",
-      "prompt": "北太平洋巨型章鱼的腕上，什么结构帮助它牢牢抓住猎物？",
-      "options": ["吸盘", "羽毛", "蹄子"],
+      "prompt": "按水族馆记录的小丑鱼典型等级群体：一条优势雌鱼、一条较大成熟雄鱼及更小个体。优势雌鱼消失且无外来鱼加入，哪种重组最符合已知机制？",
+      "options": [
+        "原最大雄鱼可转为新的优势雌鱼",
+        "原成熟雄鱼保持雄性，群体不能再出现雌鱼",
+        "最小个体直接跳过等级成为优势雌鱼"
+      ],
       "answer": 0,
-      "explanation": "它的腕上有许多吸盘，可牢牢抓握物体，并有感知味道与气味的作用。",
-      "difficulty": "medium",
+      "explanation": "小丑鱼具有先雄后雌的性别转换。优势雌鱼消失后，最大雄鱼可转变为雌鱼并接替其地位；不能把这个机制推广到所有鱼类。",
+      "difficulty": "tricky",
       "source": {
-        "title": "蒙特雷湾水族馆：章鱼的腕与吸盘",
-        "url": "https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/giant-pacific-octopus"
+        "title": "蒙特雷湾水族馆：小丑鱼等级与由雄变雌",
+        "url": "https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/clownfish"
       }
     },
     {
       "id": "animals-10",
       "category": "animals",
-      "prompt": "蜘蛛的身体主要分成哪两个部分？",
-      "options": ["头和尾巴", "胸部和翅膀", "头胸部和腹部"],
-      "answer": 2,
-      "explanation": "蜘蛛主要分头胸部和腹部；昆虫的基本分区则是头、胸、腹三部分。",
-      "difficulty": "medium",
+      "prompt": "成熟墨西哥钝口螈仍保留外鳃等幼体特征，却可以繁殖。与典型经历陆生变态的蝾螈相比，这最支持哪种发育关系？",
+      "options": [
+        "性成熟与部分幼态结构保留可以并存",
+        "性成熟必须等到外鳃消失后才发生",
+        "性成熟必须以完全改用肺呼吸为前提"
+      ],
+      "answer": 0,
+      "explanation": "墨西哥钝口螈的幼态持续说明，躯体保留幼体特征并不阻止生殖成熟。不能单凭有外鳃就判定个体未成年；它也有功能性肺。",
+      "difficulty": "tricky",
       "source": {
-        "title": "圣迭戈动物园：蜘蛛的身体结构",
-        "url": "https://animals.sandiegozoo.org/animals/spider"
+        "title": "圣迭戈动物园：墨西哥钝口螈的幼态持续、外鳃与成年",
+        "url": "https://animals.sandiegozoo.org/animals/axolotl"
       }
     },
     {
       "id": "animals-11",
       "category": "animals",
-      "prompt": "长颈鹿脖子那么长，通常有几节颈椎？",
-      "options": ["27 节", "7 节", "70 节"],
-      "answer": 1,
-      "explanation": "长颈鹿和人通常都有 7 节颈椎，它的单节颈椎比人的长得多。",
+      "prompt": "研究中虎蛾Bertholdia trigona发声，蝙蝠习惯点击声后仍追踪它，却常在最后扑空。哪种解释最符合原研究？",
+      "options": [
+        "点击声仅靠初次惊吓起效，习惯后不再影响捕捉",
+        "点击声把猎物回声完全遮蔽，使其无法被追踪",
+        "点击声干扰蝙蝠对猎物距离的精确估计"
+      ],
+      "answer": 2,
+      "explanation": "该研究中蝙蝠适应最初惊吓后仍追逐，却出现约15—20cm的扑空，支持测距干扰。仍能追踪也不符合“回声被完全遮蔽”的预测。",
       "difficulty": "tricky",
       "source": {
-        "title": "圣迭戈动物园：长颈鹿的颈椎",
-        "url": "https://animals.sandiegozoo.org/animals/giraffe"
+        "title": "Corcoran等，J Exp Biol 2011：虎蛾如何干扰蝙蝠声呐的原始研究",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/21697434/"
       }
     },
     {
       "id": "animals-12",
       "category": "animals",
-      "prompt": "下面哪种动物属于哺乳动物，却会产卵？",
-      "options": ["鸭嘴兽", "非洲企鹅", "蜘蛛"],
-      "answer": 0,
-      "explanation": "鸭嘴兽属于单孔目，是会产卵的哺乳动物；企鹅和蜘蛛也产卵，但不是哺乳动物。",
+      "prompt": "蜜蜂在竖直巢脾上跳摇摆舞，直跑段向上偏左45°；当时太阳在正东方。按舞蹈方向编码，忽略误差，食源位于蜂巢哪边？",
+      "options": ["东南", "西北", "东北"],
+      "answer": 2,
+      "explanation": "竖直向上代表朝向太阳，偏左的角度转成相对太阳方位的左偏。太阳在东，食源向东再左偏45°，即东北；舞蹈不是直接标地理正北。",
       "difficulty": "tricky",
       "source": {
-        "title": "圣迭戈动物园：产卵的哺乳动物鸭嘴兽",
-        "url": "https://animals.sandiegozoo.org/animals/platypus"
+        "title": "北卡罗来纳州立大学推广资料：蜜蜂摇摆舞的太阳方位编码",
+        "url": "https://content.ces.ncsu.edu/honey-bee-dance-language"
       }
     },
     {
       "id": "screen-01",
       "category": "screen",
-      "prompt": "《宝可梦》中的皮卡丘，通常是什么属性？",
-      "options": ["水", "电", "冰"],
-      "answer": 1,
-      "explanation": "皮卡丘是电属性宝可梦，脸颊上的电气囊能储存电力。",
-      "difficulty": "easy",
+      "prompt": "《料理鼠王》中，林贵尼得到厨艺声誉，却缺乏小米的烹饪天赋。两人的合作为何能暂时弥补各自进入厨房的障碍？",
+      "options": [
+        "林贵尼提供配方，小米只负责把食材运来",
+        "小米只负责评分，林贵尼独立完成全部厨艺设计",
+        "小米提供烹饪判断，林贵尼提供可被厨房接受的人类身份和动作"
+      ],
+      "answer": 2,
+      "explanation": "官方介绍将两人称为特殊的幕后代厨关系：小米贡献厨艺头脑，林贵尼贡献人类身体。合作同时回应了老鼠不被厨房接受的障碍。",
+      "difficulty": "medium",
       "source": {
-        "title": "宝可梦官方图鉴：皮卡丘",
-        "url": "https://ph.portal-pokemon.com/pokedex/0025/"
+        "title": "Pixar：Ratatouille 的小米与林贵尼合作关系",
+        "url": "https://www.pixar.com/ratatouille"
       }
     },
     {
       "id": "screen-02",
       "category": "screen",
-      "prompt": "《玩具总动员》里的胡迪，是什么造型的玩具？",
-      "options": ["牛仔", "潜水员", "消防员"],
+      "prompt": "《怪兽电力公司》中，毛怪照顾阿布后对“工作成效”的理解改变。最能解释后来经营方向变化的发现是什么？",
+      "options": [
+        "孩子的笑声也能提供能量，且比尖叫更有力",
+        "能源短缺只因门的故障，改用笑声不会影响产能",
+        "只有尖叫能供能，逗笑只是为了让下一次恐吓更有效"
+      ],
       "answer": 0,
-      "explanation": "胡迪是牛仔造型的玩具，也是《玩具总动员》的主要角色之一。",
-      "difficulty": "easy",
-      "source": { "title": "皮克斯官方：玩具总动员", "url": "https://www.pixar.com/toy-story" }
+      "explanation": "毛怪从照顾阿布的经历中发现，爱与笑声比让孩子尖叫更有力量。故事将原先依赖恐吓的能源业务转向逗笑孩子。",
+      "difficulty": "medium",
+      "source": {
+        "title": "Pixar：Monsters, Inc. 的毛怪与笑声能量",
+        "url": "https://www.pixar.com/monsters-inc"
+      }
     },
     {
       "id": "screen-03",
       "category": "screen",
-      "prompt": "《玩具总动员》里的巴斯光年，被设定成哪种身份？",
-      "options": ["海盗船长", "西部牛仔", "太空骑警"],
-      "answer": 2,
-      "explanation": "巴斯光年是太空骑警造型的玩具，与牛仔胡迪组成冒险搭档。",
-      "difficulty": "easy",
-      "source": { "title": "皮克斯官方：胡迪与巴斯光年", "url": "https://www.pixar.com/toy-story" }
+      "prompt": "《心灵奇旅》中，乔伊把母亲建议保留稳定工作理解为不支持音乐。结合她的家庭经历，哪种动机解释更符合官方角色介绍？",
+      "options": [
+        "她经历过音乐家收入的不稳定，希望儿子有后备方案",
+        "她因不懂爵士乐而禁止所有家人接触音乐",
+        "她想让乔伊把试演机会让给另一位学生"
+      ],
+      "answer": 0,
+      "explanation": "乔伊的父亲是处境艰难的音乐家，母亲曾承担主要生计。她鼓励后备方案源于现实经验和关心，乔伊却把这种务实理解成缺乏支持。",
+      "difficulty": "medium",
+      "source": {
+        "title": "Pixar：Soul 中 Libba Gardner 的家庭经历与动机",
+        "url": "https://www.pixar.com/soul"
+      }
     },
     {
       "id": "screen-04",
       "category": "screen",
-      "prompt": "《冰雪奇缘》中，艾莎最具代表性的魔法与什么有关？",
-      "options": ["火焰", "冰雪", "沙尘"],
+      "prompt": "《机器人总动员》中，瓦力追随伊娃登上太空船；伊娃却是被派往地球的探测机器人。哪组任务分工最符合二者原始设定？",
+      "options": [
+        "瓦力驾驶真理号，伊娃负责清理船内污染",
+        "瓦力压缩清理垃圾，伊娃探测地球上的植被迹象",
+        "瓦力评估植被，伊娃负责长期压缩地球垃圾"
+      ],
       "answer": 1,
-      "explanation": "艾莎拥有冰雪魔法，故事中她的力量曾让阿伦黛尔陷入寒冬。",
-      "difficulty": "easy",
-      "source": { "title": "迪士尼官方：冰雪奇缘", "url": "https://movies.disney.com/frozen" }
+      "explanation": "瓦力原本被编程为逐块压缩垃圾、清理地球；伊娃是植被评估探测机器人。追随同伴的行动不能与出厂任务混为一谈。",
+      "difficulty": "medium",
+      "source": {
+        "title": "Pixar：WALL-E 与 EVE 的原始任务",
+        "url": "https://www.pixar.com/wall-e"
+      }
     },
     {
       "id": "screen-05",
       "category": "screen",
-      "prompt": "《料理鼠王》（又名《美食总动员》）里的小米，梦想成为谁？",
-      "options": ["飞行员", "宇航员", "厨师"],
-      "answer": 2,
-      "explanation": "小米（Remy，也译雷米）是一只热爱烹饪、梦想成为优秀厨师的老鼠。",
-      "difficulty": "easy",
-      "source": { "title": "皮克斯官方：料理鼠王", "url": "https://www.pixar.com/ratatouille" }
+      "prompt": "《寻梦环游记》中，亡灵即使想在亡灵节探望家人，也不一定能过花瓣桥。按影片规则，哪项条件最关键？",
+      "options": [
+        "活人世界有人纪念他，并在供台放上他的照片",
+        "在亡灵世界拥有比其他人更多的歌迷",
+        "生前曾获得官方颁发的音乐奖项"
+      ],
+      "answer": 0,
+      "explanation": "官方说明，若活人世界无人纪念、无人把照片放上供台，就没有接待者，亡灵不能过桥。名气或音乐成就不能替代这一条件。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "Pixar：Coco 中 Héctor 与花瓣桥通行规则",
+        "url": "https://www.pixar.com/coco"
+      }
     },
     {
       "id": "screen-06",
       "category": "screen",
-      "prompt": "《宝可梦》中的杰尼龟，通常是什么属性？",
-      "options": ["水", "火", "电"],
-      "answer": 0,
-      "explanation": "杰尼龟是水属性宝可梦，官方图鉴把它归为“小龟宝可梦”。",
-      "difficulty": "easy",
+      "prompt": "《寻梦环游记》中，米格尔的音乐天赋并未让家人轻易接受他的梦想。家族禁乐传统为何不能简单解释成“全家都没有音乐天赋”？",
+      "options": [
+        "禁令由亡灵世界的音乐比赛规则强制实施",
+        "禁令源于伊梅尔达对音乐家丈夫与家庭取舍的经历和理解",
+        "禁令只针对米格尔自制的吉他，不针对其他音乐"
+      ],
+      "answer": 1,
+      "explanation": "官方将禁乐传统追溯到伊梅尔达的家庭经历：她希望养育家庭，却认为音乐家丈夫有不同的生活优先次序。禁令源于家族创伤而非天赋检测。",
+      "difficulty": "tricky",
       "source": {
-        "title": "宝可梦官方图鉴：杰尼龟",
-        "url": "https://ph.portal-pokemon.com/pokedex/0007/"
+        "title": "Pixar：Coco 中 Mamá Imelda 与家族禁乐传统",
+        "url": "https://www.pixar.com/coco"
       }
     },
     {
       "id": "screen-07",
       "category": "screen",
-      "prompt": "《冰雪奇缘》中，安娜和艾莎是什么关系？",
-      "options": ["母女", "师徒", "姐妹"],
-      "answer": 2,
-      "explanation": "安娜是艾莎的妹妹。第一部中，安娜踏上旅程去寻找姐姐。",
-      "difficulty": "medium",
+      "prompt": "《料理鼠王》中，古斯托已经去世，小米却仍与他“交谈”。若要解释这些场景为何能继续引导小米，哪项最符合官方设定？",
+      "options": [
+        "古斯托仍活着，只通过秘密通道进入厨房",
+        "古斯托作为小米想象中的导师出现，理念也由食谱延续",
+        "古斯托的灵魂能公开替所有顾客点菜"
+      ],
+      "answer": 1,
+      "explanation": "Pixar 将古斯托称为小米想象中的伙伴与顾问。他的理念由食谱和小米的想象延续，不能据“交谈”断定他仍实际活着。",
+      "difficulty": "tricky",
       "source": {
-        "title": "迪士尼官方：冰雪奇缘剧情简介",
-        "url": "https://movies.disney.com/frozen"
+        "title": "Pixar：Ratatouille 中古斯托的想象导师身份",
+        "url": "https://www.pixar.com/ratatouille"
       }
     },
     {
       "id": "screen-08",
       "category": "screen",
-      "prompt": "《海底总动员》中，马林踏上跨海旅程，主要是为了寻找谁？",
-      "options": ["儿子尼莫", "姐姐多莉", "老师胡迪"],
-      "answer": 0,
-      "explanation": "马林是尼莫的父亲；尼莫被带走后，他在多莉帮助下踏上寻找儿子的旅程。",
-      "difficulty": "medium",
+      "prompt": "《机器人总动员》中，自动驾驶AUTO表面服从船长，却阻挠改变航向。为什么这不只是“导航系统算错了路线”？",
+      "options": [
+        "它认为自己必须取代伊娃去地球寻找植物",
+        "它的唯一任务是追踪瓦力身上的外来污物",
+        "其程序中还有隐藏命令，它坚持执行这些命令"
+      ],
+      "answer": 2,
+      "explanation": "官方说明 AUTO 的程序中存在船员不知道的隐藏指令，它会不惜代价执行。冲突来自指令与船长目标不一致，而非单纯计算错误。",
+      "difficulty": "tricky",
       "source": {
-        "title": "皮克斯官方：海底总动员角色与剧情",
-        "url": "https://www.pixar.com/finding-nemo"
+        "title": "Pixar：WALL-E 中 AUTO 的隐藏指令",
+        "url": "https://www.pixar.com/wall-e"
       }
     },
     {
       "id": "screen-09",
       "category": "screen",
-      "prompt": "《头脑特工队》第一部中，乐乐、忧忧等角色主要代表什么？",
-      "options": ["天气", "情绪", "乐器"],
-      "answer": 1,
-      "explanation": "它们是莱莉脑海里不同情绪的拟人化角色，协助她面对成长和生活变化。",
-      "difficulty": "medium",
-      "source": { "title": "皮克斯官方：头脑特工队", "url": "https://www.pixar.com/inside-out" }
+      "prompt": "《头脑特工队》第一部中，若一段普通日常记忆被忘却，是否就必然等于一座性格岛失去直接能量来源？",
+      "options": [
+        "是，每一段日常记忆都单独对应一座性格岛",
+        "是，性格岛只能使用当天刚形成的新记忆",
+        "否，性格岛由具有重大意义的核心记忆供能"
+      ],
+      "answer": 2,
+      "explanation": "官方设定中，性格岛由人生重大时刻形成的核心记忆供能。普通记忆、核心记忆和性格岛之间不能简单画成一一对应关系。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "Pixar：Inside Out 的核心记忆与性格岛",
+        "url": "https://www.pixar.com/inside-out"
+      }
     },
     {
       "id": "screen-10",
       "category": "screen",
-      "prompt": "《料理鼠王》（《美食总动员》）的主要故事发生在哪座城市？",
-      "options": ["巴黎", "纽约", "东京"],
+      "prompt": "《头脑特工队》第一部中，乐乐想搭“思维列车”返回总部，却碰上莱莉睡着。为什么不能把它当成整夜照常运行的班车？",
+      "options": [
+        "莱莉睡着时列车操作员也休息，行程受她的睡眠影响",
+        "列车只能在莱莉感到愤怒时才产生轨道",
+        "列车只能运情绪，不能运记忆或想法"
+      ],
       "answer": 0,
-      "explanation": "故事中的小米来到巴黎，在一家著名餐厅附近展开自己的厨师之梦。",
-      "difficulty": "medium",
+      "explanation": "官方说明思维列车运送想法、白日梦和记忆，但莱莉睡着时操作员也睡。因此它的运作并非独立于莱莉状态的全天候交通。",
+      "difficulty": "tricky",
       "source": {
-        "title": "皮克斯官方：料理鼠王的巴黎故事",
-        "url": "https://www.pixar.com/ratatouille"
+        "title": "Pixar：Inside Out 的思维列车与睡眠规则",
+        "url": "https://www.pixar.com/inside-out"
       }
     },
     {
       "id": "screen-11",
       "category": "screen",
-      "prompt": "按《宝可梦》官方图鉴，妙蛙种子拥有哪些属性？",
-      "options": ["只有草", "草和水", "草和毒"],
-      "answer": 2,
-      "explanation": "妙蛙种子是草、毒双属性宝可梦；名字里有“种子”，也不代表它只有草属性。",
+      "prompt": "《心灵奇旅》中，乔伊想把22训练成音乐家。若22已经获得个性，却还没有“火花”，依据生之来处的规则能推出什么？",
+      "options": [
+        "她必须选择与导师完全相同的职业才可去地球",
+        "获得个性仍不足以取得地球通行证，火花是另一项必要条件",
+        "只要导师足够有名，就能替她免除全部条件"
+      ],
+      "answer": 1,
+      "explanation": "官方说明新灵魂先形成个性，再寻找火花以取得地球通行证。22已满足其他条件但仍缺火花，规则没有要求复制导师的职业。",
       "difficulty": "tricky",
       "source": {
-        "title": "宝可梦官方图鉴：妙蛙种子",
-        "url": "https://ph.portal-pokemon.com/play/pokedex/01/"
+        "title": "Pixar：Soul 的22、新灵魂与地球通行证条件",
+        "url": "https://www.pixar.com/soul"
       }
     },
     {
       "id": "screen-12",
       "category": "screen",
-      "prompt": "只看《头脑特工队》第一部：谁不属于莱莉最初的五种情绪角色？",
-      "options": ["乐乐（Joy）", "焦焦（Anxiety）", "忧忧（Sadness）"],
-      "answer": 1,
-      "explanation": "第一部的五种情绪是快乐、悲伤、愤怒、恐惧和厌恶，Anxiety 不在这个名单中。",
+      "prompt": "《怪兽电力公司》中，CDA连怪兽身上的人类袜子都严肃处理。结合人类世界与怪兽世界的通行规则，这主要体现哪种制度？",
+      "options": [
+        "判断人类衣物能否代替尖叫作为燃料的能源质检制度",
+        "只禁止人类身体进入，脱离身体的衣物不受限制",
+        "防止人类物品进入怪兽世界的污染管控制度"
+      ],
+      "answer": 2,
+      "explanation": "官方介绍中，两界通道的重要规则是禁止人类世界的东西进入怪兽世界。CDA清除误入物品并给接触者消毒，袜子事件体现了这套制度。",
       "difficulty": "tricky",
       "source": {
-        "title": "皮克斯官方：头脑特工队第一部角色",
-        "url": "https://www.pixar.com/inside-out"
+        "title": "Pixar：Monsters, Inc. 的两界规则与 CDA",
+        "url": "https://www.pixar.com/monsters-inc"
       }
     },
     {
       "id": "logic-01",
       "category": "logic",
-      "prompt": "跑步比赛中，没有套圈、并列或其他名次变化。你刚超过第二名，此刻排第几？",
-      "options": ["第二名", "第一名", "第三名"],
+      "prompt": "袋中有3枚硬币：双正、双反、普通各一枚。随机取一枚并随机露一面，看到正面。另一面也为正的概率？",
+      "options": ["2/3", "1/3", "1/2"],
       "answer": 0,
-      "explanation": "超过第二名，是取代了第二名的位置；原来的第一名仍在你前面。",
-      "difficulty": "easy",
-      "source": { "title": "原创逻辑题", "url": "" }
+      "explanation": "六个等可能的朝上面中，三个是正面；其中两个属于双正硬币。已知看到正面后，另一面也是正面的概率为2/3。",
+      "difficulty": "medium",
+      "source": {
+        "title": "原创条件概率题",
+        "url": ""
+      }
     },
     {
       "id": "logic-02",
       "category": "logic",
-      "prompt": "按“红、蓝、绿”循环排灯：红、蓝、绿、红、蓝、绿。下一盏是什么颜色？",
-      "options": ["蓝", "绿", "红"],
-      "answer": 2,
-      "explanation": "每三盏重复一次，两个完整循环后，下一盏又从红色开始。",
-      "difficulty": "easy",
-      "source": { "title": "原创逻辑题", "url": "" }
+      "prompt": "四张卡片露出A、D、4、7，每张一面字母一面数字。要检验“元音背面一定是偶数”，至少翻哪两张？",
+      "options": ["A和4", "A和7", "D和7"],
+      "answer": 1,
+      "explanation": "翻A检查是否配奇数，翻7检查是否配元音。4背面可以是任意字母，D不受规则限制。",
+      "difficulty": "medium",
+      "source": {
+        "title": "原创条件规则检验题",
+        "url": ""
+      }
     },
     {
       "id": "logic-03",
       "category": "logic",
-      "prompt": "小禾比小雨高，小雨比小川高。这三人中谁最矮？",
-      "options": ["小禾", "小川", "小雨"],
-      "answer": 1,
-      "explanation": "身高顺序是小禾、小雨、小川，所以小川最矮。",
-      "difficulty": "easy",
-      "source": { "title": "原创逻辑题", "url": "" }
+      "prompt": "三盒球实际为全红、全蓝、红蓝混合各一盒，但标签全贴错。每盒球足够多，从哪盒摸一球能推出所有盒的类型？",
+      "options": ["标“红蓝混合”的盒", "标“全蓝”的盒", "标“全红”的盒"],
+      "answer": 0,
+      "explanation": "标“混合”的盒必是纯色，摸一球即可确定。再结合另两盒标签也错，便可唯一确定另两种类型。",
+      "difficulty": "medium",
+      "source": {
+        "title": "原创错标签推理题",
+        "url": ""
+      }
     },
     {
       "id": "logic-04",
       "category": "logic",
-      "prompt": "桌上原有 5 个苹果。你原本没有，拿走其中 2 个并一直拿着。此刻你有几个苹果？",
-      "options": ["2 个", "3 个", "5 个"],
-      "answer": 0,
-      "explanation": "问的是你有几个：拿到手的是 2 个。3 个是桌上剩下的数量。",
-      "difficulty": "easy",
-      "source": { "title": "原创逻辑题", "url": "" }
+      "prompt": "甲乙丙各说一句，恰有一句真。甲：“钥匙在乙处。”乙：“不在我处。”丙：“不在甲处。”钥匙只在一人处，在谁处？",
+      "options": ["乙", "丙", "甲"],
+      "answer": 2,
+      "explanation": "甲乙两句话互相否定，已占去唯一真话，所以丙必说假话。“不在甲处”为假，钥匙就在甲处。",
+      "difficulty": "medium",
+      "source": {
+        "title": "原创真假话推理题",
+        "url": ""
+      }
     },
     {
       "id": "logic-05",
       "category": "logic",
-      "prompt": "入场口令是“社团体验券”。下面哪张票与口令逐字一致？",
-      "options": ["社团体检券", "社团体验卷", "社团体验券"],
-      "answer": 2,
-      "explanation": "第一张把“验”写成“检”，第二张把“券”写成“卷”，只有第三张逐字相同。",
-      "difficulty": "easy",
-      "source": { "title": "原创逻辑题", "url": "" }
+      "prompt": "有6只外形相同的球，其中1只更重。用无砝码的天平，最少称几次能保证找到它？",
+      "options": ["3次", "2次", "1次"],
+      "answer": 1,
+      "explanation": "先2对2称：不平就在较重的两只里，平衡就在剩下两只里；再1对1称即可。一次称量最多区分3种结果，不能区分6只。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "原创天平推理题",
+        "url": ""
+      }
     },
     {
       "id": "logic-06",
       "category": "logic",
-      "prompt": "展台停电，蜡烛和油灯都没点亮。只能用一根未点燃的火柴取火，你首先得点燃什么？",
-      "options": ["蜡烛", "火柴", "油灯"],
-      "answer": 1,
-      "explanation": "唯一可用的取火工具也还没点燃，所以得先点燃火柴，才能用它点亮蜡烛或油灯。",
-      "difficulty": "easy",
-      "source": { "title": "原创逻辑题", "url": "" }
+      "prompt": "奖品等概率藏在3扇门之一。你先选1扇，知情的主持人必打开另一扇空门并必允许换门。始终换到剩下那扇，中奖概率？",
+      "options": ["2/3", "1/2", "1/3"],
+      "answer": 0,
+      "explanation": "初选中奖只有1/3；初选没中占2/3，此时主持人必排掉另一扇空门，换门就赢。因此换门胜率是2/3。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "原创换门概率题",
+        "url": ""
+      }
     },
     {
       "id": "logic-07",
       "category": "logic",
-      "prompt": "红、蓝、黄三本书从左到右排成一行。红书在蓝书左边，黄书在蓝书右边。谁在中间？",
-      "options": ["蓝书", "红书", "黄书"],
-      "answer": 0,
-      "explanation": "红书必须在蓝书左边，黄书必须在蓝书右边，所以顺序只能是红、蓝、黄。",
-      "difficulty": "medium",
-      "source": { "title": "原创逻辑题", "url": "" }
+      "prompt": "同一路程，去程速度30km/h，回程速度60km/h，中途不停。往返全程平均速率是多少？",
+      "options": ["50km/h", "45km/h", "40km/h"],
+      "answer": 2,
+      "explanation": "取单程60km，去程2小时、回程1小时，总路程120km除以总时间3小时，得到40km/h；不能直接平均两个速度。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "原创平均速率题",
+        "url": ""
+      }
     },
     {
       "id": "logic-08",
       "category": "logic",
-      "prompt": "图中的线段一共组成了几个正方形？大小都要数。",
-      "options": ["4 个", "6 个", "5 个"],
-      "answer": 2,
-      "explanation": "有 4 个小正方形，外面还有 1 个大正方形，一共 5 个。",
-      "difficulty": "medium",
-      "source": { "title": "原创逻辑题", "url": "" },
+      "prompt": "图中沿格线围成的所有长方形（含正方形）里，等概率抽取一个。抽到非正方形的概率是多少？",
+      "options": ["5/9", "4/9", "1/2"],
+      "answer": 1,
+      "explanation": "任选两条竖线和两条横线，有3×3=9个长方形；其中5个是正方形，4个不是。因此所求概率为4/9。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "原创组合观察概率题",
+        "url": ""
+      },
       "image": "square-grid.svg",
-      "imageAlt": "一个大正方形，被一条水平中线和一条竖直中线均匀分成二乘二的方格，除此以外没有其他线段。"
+      "imageAlt": "一个大正方形由水平中线和竖直中线分成2×2方格，共有三条横向格线和三条竖向格线。"
     },
     {
       "id": "logic-09",
       "category": "logic",
-      "prompt": "图中相同图形代表相同数字。圆和三角形相加等于 9，三角形代表几？",
-      "options": ["3", "6", "9"],
+      "prompt": "图中圆与三角形都代表正数，且圆大于三角形。圆的平方减去三角形的平方等于多少？",
+      "options": ["58", "40", "16"],
       "answer": 1,
-      "explanation": "两个圆合计 6，所以一个圆是 3；圆加三角形是 9，因此三角形是 6。",
-      "difficulty": "medium",
-      "source": { "title": "原创逻辑题", "url": "" },
+      "explanation": "两数和为10、积为21，且圆较大，所以圆=7、三角形=3。平方差为49−9=40，也可用(7+3)(7−3)=40。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "原创图形代数题",
+        "url": ""
+      },
       "image": "shape-sums.svg",
-      "imageAlt": "第一行：圆加圆等于6。第二行：圆加三角形等于9。两行中的圆相同，三角形的数值待求。"
+      "imageAlt": "第一行圆加三角形等于10，第二行圆乘三角形等于21；相同图形代表相同正数。"
     },
     {
       "id": "logic-10",
       "category": "logic",
-      "prompt": "不透明袋里只有红球和蓝球，两种都至少有 3 个。至少取几个，才能保证有两个同色？",
-      "options": ["3 个", "2 个", "1 个"],
-      "answer": 0,
-      "explanation": "最不巧时，前两个一红一蓝；第三个无论什么颜色，都能与前面某个同色。",
-      "difficulty": "medium",
-      "source": { "title": "原创逻辑题", "url": "" }
+      "prompt": "两根绳子单端点燃各需60分钟烧完，但沿长度燃烧不均匀；可点任意端，不切绳。只靠点燃和烧尽事件，怎样量45分钟？",
+      "options": [
+        "两根都同时点两端，等其中一根烧尽",
+        "两根同时点单端，等其中一根烧尽",
+        "一根双端一根单端；前者烧尽时再点后者另一端"
+      ],
+      "answer": 2,
+      "explanation": "第一根双端燃烧30分钟烧尽；此时第二根还剩30分钟的单端燃烧量，再点另一端，15分钟后烧尽，共45分钟。无需假定速度沿绳均匀。",
+      "difficulty": "tricky",
+      "source": {
+        "title": "原创非均匀燃烧计时题",
+        "url": ""
+      }
     },
     {
       "id": "logic-11",
       "category": "logic",
-      "prompt": "甲乙中恰有一人说真话。甲说“钥匙在我这”，乙说“钥匙不在甲这”。能确定钥匙在哪吗？",
-      "options": ["一定在甲这", "一定在乙这", "不能确定"],
-      "answer": 2,
-      "explanation": "两句话正好互相否定。钥匙在甲处或不在甲处，都会恰有一句真话，无法确定位置。",
+      "prompt": "你只看到“所有通过复试的人都参加过初试”。下面哪项一定成立？",
+      "options": [
+        "没参加初试的人都没通过复试",
+        "没通过复试的人都没参加初试",
+        "参加初试的人都通过复试"
+      ],
+      "answer": 0,
+      "explanation": "“通过复试→参加初试”的逆否命题是“没参加初试→没通过复试”；逆命题和否命题都不能直接推出。",
       "difficulty": "tricky",
-      "source": { "title": "原创逻辑题", "url": "" }
+      "source": {
+        "title": "原创命题逻辑题",
+        "url": ""
+      }
     },
     {
       "id": "logic-12",
       "category": "logic",
-      "prompt": "抽屉有红袜和蓝袜，两种都至少有 4 只，每只同色袜都能配对。摸黑至少拿几只，保证凑成两双？",
-      "options": ["4 只", "5 只", "6 只"],
-      "answer": 1,
-      "explanation": "4 只可能是 3 红 1 蓝，只能配一双；5 只的任何分法都至少能配两双同色袜。",
+      "prompt": "抽屉有红蓝绿三色袜，每色至少6只，同色任意两只可配一双。摸黑至少拿几只，才能保证得到3双？",
+      "options": ["7只", "9只", "8只"],
+      "answer": 2,
+      "explanation": "7只可能为5红1蓝1绿，只能配2双。8只分到3色时，最多有2色是奇数，至少能配出(8−2)÷2=3双。",
       "difficulty": "tricky",
-      "source": { "title": "原创逻辑题", "url": "" }
+      "source": {
+        "title": "原创抽屉原理题",
+        "url": ""
+      }
     }
   ]
 }

@@ -1,7 +1,7 @@
 (function () {
   const IDLE_MS = 60000;
   const RESULT_MS = 15000;
-  const BANK_URL = "../assets/expo/questions.json?v=20261128-1";
+  const BANK_URL = "../assets/expo/questions.json?v=20261129-1";
   const get = (id) => document.getElementById(id);
   const decks = new Map();
   let bank;
