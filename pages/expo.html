@@ -10,8 +10,8 @@
     <title>趣味挑战 · ExPassway</title>
     <script src="../scripts/theme-init.js?v=20260730-1"></script>
     <link rel="stylesheet" href="../assets/site-design.css?v=20261006-2" />
-    <link rel="stylesheet" href="../assets/expo.css?v=20261128-1" />
-    <script src="../scripts/expo.js?v=20261129-1" defer></script>
+    <link rel="stylesheet" href="../assets/expo.css?v=20261202-1" />
+    <script src="../scripts/expo.js?v=20261202-1" defer></script>
   </head>
   <body class="student-ui site-ui expo-page">
     <a class="expo-skip" href="#expoMain">跳到挑战内容</a>
@@ -19,39 +19,20 @@
       <a class="expo-brand" href="../index.html" aria-label="ExPassway 主页"
         ><span aria-hidden="true">E</span>ExPassway</a
       >
-      <span class="expo-event"><i aria-hidden="true"></i>社团展 · 趣味挑战</span>
-      <div class="expo-toolbar">
-        <button id="expoTheme" class="expo-quiet" type="button" aria-label="切换深浅主题">
-          切换主题
-        </button>
-        <a class="expo-quiet" href="../index.html">返回主页 ↗</a>
-      </div>
+      <button id="expoTheme" class="expo-quiet" type="button" aria-label="切换深浅主题">
+        切换主题
+      </button>
     </header>
 
     <main id="expoMain" class="expo-main">
       <section id="expoTopics" aria-labelledby="expoTopicsTitle">
         <div class="expo-intro">
-          <div>
-            <p class="expo-eyebrow">A LITTLE CURIOSITY. A LITTLE CHALLENGE.</p>
-            <h1 id="expoTopicsTitle" tabindex="-1">挑个拿手的，<br />来一题<span>。</span></h1>
-            <p class="expo-description">
-              猜一个冷笑话，认一支化妆刷，或解开一个科学小谜题。<br
-                class="expo-desktop-break"
-              />一题一局，半分钟就能玩。
-            </p>
-            <div class="expo-facts">
-              <span id="expoBankCount">题目准备中</span><span>直接开始</span><span>答完就揭晓</span>
-            </div>
-          </div>
+          <h1 id="expoTopicsTitle" tabindex="-1">趣味挑战</h1>
           <button id="expoRandom" class="expo-random" type="button" disabled>
-            <span class="expo-random__art" aria-hidden="true">↗<i>✳</i></span>
-            <span>选择困难？</span><strong>随便来一题 <span aria-hidden="true">↗</span></strong>
+            随便来一题 <span aria-hidden="true">↗</span>
           </button>
         </div>
-        <div class="expo-topics-heading">
-          <h2>今天，想挑战什么？</h2>
-          <span>选一个主题就开始</span>
-        </div>
+        <h2 class="expo-topics-heading">选个主题</h2>
         <p id="expoLoadStatus" class="expo-load-status" role="status">正在准备题目……</p>
         <button id="expoRetry" class="expo-button expo-button--secondary" type="button" hidden>
           重新加载题目
@@ -61,15 +42,13 @@
 
       <section id="expoQuestion" class="expo-question" aria-labelledby="expoPrompt" hidden>
         <div class="expo-question-nav">
-          <button id="expoChangeTopic" class="expo-quiet" type="button">← 换个主题</button>
-          <span class="expo-round-label">一题一局 · 选一个答案</span>
+          <button id="expoChangeTopic" class="expo-quiet" type="button" aria-keyshortcuts="Escape">
+            ← 换主题
+          </button>
+          <span id="expoCategoryName" class="expo-category-label"></span>
           <button id="expoNextPerson" class="expo-quiet" type="button">下一位 ↗</button>
         </div>
         <div class="expo-question-card">
-          <div class="expo-question-meta">
-            <span id="expoCategoryName" class="expo-category-label"></span
-            ><span id="expoDifficulty"></span>
-          </div>
           <h1 id="expoPrompt" tabindex="-1"></h1>
           <img id="expoImage" class="expo-question-image" alt="" hidden />
           <div id="expoOptions" class="expo-options" role="group" aria-label="选择答案"></div>
@@ -84,28 +63,24 @@
             <h2 id="expoFeedbackTitle" tabindex="-1"></h2>
             <p id="expoExplanation"></p>
             <details id="expoSource" class="expo-source">
-              <summary>看看知识出处</summary>
+              <summary>题目出处</summary>
               <a id="expoSourceLink" target="_blank" rel="noopener noreferrer"></a>
             </details>
             <div class="expo-result-actions">
-              <button id="expoNext" class="expo-button" type="button">这个主题，再来一题 ↗</button
+              <button id="expoNext" class="expo-button" type="button">再来一题 ↗</button
               ><button
                 id="expoResultTopics"
                 class="expo-button expo-button--secondary"
                 type="button"
               >
-                换个主题
+                换主题
               </button>
             </div>
             <p id="expoResetStatus" class="expo-reset-status"></p>
           </div>
         </div>
-        <p class="expo-keyboard-hint">也可以按 1 / 2 / 3 选择答案，按 Esc 回到主题页。</p>
       </section>
     </main>
-    <footer class="expo-footer">
-      <span>ExPassway · 从好奇开始</span><span>一个人来玩，也欢迎大家一起猜。</span>
-    </footer>
     <noscript><p class="expo-noscript">开启浏览器的 JavaScript 后即可参与趣味挑战。</p></noscript>
   </body>
 </html>

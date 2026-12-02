@@ -72,9 +72,6 @@
     get("expoQuestion").hidden = false;
     get("expoQuestion").dataset.questionId = currentQuestion.id;
     get("expoCategoryName").textContent = topic.name;
-    get("expoDifficulty").textContent = { easy: "轻松上手", medium: "想一想", tricky: "有点挑战" }[
-      currentQuestion.difficulty
-    ];
     get("expoPrompt").textContent = currentQuestion.prompt;
     get("expoFeedback").hidden = true;
     get("expoSource").open = false;
@@ -92,6 +89,7 @@
         const button = element("button", "expo-option");
         button.type = "button";
         button.dataset.answer = String(index);
+        button.setAttribute("aria-keyshortcuts", String(index + 1));
         button.append(
           element("span", "expo-option__letter", String.fromCharCode(65 + index)),
           element("span", "expo-option__text", option)
@@ -100,7 +98,7 @@
         return button;
       })
     );
-    get("expoNext").textContent = category === "all" ? "随便再来一题 ↗" : "这个主题，再来一题 ↗";
+    get("expoNext").textContent = category === "all" ? "随机再来一题 ↗" : "同主题再来一题 ↗";
     get("expoPrompt").focus();
   }
 
@@ -124,8 +122,8 @@
     get("expoFeedback").hidden = false;
     get("expoFeedback").dataset.correct = String(correct);
     get("expoFeedbackTitle").textContent = correct
-      ? "答对了！这题没难倒你。"
-      : `正确答案是 ${String.fromCharCode(65 + currentQuestion.answer)}，原来如此！`;
+      ? "答对了！"
+      : `正确答案：${String.fromCharCode(65 + currentQuestion.answer)}`;
     get("expoExplanation").textContent = currentQuestion.explanation;
     const source = currentQuestion.source;
     get("expoSource").hidden = !source?.url;
@@ -144,8 +142,7 @@
     if (remaining <= 0) {
       reset();
     } else if (answered) {
-      get("expoResetStatus").textContent =
-        `${Math.ceil(remaining / 1000)} 秒后回到主题页，让下一位也来试试。`;
+      get("expoResetStatus").textContent = `${Math.ceil(remaining / 1000)} 秒后返回主题页`;
     }
   }
 
@@ -174,17 +171,11 @@
           button.dataset.tone = category.tone;
           const icon = element("span", "expo-topic__symbol", category.symbol);
           icon.setAttribute("aria-hidden", "true");
-          const text = element("span", "expo-topic__copy");
-          text.append(element("strong", "", category.name), element("span", "", category.tagline));
-          const arrow = element("span", "expo-topic__arrow", "↗");
-          arrow.setAttribute("aria-hidden", "true");
-          button.append(icon, text, arrow);
+          button.append(icon, element("strong", "expo-topic__title", category.name));
           button.addEventListener("click", () => showQuestion(category.id));
           return button;
         })
       );
-      get("expoBankCount").textContent =
-        `${bank.categories.length} 个主题 · ${bank.questions.length} 道题`;
       get("expoLoadStatus").hidden = true;
       get("expoRandom").disabled = false;
     } catch {
