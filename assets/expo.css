@@ -77,6 +77,9 @@
   cursor: default;
 }
 .expo-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   max-width: 1120px;
   margin: 0 auto;
   min-height: 72px;
@@ -87,6 +90,8 @@
   flex-wrap: wrap;
   gap: 8px 20px;
   border-bottom: 1px solid color-mix(in srgb, var(--muted) 20%, transparent);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: blur(18px);
 }
 .expo-brand {
   display: inline-flex;
@@ -105,6 +110,24 @@
   color: var(--primary-text);
   background: var(--accent);
   font-size: 23px;
+}
+.expo-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--surface-border);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.expo-score strong {
+  color: var(--accent);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
 }
 .expo-page .expo-quiet {
   border: none;
@@ -138,23 +161,40 @@
   margin: 0;
   font-weight: 800;
 }
-.expo-page .expo-random {
+.expo-intro-actions {
+  display: flex;
+  gap: 12px;
+}
+.expo-page :is(.expo-intro-action, .expo-topic) {
+  border: 1px solid var(--surface-border);
+  border-radius: 18px;
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: var(--surface-shadow-small);
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+.expo-page :is(.expo-intro-action, .expo-topic):not(:disabled):hover {
+  transform: translateY(-3px);
+  box-shadow: var(--surface-shadow-hover);
+}
+.expo-page .expo-intro-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  min-height: 52px;
-  border: none;
-  border-radius: 16px;
-  padding: 12px 22px;
-  background: #276846;
-  color: #fff;
-  font-size: 17px;
+  gap: 10px;
+  min-height: 62px;
+  padding: 12px 20px;
+  font-size: 15px;
   font-weight: 700;
-  transition: background-color 180ms ease;
 }
-.expo-random:not(:disabled):hover {
-  background: #20583c;
+.expo-page .expo-random {
+  padding-inline: 24px;
+  font-size: 17px;
+}
+.expo-random > span {
+  color: var(--accent);
 }
 .expo-random:disabled {
   opacity: 0.6;
@@ -174,19 +214,7 @@
   gap: 12px;
   min-height: 96px;
   padding: 14px;
-  border: 1px solid var(--surface-border);
-  border-radius: 18px;
   text-align: left;
-  background: var(--surface-raised);
-  color: var(--text);
-  box-shadow: var(--surface-shadow-small);
-  transition:
-    transform 180ms ease,
-    box-shadow 180ms ease;
-}
-.expo-page .expo-topic:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--surface-shadow-hover);
 }
 .expo-topic__symbol {
   display: grid;
@@ -195,25 +223,21 @@
   height: 40px;
   border-radius: 13px;
   background: #c5dfca;
-  color: #35483a;
-  font-size: 18px;
-  font-weight: 800;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-size: 23px;
+  line-height: 1;
 }
 .expo-topic[data-tone="peach"] .expo-topic__symbol {
   background: #edccba;
-  color: #6a422a;
 }
 .expo-topic[data-tone="sky"] .expo-topic__symbol {
   background: #c7dfe9;
-  color: #315365;
 }
 .expo-topic[data-tone="lilac"] .expo-topic__symbol {
   background: #d9cfe7;
-  color: #574167;
 }
 .expo-topic[data-tone="sand"] .expo-topic__symbol {
   background: #e9ddaf;
-  color: #625122;
 }
 .expo-topic__title {
   min-width: 0;
@@ -229,17 +253,11 @@
   margin: 0 auto;
 }
 .expo-question-nav {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
   margin-bottom: 12px;
-}
-.expo-question-nav > :first-child {
-  justify-self: start;
-}
-.expo-question-nav > :last-child {
-  justify-self: end;
 }
 .expo-question-card {
   padding: 32px 40px;
@@ -429,6 +447,7 @@
   .expo-topbar {
     padding: 8px 18px;
     min-height: 60px;
+    gap: 8px;
   }
   .expo-brand {
     font-size: 17px;
@@ -439,8 +458,8 @@
   .expo-intro {
     margin-bottom: 24px;
   }
-  .expo-page .expo-random {
-    min-height: 44px;
+  .expo-page .expo-intro-action {
+    min-height: 52px;
     padding: 10px 14px;
     gap: 8px;
     font-size: 14px;
@@ -458,7 +477,7 @@
     flex-basis: 34px;
     height: 34px;
     border-radius: 10px;
-    font-size: 16px;
+    font-size: 21px;
   }
   .expo-topic__title {
     font-size: 16px;
@@ -489,7 +508,20 @@
     padding: 12px 14px;
   }
 }
+@media (max-width: 580px) {
+  .expo-intro-actions {
+    flex-basis: 100%;
+    gap: 10px;
+  }
+  .expo-intro-actions > button {
+    flex: 1;
+  }
+}
 @media (max-width: 360px) {
+  .expo-score {
+    gap: 6px;
+    padding-inline: 8px;
+  }
   .expo-page .expo-topic {
     padding-inline: 8px;
   }

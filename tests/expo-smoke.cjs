@@ -31,6 +31,7 @@ async function main() {
   for (const category of bank.categories) {
     assert.equal(bank.questions.filter((question) => question.category === category.id).length, 12);
     assert(category.name && category.tagline && category.symbol);
+    assert.match(category.symbol, /^\p{Extended_Pictographic}/u, "Topic icon must be an emoji");
   }
   for (const question of bank.questions) {
     assert(categoryIds.includes(question.category));
@@ -101,6 +102,14 @@ async function main() {
     await page.goto(`${base}/pages/expo.html`);
     await page.locator("[data-category]").first().waitFor();
     assert.equal(await page.locator("[data-category]").count(), 10);
+    const score = page.locator("#expoScore");
+    assert.equal(await score.textContent(), "0");
+    assert.equal(await page.locator("#expoTopics #expoNextPerson").count(), 1);
+    assert.equal(await page.locator("#expoQuestion #expoNextPerson").count(), 0);
+    assert.deepEqual(
+      await page.locator(".expo-topic__symbol").allTextContents(),
+      bank.categories.map((category) => category.symbol)
+    );
     assert.deepEqual(
       await page.evaluate(() => Object.keys(localStorage)),
       [],
@@ -111,7 +120,11 @@ async function main() {
     const question = bank.questions.find((item) => item.id === questionId);
     assert.equal(question.category, "physics");
     assert.equal(await page.locator("#expoFeedback").isVisible(), false);
+    assert.equal(await page.locator("#expoNextPerson").isVisible(), false);
     await page.locator(`[data-answer="${question.answer}"]`).click();
+    assert.equal(await score.textContent(), "1", "A correct choice counts one point");
+    await page.keyboard.press(String(question.answer + 1));
+    assert.equal(await score.textContent(), "1", "A second choice cannot score for the same draw");
     assert.match(await page.locator("#expoFeedbackTitle").textContent(), /答对/);
     assert.equal(await page.locator("#expoExplanation").textContent(), question.explanation);
     assert.equal(
@@ -124,12 +137,20 @@ async function main() {
     const second = bank.questions.find((item) => item.id === secondId);
     const wrong = (second.answer + 1) % second.options.length;
     await page.keyboard.press(String(wrong + 1));
+    assert.equal(
+      await score.textContent(),
+      "1",
+      "Continuing and answering incorrectly keep the score"
+    );
     assert.match(await page.locator("#expoFeedbackTitle").textContent(), /正确答案/);
     assert.equal(await page.locator(".is-correct").count(), 1);
     assert.equal(await page.locator(".is-wrong").count(), 1);
     await page.locator("#expoSource").click();
     assert.equal(await page.locator("#expoSourceLink").getAttribute("href"), second.source.url);
+    await page.locator("#expoResultTopics").click();
+    assert.equal(await score.textContent(), "1", "Changing topics keeps the participant's score");
     await page.locator("#expoNextPerson").click();
+    assert.equal(await score.textContent(), "0", "The next participant starts from zero");
     assert.equal(await page.locator("#expoTopics").isVisible(), true);
     assert.equal(await page.locator("#expoQuestion").getAttribute("data-question-id"), null);
     assert.equal(await page.locator("#expoExplanation").textContent(), "");
@@ -155,8 +176,18 @@ async function main() {
       questionId,
       "Deck rollover must not repeat the immediately previous question"
     );
+    const rolloverId = await page.locator("#expoQuestion").getAttribute("data-question-id");
+    const rollover = bank.questions.find((item) => item.id === rolloverId);
+    await page.keyboard.press(String(rollover.answer + 1));
+    const carriedScore = await score.textContent();
+    assert(Number(carriedScore) > 0);
     await page.keyboard.press("Escape");
     await page.locator("#expoRandom").click();
+    assert.equal(
+      await score.textContent(),
+      carriedScore,
+      "Escape and a random draw keep the score"
+    );
     await page.clock.fastForward(59000);
     assert.equal(
       await page.locator("#expoQuestion").isVisible(),
@@ -176,6 +207,7 @@ async function main() {
       true,
       "Idle computer returns to topics"
     );
+    assert.equal(await score.textContent(), carriedScore, "Returning from idle keeps the score");
     await page.locator('[data-category="jokes"]').click();
     await page.keyboard.press("1");
     await page.clock.fastForward(14000);
@@ -192,11 +224,20 @@ async function main() {
       "Next question replaces the old result deadline"
     );
     await page.keyboard.press("1");
+    const scoreBeforeReturn = await score.textContent();
     await page.clock.fastForward(16000);
     assert.equal(
       await page.locator("#expoTopics").isVisible(),
       true,
       "Finished round returns to topics"
+    );
+    assert.equal(await score.textContent(), scoreBeforeReturn, "Result timeout keeps the score");
+    await page.reload();
+    await page.locator("[data-category]").first().waitFor();
+    assert.equal(
+      await score.textContent(),
+      scoreBeforeReturn,
+      "Reloading the same tab keeps the score"
     );
 
     const screenshotDir = process.env.EXPO_SCREENSHOT_DIR;
@@ -228,6 +269,7 @@ async function main() {
       const other = await computer.newPage();
       await other.goto(`${base}/pages/expo.html`);
       await other.locator("[data-category]").first().waitFor();
+      assert.equal(await other.locator("#expoScore").textContent(), "0");
       assert.equal(
         await other.locator("#expoTopics").isVisible(),
         true,
@@ -270,6 +312,8 @@ async function main() {
       });
     await mobile.locator('[data-category="fashion"]').click();
     assert(await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await mobile.locator("#expoChangeTopic").click();
+    assert.equal(await mobile.locator("#expoNextPerson").isVisible(), true);
     const broken = await browser.newPage();
     await broken.route("**/assets/expo/questions.json*", (route) =>
       route.fulfill({ status: 503, body: "unavailable" })
@@ -282,7 +326,7 @@ async function main() {
     await broken.locator("[data-category]").first().waitFor();
     assert.deepEqual(errors, []);
     console.log(
-      "Expo: 120 questions, sourced bank, category decks, answer feedback, keyboard, reset timers, three isolated computers, mobile layout and loading retry passed."
+      "Expo: 120 questions, emoji, category decks, answer feedback, participant scores, keyboard, reset timers, three isolated computers, mobile layout and loading retry passed."
     );
   } finally {
     if (browser) await browser.close();

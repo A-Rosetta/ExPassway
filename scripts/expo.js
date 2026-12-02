@@ -1,7 +1,8 @@
 (function () {
   const IDLE_MS = 60000;
   const RESULT_MS = 15000;
-  const BANK_URL = "../assets/expo/questions.json?v=20261129-1";
+  const BANK_URL = "../assets/expo/questions.json?v=20261202-2";
+  const SCORE_KEY = "expo.score";
   const get = (id) => document.getElementById(id);
   const decks = new Map();
   let bank;
@@ -11,6 +12,7 @@
   let lastActivity = Date.now();
   let answeredAt = 0;
   let lastQuestionId = "";
+  let score = 0;
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -19,7 +21,26 @@
     return node;
   }
 
-  function reset(focus = true) {
+  function readScore() {
+    try {
+      const saved = Number(sessionStorage.getItem(SCORE_KEY));
+      return Number.isSafeInteger(saved) && saved >= 0 ? saved : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  function setScore(nextScore) {
+    score = nextScore;
+    get("expoScore").textContent = String(score);
+    try {
+      sessionStorage.setItem(SCORE_KEY, String(score));
+    } catch {
+      // The current page can still keep score with storage disabled.
+    }
+  }
+
+  function returnToTopics() {
     currentQuestion = null;
     answered = false;
     answeredAt = 0;
@@ -36,7 +57,7 @@
     get("expoSource").open = false;
     get("expoSourceLink").removeAttribute("href");
     get("expoResetStatus").textContent = "";
-    if (focus) get("expoTopicsTitle").focus();
+    get("expoTopicsTitle").focus();
   }
 
   function drawQuestion(category) {
@@ -107,6 +128,7 @@
     answered = true;
     answeredAt = Date.now();
     const correct = index === currentQuestion.answer;
+    if (correct) setScore(score + 1);
     get("expoOptions")
       .querySelectorAll("button")
       .forEach((button, i) => {
@@ -140,7 +162,7 @@
     if (!currentQuestion) return;
     const remaining = (answered ? answeredAt + RESULT_MS : lastActivity + IDLE_MS) - Date.now();
     if (remaining <= 0) {
-      reset();
+      returnToTopics();
     } else if (answered) {
       get("expoResetStatus").textContent = `${Math.ceil(remaining / 1000)} 秒后返回主题页`;
     }
@@ -188,8 +210,12 @@
 
   get("expoRandom").addEventListener("click", () => showQuestion("all"));
   get("expoNext").addEventListener("click", () => showQuestion(scope));
-  ["expoNextPerson", "expoChangeTopic", "expoResultTopics"].forEach((id) =>
-    get(id).addEventListener("click", () => reset())
+  get("expoNextPerson").addEventListener("click", () => {
+    setScore(0);
+    returnToTopics();
+  });
+  ["expoChangeTopic", "expoResultTopics"].forEach((id) =>
+    get(id).addEventListener("click", returnToTopics)
   );
   get("expoRetry").addEventListener("click", loadBank);
   get("expoTheme").addEventListener("click", () => {
@@ -208,7 +234,7 @@
   });
   document.addEventListener("keydown", (event) => {
     lastActivity = Date.now();
-    if (event.key === "Escape") reset();
+    if (event.key === "Escape" && currentQuestion) returnToTopics();
     const index = Number(event.key) - 1;
     if (
       currentQuestion &&
@@ -224,5 +250,6 @@
     }
   });
   window.setInterval(updateTimer, 1000);
+  setScore(readScore());
   loadBank();
 })();

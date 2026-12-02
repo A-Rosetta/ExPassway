@@ -5,70 +5,70 @@
       "id": "jokes",
       "name": "冷笑话",
       "tagline": "谐音和汉字，谁先转过弯？",
-      "symbol": "笑",
+      "symbol": "😂",
       "tone": "peach"
     },
     {
       "id": "chemistry",
       "name": "化学",
       "tagline": "生活里，藏着元素的秘密。",
-      "symbol": "化",
+      "symbol": "🧪",
       "tone": "mint"
     },
     {
       "id": "physics",
       "name": "物理",
       "tagline": "把日常现象，想明白一点。",
-      "symbol": "光",
+      "symbol": "🧲",
       "tone": "sky"
     },
     {
       "id": "sports",
       "name": "运动",
       "tagline": "上场之前，先接住这道题。",
-      "symbol": "动",
+      "symbol": "⚽",
       "tone": "sand"
     },
     {
       "id": "makeup",
       "name": "化妆",
       "tagline": "认认工具，也读懂小标签。",
-      "symbol": "妆",
+      "symbol": "💄",
       "tone": "lilac"
     },
     {
       "id": "fashion",
       "name": "衣服与穿搭",
       "tagline": "从衣料到洗标，发现小门道。",
-      "symbol": "衣",
+      "symbol": "👕",
       "tone": "peach"
     },
     {
       "id": "food",
       "name": "美食",
       "tagline": "熟悉的味道，意外的来历。",
-      "symbol": "食",
+      "symbol": "🍜",
       "tone": "sand"
     },
     {
       "id": "animals",
       "name": "动物",
       "tagline": "动物朋友，各有隐藏技能。",
-      "symbol": "爪",
+      "symbol": "🐾",
       "tone": "mint"
     },
     {
       "id": "screen",
       "name": "影视与动漫",
       "tagline": "走进故事，认出熟悉的伙伴。",
-      "symbol": "映",
+      "symbol": "🎬",
       "tone": "lilac"
     },
     {
       "id": "logic",
       "name": "逻辑与观察",
       "tagline": "多看一眼，答案就会出现。",
-      "symbol": "思",
+      "symbol": "🧩",
       "tone": "sky"
     }
   ],
