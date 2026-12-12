@@ -1,4 +1,6 @@
-export async function renderPhysicsMock({ number, set = "1", review, token, ...view }) {
+const attempts = new Map();
+
+export async function renderPhysicsMock({ number, set = "1", review, token, signal, ...view }) {
   const url = `/api/original-practice/0625/mocks/${number}`;
   const query = new URLSearchParams();
   if (set !== "1") query.set("set", set);
@@ -7,17 +9,17 @@ export async function renderPhysicsMock({ number, set = "1", review, token, ...v
   const headers = review && token ? { Authorization: `Bearer ${token}` } : {};
   async function request(path = "", options = {}) {
     const response = await fetch(url + path + suffix, {
-      cache: "no-store", ...options, headers: { ...headers, ...options.headers },
+      cache: "no-store", signal, ...options, headers: { ...headers, ...options.headers },
     });
     if (!response.ok) throw new Error("Mock paper unavailable");
     return (await response.json()).data;
   }
   const paper = await request();
+  if (signal?.aborted) return;
   const title = `Paper ${paper.number} · ${view.localized(paper.title)}`;
   renderPhysicsPaper({
-    ...view, paper, title: set === "1" ? title : view.say(`Mock ${set} · ${title}`, `第 ${set} 套模拟卷 · ${title}`),
+    ...view, paper, signal, title: set === "1" ? title : view.say(`Mock ${set} · ${title}`, `第 ${set} 套模拟卷 · ${title}`),
     fileId: `mock-${set}-paper-${paper.number}`,
-    backHref: `?subject=0625${review ? "&review=1" : ""}`,
     questionText: (value) => typeof value === "string" ? value : value.en,
     renderTable: (table) => view.renderTable({ ...table, headersZh: table.headers }),
     submitPaper: (choices) => request("/submit", {
@@ -28,18 +30,22 @@ export async function renderPhysicsMock({ number, set = "1", review, token, ...v
 }
 
 export function renderPhysicsPaper({
-  paper, title, fileId = paper.id, backHref, studyNote, submitPaper, loadSetup,
+  paper, title, fileId = paper.id, backHref, studyNote, submitPaper, loadSetup, resetView, signal,
   pdfControl, saveQuestionsPdf, saveAnswersPdf, container, node, say, questionText, diagramUrl, renderTable, statusText,
 }) {
   const timed = paper.minutes > 0;
   const storageKey = `expassway.${timed ? "mock" : "topic"}.${paper.id}`;
   const emptyAttempt = () => ({ startedAt: 0, finished: false, fields: {}, marks: {} });
-  let attempt = emptyAttempt();
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(storageKey));
-    if (saved && Number.isFinite(saved.startedAt) && saved.fields && saved.marks) attempt = saved;
-  } catch { /* The paper also works in browsers with storage disabled. */ }
+  let attempt = attempts.get(storageKey);
+  if (!attempt) {
+    attempt = emptyAttempt();
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storageKey));
+      if (saved && Number.isFinite(saved.startedAt) && saved.fields && saved.marks) attempt = saved;
+    } catch { /* The paper also works in browsers with storage disabled. */ }
+  }
   const save = () => {
+    attempts.set(storageKey, attempt);
     try { sessionStorage.setItem(storageKey, JSON.stringify(attempt)); } catch { /* Keep the in-page attempt. */ }
   };
 
@@ -53,6 +59,7 @@ export function renderPhysicsPaper({
   const reset = button(say("Start a new attempt", "重新作答"), "btn-secondary");
   const back = node("a", "btn-secondary", say("All papers and topics", "所有试卷和考点"));
   back.href = backHref;
+  back.dataset.practiceRoute = "";
   toolbar.append(start, finish, reset, back, clock);
 
   const sheet = node("article", "mock-paper");
@@ -232,11 +239,13 @@ export function renderPhysicsPaper({
     renderControls();
     try {
       const choices = paper.questions.filter(({ type }) => type === "mcq").map(({ id }) => attempt.fields[id] ?? null);
-      markSheet = await submitPaper(choices);
+      const result = await submitPaper(choices);
+      if (signal?.aborted) return;
+      markSheet = result;
       gradeView(markSheet);
       statusText("");
     } catch {
-      statusText(say("Could not open marking. Your answers were kept. Select Submit again.", "暂时无法查看评分。答案已保留，请再次交卷。"), true);
+      if (!signal?.aborted) statusText(say("Could not open marking. Your answers were kept. Select Submit again.", "暂时无法查看评分。答案已保留，请再次交卷。"), true);
     } finally {
       requesting = false;
       renderControls();
@@ -253,11 +262,14 @@ export function renderPhysicsPaper({
   start.addEventListener("click", () => { attempt.startedAt = Date.now(); save(); renderControls(); tick(); questions.scrollIntoView(); });
   finish.addEventListener("click", submit);
   finishBelow.addEventListener("click", submit);
-  reset.addEventListener("click", () => { attempt = emptyAttempt(); save(); location.reload(); });
+  reset.addEventListener("click", () => { attempt = emptyAttempt(); save(); resetView(); });
   renderControls();
   if (attempt.finished) void submit();
   tick();
-  if (timed) window.setInterval(tick, 1000);
+  if (timed) {
+    const interval = window.setInterval(tick, 1000);
+    signal?.addEventListener("abort", () => window.clearInterval(interval), { once: true });
+  }
 
   function button(text, className = "btn-primary") {
     const result = node("button", className, text);

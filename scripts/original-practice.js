@@ -2,14 +2,6 @@ import { createQuestionPaperPdf, createStudyNotesPdf, savePdf } from "./paper-ex
 import { PHYSICS_TOPIC_GROUPS } from "../shared/physics-0625-blueprint.js";
 import { renderPhysicsMock, renderPhysicsPaper } from "./physics-mock.js";
 
-const params = new URLSearchParams(location.search);
-const code = params.get("subject") || "0625";
-const review = params.get("review") === "1";
-const chinese = window.ALevelI18n?.getLanguage() === "zh-CN";
-const say = (en, zh) => chinese ? zh : en;
-const localized = (value) => typeof value === "string" ? value : say(value.en, value.zh);
-const element = (id) => document.getElementById(id);
-const status = element("originalStatus");
 const AUTH_TOKEN_KEY = "alevel.authToken";
 
 function node(tag, className, text) {
@@ -17,12 +9,6 @@ function node(tag, className, text) {
   if (className) el.className = className;
   if (text) el.textContent = text;
   return el;
-}
-
-function statusText(text, error = false) {
-  status.textContent = text;
-  status.classList.toggle("is-error", error);
-  status.hidden = !text;
 }
 
 function originalPracticeToken() {
@@ -33,636 +19,759 @@ function originalPracticeToken() {
   }
 }
 
-async function offerEditorialPreview() {
-  const token = originalPracticeToken();
-  if (!token) return;
-  try {
-    const response = await fetch("/api/auth/me", {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    });
-    if (!response.ok) return;
-    const { data } = await response.json();
-    if (data?.role !== "admin" || originalPracticeToken() !== token) return;
+export function mountOriginalPractice(root, { subjectCode: code, standalone = false } = {}) {
+  const i18n = window.ALevelI18n;
+  const review = new URLSearchParams(location.search).get("review") === "1";
+  let chinese = i18n?.getLanguage() === "zh-CN";
+  const say = (en, zh) => chinese ? zh : en;
+  const localized = (value) => typeof value === "string" ? value : say(value.en, value.zh);
+  const element = (id) => root.querySelector(`#${CSS.escape(id)}`);
+  root.classList.add("original-shell");
+  if (!standalone) root.classList.add("original-shell--inline");
+
+  const title = node(standalone ? "h1" : "h2");
+  title.id = "originalTitle";
+  title.tabIndex = -1;
+  const meta = node("p", "practice-muted");
+  meta.id = "originalMeta";
+  const disclosure = node("p", "practice-intro");
+  disclosure.id = "originalDisclosure";
+  const copy = node("div");
+  copy.append(title, meta, disclosure);
+  const downloads = node("div", "original-pdf-actions");
+  downloads.id = "originalDownloads";
+  downloads.hidden = true;
+  const heading = node("section", "original-heading");
+  heading.setAttribute("aria-labelledby", title.id);
+  heading.append(copy, downloads);
+  const status = node("p", "practice-status");
+  status.id = "originalStatus";
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-live", "polite");
+  const reviewLink = node("a", "btn-secondary");
+  reviewLink.id = "originalReviewLink";
+  reviewLink.hidden = true;
+  const mockList = node("section", "original-mock-papers");
+  mockList.id = "originalMockPapers";
+  mockList.hidden = true;
+  const topicsNav = node("nav", "original-topic-index");
+  topicsNav.id = "originalTopics";
+  topicsNav.setAttribute("aria-label", "Topics");
+  topicsNav.hidden = true;
+  const content = node("div");
+  content.id = "originalContent";
+  root.replaceChildren(heading, status, reviewLink, mockList, topicsNav, content);
+
+  function statusText(text, error = false) {
+    status.textContent = text;
+    status.classList.toggle("is-error", error);
+    status.hidden = !text;
+  }
+
+  function routeHref({ mock = "", set = "", topic = "", hash = "" } = {}) {
     const url = new URL(location.href);
-    url.searchParams.set("review", "1");
-    const link = element("originalReviewLink");
-    link.href = url.href;
-    link.textContent = say("Open editorial preview", "打开教研预览");
-    link.hidden = false;
-    window.addEventListener("storage", (event) => {
-      if ((event.key === AUTH_TOKEN_KEY || event.key === null) && originalPracticeToken() !== token) {
-        link.hidden = true;
-        link.removeAttribute("href");
-      }
+    url.searchParams.set("subject", code);
+    if (!standalone) url.searchParams.set("view", "practice");
+    for (const [key, value] of Object.entries({ mock, set, topic })) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    url.hash = hash;
+    return url.pathname + url.search + url.hash;
+  }
+
+  async function offerEditorialPreview(signal) {
+    const token = originalPracticeToken();
+    if (!token) return;
+    try {
+      const response = await fetch("/api/auth/me", {
+        signal,
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      if (!response.ok) return;
+      const { data } = await response.json();
+      if (signal.aborted || data?.role !== "admin" || originalPracticeToken() !== token) return;
+      const url = new URL(location.href);
+      url.searchParams.set("review", "1");
+      const link = element("originalReviewLink");
+      link.href = url.href;
+      link.textContent = say("Open editorial preview", "打开教研预览");
+      link.hidden = false;
+      window.addEventListener("storage", (event) => {
+        if ((event.key === AUTH_TOKEN_KEY || event.key === null) && originalPracticeToken() !== token) {
+          link.hidden = true;
+          link.removeAttribute("href");
+        }
+      }, { signal });
+    } catch (_error) {
+      // An unverified session cannot show the preview link.
+    }
+  }
+
+  function markLabel(marks) {
+    return say(`${marks} ${marks === 1 ? "mark" : "marks"}`, `${marks} 分`);
+  }
+
+  function totalMarks(question) {
+    return question.type === "mcq"
+      ? question.marks
+      : question.marks ?? question.parts.reduce((sum, part) => sum + (part.criteria?.length ?? part.marks ?? 0), 0);
+  }
+
+  function diagramUrl(figure) {
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(figure.svg)}`;
+  }
+
+  function tableHeaders(table) {
+    return chinese ? table.headersZh : table.headers;
+  }
+
+  function renderTable(table) {
+    const wrapper = node("div", "practice-table-wrap");
+    const grid = node("table", "practice-table");
+    const heading = grid.createTHead().insertRow();
+    for (const title of tableHeaders(table)) {
+      const cell = node("th", "", title);
+      cell.scope = "col";
+      heading.append(cell);
+    }
+    const body = grid.createTBody();
+    for (const values of table.rows) {
+      const row = body.insertRow();
+      for (const text of values) row.insertCell().textContent = text;
+    }
+    wrapper.append(grid);
+    return wrapper;
+  }
+
+  function renderNote(topic, renderDownload) {
+    const panel = node("section", "original-note");
+    panel.id = `note-${topic.id}`;
+    const noteTitle = node("h3", "", say("Revision notes", "复习笔记"));
+    noteTitle.id = `note-title-${topic.id}`;
+    panel.setAttribute("aria-labelledby", noteTitle.id);
+    panel.append(noteTitle, node("p", "", localized(topic.note.concept)));
+    for (const [title, paragraph] of [
+      [say("Worked example", "例题"), topic.note.example],
+      [say("Watch for", "易错点"), topic.note.pitfall],
+    ]) {
+      const item = node("p");
+      item.append(node("strong", "", title), " · ", localized(paragraph));
+      panel.append(item);
+    }
+    if (review) {
+      panel.append(node("p", "original-review-meta", editorialLabel(topic.note)));
+    }
+    panel.append(renderDownload(topic));
+    return panel;
+  }
+
+  function editorialLabel(item) {
+    const label = item.approved ? say("Approved", "已审核") : say("Draft", "草稿");
+    return `${label} · ${localized(item.source)}`;
+  }
+
+  function renderMcq(form, question, reveal) {
+    const choices = node("fieldset", "practice-choice-options");
+    choices.append(node("legend", "", say("Select one answer", "选择一个答案")));
+    for (const [index, option] of question.options.entries()) {
+      const item = node("label", "practice-choice-option");
+      const input = node("input");
+      input.type = "radio";
+      input.name = "choice";
+      input.value = index;
+      input.required = true;
+      item.append(input, `${String.fromCharCode(65 + index)}. ${localized(option)}`);
+      choices.append(item);
+    }
+    form.append(choices);
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const selected = Number(new FormData(form).get("choice"));
+      const correct = selected === question.correctIndex;
+      const answer = localized(question.options[question.correctIndex]);
+      const result = correct
+        ? say("Correct · 1 / 1", "正确 · 1 / 1")
+        : say(`Correct answer: ${answer} · 0 / 1`, `正确答案为 ${answer} · 0 / 1`);
+      reveal.replaceChildren(
+        node("h4", "", result),
+        node("p", "practice-grade-feedback", localized(question.explanation)),
+      );
+      reveal.hidden = false;
     });
-  } catch (_error) {
-    // An unverified session cannot show the preview link.
   }
-}
 
-function markLabel(marks) {
-  return say(`${marks} ${marks === 1 ? "mark" : "marks"}`, `${marks} 分`);
-}
-
-function totalMarks(question) {
-  return question.type === "mcq"
-    ? question.marks
-    : question.marks ?? question.parts.reduce((sum, part) => sum + (part.criteria?.length ?? part.marks ?? 0), 0);
-}
-
-function diagramUrl(figure) {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(figure.svg)}`;
-}
-
-function tableHeaders(table) {
-  return chinese ? table.headersZh : table.headers;
-}
-
-function renderTable(table) {
-  const wrapper = node("div", "practice-table-wrap");
-  const grid = node("table", "practice-table");
-  const heading = grid.createTHead().insertRow();
-  for (const title of tableHeaders(table)) {
-    const cell = node("th", "", title);
-    cell.scope = "col";
-    heading.append(cell);
-  }
-  const body = grid.createTBody();
-  for (const values of table.rows) {
-    const row = body.insertRow();
-    for (const text of values) row.insertCell().textContent = text;
-  }
-  wrapper.append(grid);
-  return wrapper;
-}
-
-function renderNote(topic, renderDownload) {
-  const panel = node("section", "original-note");
-  panel.id = `note-${topic.id}`;
-  const noteTitle = node("h3", "", say("Revision notes", "复习笔记"));
-  noteTitle.id = `note-title-${topic.id}`;
-  panel.setAttribute("aria-labelledby", noteTitle.id);
-  panel.append(noteTitle, node("p", "", localized(topic.note.concept)));
-  for (const [title, paragraph] of [
-    [say("Worked example", "例题"), topic.note.example],
-    [say("Watch for", "易错点"), topic.note.pitfall],
-  ]) {
-    const item = node("p");
-    item.append(node("strong", "", title), " · ", localized(paragraph));
-    panel.append(item);
-  }
-  if (review) {
-    panel.append(node("p", "original-review-meta", editorialLabel(topic.note)));
-  }
-  panel.append(renderDownload(topic));
-  return panel;
-}
-
-function editorialLabel(item) {
-  const label = item.approved ? say("Approved", "已审核") : say("Draft", "草稿");
-  return `${label} · ${localized(item.source)}`;
-}
-
-function renderMcq(form, question, reveal) {
-  const choices = node("fieldset", "practice-choice-options");
-  choices.append(node("legend", "", say("Select one answer", "选择一个答案")));
-  for (const [index, option] of question.options.entries()) {
-    const item = node("label", "practice-choice-option");
-    const input = node("input");
-    input.type = "radio";
-    input.name = "choice";
-    input.value = index;
-    input.required = true;
-    item.append(input, `${String.fromCharCode(65 + index)}. ${localized(option)}`);
-    choices.append(item);
-  }
-  form.append(choices);
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const selected = Number(new FormData(form).get("choice"));
-    const correct = selected === question.correctIndex;
-    const answer = localized(question.options[question.correctIndex]);
-    const result = correct
-      ? say("Correct · 1 / 1", "正确 · 1 / 1")
-      : say(`Correct answer: ${answer} · 0 / 1`, `正确答案为 ${answer} · 0 / 1`);
-    reveal.replaceChildren(
-      node("h4", "", result),
-      node("p", "practice-grade-feedback", localized(question.explanation)),
-    );
-    reveal.hidden = false;
-  });
-}
-
-function renderStructured(form, question, reveal) {
-  question.parts.forEach((part) => {
-    const label = node("label", "practice-answer-part");
-    label.append(node("strong", "practice-answer-label", `(${part.id}) ${markLabel(part.criteria.length)}`));
-    label.append(node("span", "practice-content-text original-prompt", localized(part.prompt)));
-    const answer = node("textarea");
-    answer.required = true;
-    answer.rows = part.language ? 5 : 3;
-    label.append(answer);
-    form.append(label);
-  });
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    reveal.replaceChildren();
-    const heading = node("h4", "", say("Compare your answers", "对照参考答案"));
-    const summary = node("p", "practice-grade-feedback", say("Select each point your answer earns.", "勾选你的作答符合的给分点。"));
-    const score = node("p", "practice-grade-feedback");
-    score.setAttribute("aria-live", "polite");
-    reveal.append(heading, summary, score);
-    const markInputs = [];
-    const updateScore = () => {
-      const earned = markInputs.filter((input) => input.checked).length;
-      score.textContent = say(`Self-assessed score: ${earned} / ${totalMarks(question)}`, `自评得分 ${earned} / ${totalMarks(question)}`);
-    };
+  function renderStructured(form, question, reveal) {
     question.parts.forEach((part) => {
-      const section = node("section", "practice-part-feedback");
-      section.append(node("h4", "", `(${part.id}) ${markLabel(part.criteria.length)}`));
-      const answer = localized(part.answer);
-      section.append(part.language
-        ? node("pre", "practice-content-code", answer)
-        : node("p", "practice-grade-feedback", answer));
-      const fields = node("fieldset", "original-rubric");
-      fields.append(node("legend", "", say("Marking points", "给分点")));
-      for (const point of part.criteria) {
-        const label = node("label");
-        const checkbox = node("input");
-        checkbox.type = "checkbox";
-        checkbox.addEventListener("change", updateScore);
-        markInputs.push(checkbox);
-        label.append(checkbox, localized(point));
-        fields.append(label);
-      }
-      section.append(fields);
-      reveal.append(section);
+      const label = node("label", "practice-answer-part");
+      label.append(node("strong", "practice-answer-label", `(${part.id}) ${markLabel(part.criteria.length)}`));
+      label.append(node("span", "practice-content-text original-prompt", localized(part.prompt)));
+      const answer = node("textarea");
+      answer.required = true;
+      answer.rows = part.language ? 5 : 3;
+      label.append(answer);
+      form.append(label);
     });
-    updateScore();
-    reveal.hidden = false;
-  });
-}
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      reveal.replaceChildren();
+      const heading = node("h4", "", say("Compare your answers", "对照参考答案"));
+      const summary = node("p", "practice-grade-feedback", say("Select each point your answer earns.", "勾选你的作答符合的给分点。"));
+      const score = node("p", "practice-grade-feedback");
+      score.setAttribute("aria-live", "polite");
+      reveal.append(heading, summary, score);
+      const markInputs = [];
+      const updateScore = () => {
+        const earned = markInputs.filter((input) => input.checked).length;
+        score.textContent = say(`Self-assessed score: ${earned} / ${totalMarks(question)}`, `自评得分 ${earned} / ${totalMarks(question)}`);
+      };
+      question.parts.forEach((part) => {
+        const section = node("section", "practice-part-feedback");
+        section.append(node("h4", "", `(${part.id}) ${markLabel(part.criteria.length)}`));
+        const answer = localized(part.answer);
+        section.append(part.language
+          ? node("pre", "practice-content-code", answer)
+          : node("p", "practice-grade-feedback", answer));
+        const fields = node("fieldset", "original-rubric");
+        fields.append(node("legend", "", say("Marking points", "给分点")));
+        for (const point of part.criteria) {
+          const label = node("label");
+          const checkbox = node("input");
+          checkbox.type = "checkbox";
+          checkbox.addEventListener("change", updateScore);
+          markInputs.push(checkbox);
+          label.append(checkbox, localized(point));
+          fields.append(label);
+        }
+        section.append(fields);
+        reveal.append(section);
+      });
+      updateScore();
+      reveal.hidden = false;
+    });
+  }
 
-function renderQuestion(question, index, topic) {
-  const item = node("article", "practice-question original-question");
-  const heading = say(`Question ${index + 1} · ${markLabel(totalMarks(question))}`, `第 ${index + 1} 题 · ${markLabel(totalMarks(question))}`);
-  item.id = question.id;
-  item.append(node("h3", "", heading), node("p", "practice-content-text", localized(question.stem)));
-  if (question.figure) {
-    const figure = node("figure", "practice-image");
-    const image = node("img");
-    image.src = diagramUrl(question.figure);
-    image.alt = localized(question.figure.alt);
-    figure.append(image);
-    item.append(figure);
-  }
-  if (question.table) item.append(renderTable(question.table));
-  if (question.code) item.append(node("pre", "practice-content-code", question.code));
-  const form = node("form");
-  const reveal = node("div", "practice-grade-result");
-  reveal.hidden = true;
-  reveal.setAttribute("aria-live", "polite");
-  if (question.type === "mcq") renderMcq(form, question, reveal);
-  else renderStructured(form, question, reveal);
-  const actions = node("div", "practice-answer-actions");
-  const submit = node("button", "btn-primary", question.type === "mcq"
-    ? say("Check answer", "检查答案") : say("Show answer and marks", "查看答案和给分点"));
-  submit.type = "submit";
-  actions.append(submit);
-  if (topic.note) {
-    const note = node("a", "btn-secondary", say("Review notes", "查看复习笔记"));
-    note.href = `#note-${topic.id}`;
-    actions.append(note);
-  }
-  if (review) {
-    const difficultyZh = { introductory: "入门", intermediate: "中等" };
-    const difficulty = say(question.difficulty, difficultyZh[question.difficulty] || question.difficulty);
-    item.append(node("p", "original-review-meta", `${question.id} · ${difficulty} · ${editorialLabel(question)}`));
-  }
-  form.append(actions);
-  item.append(form, reveal);
-  return item;
-}
-
-function renderTopic(topic, index, onSaveNote) {
-  const article = node("article", "original-topic");
-  article.id = topic.id;
-  const title = node("h2", "", localized(topic.title));
-  const subheading = node("header", "original-topic-header");
-  subheading.append(title, node("span", "practice-muted", say(`Curriculum ${topic.sectionCode}`, `考点 ${topic.sectionCode}`)));
-  article.append(subheading);
-  if (topic.note) article.append(renderNote(topic, onSaveNote));
-  let questionIndex = index;
-  for (const question of topic.questions) {
-    article.append(renderQuestion(question, questionIndex, topic));
-    questionIndex += 1;
-  }
-  return article;
-}
-
-function renderMockSuites(mockPapers) {
-  if (!mockPapers.length) return;
-  const suite = element("originalMockPapers");
-  suite.hidden = false;
-  suite.append(node("h2", "", say("Full mock papers", "整卷模拟")), node("p", "practice-muted", say(
-    "Core: Papers 1 and 3. Extended: Papers 2 and 4. Both routes take either Paper 5 or Paper 6. Paper 5 requires a supervised laboratory.",
-    "核心路线做 Paper 1、3，扩展路线做 Paper 2、4。两条路线都从 Paper 5 和 6 中选一卷。Paper 5 需在教师监督下使用实验室。",
-  )));
-  const sets = [...new Set(mockPapers.map((paper) => paper.set ?? 1))].sort((left, right) => left - right);
-  for (const set of sets) {
-    const paperList = node("div", "mock-paper-grid");
-    for (const paper of mockPapers.filter((paper) => (paper.set ?? 1) === set)) {
-      const link = node("a", "mock-paper-card");
-      link.href = `?subject=0625&mock=${paper.number}${set === 1 ? "" : `&set=${set}`}${review ? "&review=1" : ""}`;
-      link.append(node("strong", "", `Paper ${paper.number} · ${localized(paper.title)}`),
-        node("span", "practice-muted", say(`${paper.minutes} min · ${paper.marks} marks`, `${paper.minutes} 分钟 · ${paper.marks} 分`)));
-      paperList.append(link);
+  function renderQuestion(question, index, topic) {
+    const item = node("article", "practice-question original-question");
+    const heading = say(`Question ${index + 1} · ${markLabel(totalMarks(question))}`, `第 ${index + 1} 题 · ${markLabel(totalMarks(question))}`);
+    item.id = question.id;
+    item.append(node("h3", "", heading), node("p", "practice-content-text", localized(question.stem)));
+    if (question.figure) {
+      const figure = node("figure", "practice-image");
+      const image = node("img");
+      image.src = diagramUrl(question.figure);
+      image.alt = localized(question.figure.alt);
+      figure.append(image);
+      item.append(figure);
     }
-    if (sets.length === 1) {
-      suite.append(paperList);
-    } else {
-      const setDetails = node("details", "mock-topic-group mock-set");
-      setDetails.open = set === sets[0];
-      setDetails.append(node("summary", "", say(`Mock ${set}`, `第 ${set} 套模拟卷`)), paperList);
-      suite.append(setDetails);
+    if (question.table) item.append(renderTable(question.table));
+    if (question.code) item.append(node("pre", "practice-content-code", question.code));
+    const form = node("form");
+    const reveal = node("div", "practice-grade-result");
+    reveal.hidden = true;
+    reveal.setAttribute("aria-live", "polite");
+    if (question.type === "mcq") renderMcq(form, question, reveal);
+    else renderStructured(form, question, reveal);
+    const actions = node("div", "practice-answer-actions");
+    const submit = node("button", "btn-primary", question.type === "mcq"
+      ? say("Check answer", "检查答案") : say("Show answer and marks", "查看答案和给分点"));
+    submit.type = "submit";
+    actions.append(submit);
+    if (topic.note) {
+      const note = node("a", "btn-secondary", say("Review notes", "查看复习笔记"));
+      note.href = `#note-${topic.id}`;
+      actions.append(note);
+    }
+    if (review) {
+      const difficultyZh = { introductory: "入门", intermediate: "中等" };
+      const difficulty = say(question.difficulty, difficultyZh[question.difficulty] || question.difficulty);
+      item.append(node("p", "original-review-meta", `${question.id} · ${difficulty} · ${editorialLabel(question)}`));
+    }
+    form.append(actions);
+    item.append(form, reveal);
+    return item;
+  }
+
+  function renderTopic(topic, index, onSaveNote) {
+    const article = node("article", "original-topic");
+    article.id = topic.id;
+    const title = node("h2", "", localized(topic.title));
+    const subheading = node("header", "original-topic-header");
+    subheading.append(title, node("span", "practice-muted", say(`Curriculum ${topic.sectionCode}`, `考点 ${topic.sectionCode}`)));
+    article.append(subheading);
+    if (topic.note) article.append(renderNote(topic, onSaveNote));
+    let questionIndex = index;
+    for (const question of topic.questions) {
+      article.append(renderQuestion(question, questionIndex, topic));
+      questionIndex += 1;
+    }
+    return article;
+  }
+
+  function renderMockSuites(mockPapers) {
+    if (!mockPapers.length) return;
+    const suite = element("originalMockPapers");
+    suite.hidden = false;
+    suite.append(node("h2", "", say("Full mock papers", "整卷模拟")), node("p", "practice-muted", say(
+      "Core: Papers 1 and 3. Extended: Papers 2 and 4. Both routes take either Paper 5 or Paper 6. Paper 5 requires a supervised laboratory.",
+      "核心路线做 Paper 1、3，扩展路线做 Paper 2、4。两条路线都从 Paper 5 和 6 中选一卷。Paper 5 需在教师监督下使用实验室。",
+    )));
+    const sets = [...new Set(mockPapers.map((paper) => paper.set ?? 1))].sort((left, right) => left - right);
+    for (const set of sets) {
+      const paperList = node("div", "mock-paper-grid");
+      for (const paper of mockPapers.filter((paper) => (paper.set ?? 1) === set)) {
+        const link = node("a", "mock-paper-card");
+        link.href = routeHref({ mock: paper.number, set: set === 1 ? "" : set });
+        link.dataset.practiceRoute = "";
+        link.append(node("strong", "", `Paper ${paper.number} · ${localized(paper.title)}`),
+          node("span", "practice-muted", say(`${paper.minutes} min · ${paper.marks} marks`, `${paper.minutes} 分钟 · ${paper.marks} 分`)));
+        paperList.append(link);
+      }
+      if (sets.length === 1) {
+        suite.append(paperList);
+      } else {
+        const setDetails = node("details", "mock-topic-group mock-set");
+        setDetails.open = set === sets[0];
+        setDetails.append(node("summary", "", say(`Mock ${set}`, `第 ${set} 套模拟卷`)), paperList);
+        suite.append(setDetails);
+      }
     }
   }
-}
 
-function renderTopicPaperCard(topic) {
-  const card = node("a", "mock-paper-card");
-  const choiceCount = topic.questions.filter((question) => question.type === "mcq").length;
-  const writtenCount = topic.questions.length - choiceCount;
-  const summary = topic.paperType === "practical"
-    ? say(`${writtenCount} practical questions`, `${writtenCount} 道实验题`)
-    : say(`${choiceCount} multiple choice · ${writtenCount} structured questions`, `${choiceCount} 道选择题 · ${writtenCount} 道结构题`);
-  card.href = `?subject=0625&topic=${encodeURIComponent(topic.id)}${review ? "&review=1" : ""}`;
-  card.append(node("strong", "", localized(topic.title)), node("span", "practice-muted", summary));
-  return card;
-}
-
-function renderPhysicsTopics(topics, container, topicId, onSaveNote) {
-  const paperTopics = topics.filter((topic) => topic.paperType);
-  if (paperTopics.length) {
-    const grid = node("div", "mock-paper-grid");
-    grid.append(...paperTopics.map(renderTopicPaperCard));
-    container.append(grid);
+  function renderTopicPaperCard(topic) {
+    const card = node("a", "mock-paper-card");
+    const choiceCount = topic.questions.filter((question) => question.type === "mcq").length;
+    const writtenCount = topic.questions.length - choiceCount;
+    const summary = topic.paperType === "practical"
+      ? say(`${writtenCount} practical questions`, `${writtenCount} 道实验题`)
+      : say(`${choiceCount} multiple choice · ${writtenCount} structured questions`, `${choiceCount} 道选择题 · ${writtenCount} 道结构题`);
+    card.href = routeHref({ topic: topic.id });
+    card.dataset.practiceRoute = "";
+    card.append(node("strong", "", localized(topic.title)), node("span", "practice-muted", summary));
+    return card;
   }
-  const legacyTopics = topics.filter((topic) => !topic.paperType);
-  if (!legacyTopics.length) return;
-  const index = element("originalTopics");
-  index.hidden = false;
-  index.setAttribute("aria-label", say("Syllabus topics", "考纲主题"));
-  container.append(index);
-  for (const group of PHYSICS_TOPIC_GROUPS) {
-    const entries = legacyTopics.filter((topic) => topic.sectionCode.split(".")[0] === group.code);
-    if (!entries.length) continue;
-    const count = entries.reduce((total, entry) => total + entry.questions.length, 0);
-    const label = `${group.code}. ${localized(group.title)}`;
-    const list = node("details", "mock-topic-group");
-    list.id = `syllabus-${group.code}`;
-    const title = node("summary");
-    title.append(node("strong", "", label), node("span", "practice-muted", say(`${count} questions`, `${count} 道题`)));
-    list.append(title);
-    const link = node("a", "btn-secondary", label);
-    link.href = `#${list.id}`;
-    link.addEventListener("click", () => { list.open = true; });
-    index.append(link);
-    let questionIndex = 0;
-    for (const entry of entries) {
-      list.append(renderTopic(entry, questionIndex, onSaveNote));
-      questionIndex += entry.questions.length;
+
+  function renderPhysicsTopics(topics, container, topicId, onSaveNote) {
+    const paperTopics = topics.filter((topic) => topic.paperType);
+    if (paperTopics.length) {
+      const grid = node("div", "mock-paper-grid");
+      grid.append(...paperTopics.map(renderTopicPaperCard));
+      container.append(grid);
     }
-    list.open = topicId === list.id || entries.some((entry) => entry.id === topicId);
-    container.append(list);
-  }
-}
-
-function renderTopicDirectory(topics, topicId, onSaveNote) {
-  const directory = node("details", "mock-topic-group original-topic-directory");
-  directory.id = "practiceByTopic";
-  directory.open = true;
-  directory.append(node("summary", "", say("Practice by topic", "分主题练习")));
-  if (code === "0625") {
-    renderPhysicsTopics(topics, directory, topicId, onSaveNote);
-  } else {
+    const legacyTopics = topics.filter((topic) => !topic.paperType);
+    if (!legacyTopics.length) return;
     const index = element("originalTopics");
     index.hidden = false;
-    index.setAttribute("aria-label", say("Topics", "考点"));
-    directory.append(index);
-    let questionIndex = 0;
-    for (const topic of topics) {
-      const link = node("a", "btn-secondary", localized(topic.title));
-      link.href = `#${topic.id}`;
+    index.setAttribute("aria-label", say("Syllabus topics", "考纲主题"));
+    container.append(index);
+    for (const group of PHYSICS_TOPIC_GROUPS) {
+      const entries = legacyTopics.filter((topic) => topic.sectionCode.split(".")[0] === group.code);
+      if (!entries.length) continue;
+      const count = entries.reduce((total, entry) => total + entry.questions.length, 0);
+      const label = `${group.code}. ${localized(group.title)}`;
+      const list = node("details", "mock-topic-group");
+      list.id = `syllabus-${group.code}`;
+      const title = node("summary");
+      title.append(node("strong", "", label), node("span", "practice-muted", say(`${count} questions`, `${count} 道题`)));
+      list.append(title);
+      const link = node("a", "btn-secondary", label);
+      link.href = `#${list.id}`;
+      link.addEventListener("click", () => { list.open = true; });
       index.append(link);
-      directory.append(renderTopic(topic, questionIndex, onSaveNote));
-      questionIndex += topic.questions.length;
+      let questionIndex = 0;
+      for (const entry of entries) {
+        list.append(renderTopic(entry, questionIndex, onSaveNote));
+        questionIndex += entry.questions.length;
+      }
+      list.open = topicId === list.id || entries.some((entry) => entry.id === topicId);
+      container.append(list);
     }
   }
-  element("originalContent").append(directory);
-  if (topicId) element(topicId)?.scrollIntoView();
-}
 
-function orderedTopicQuestions(topic) {
-  return topic.paperType === "theory"
-    ? topic.questions.slice().sort((left, right) => Number(left.type !== "mcq") - Number(right.type !== "mcq"))
-    : topic.questions;
-}
-
-function runTopicPaper(topic, view, onSaveNote) {
-  const questions = orderedTopicQuestions(topic)
-    .map((question) => question.type === "mcq" ? question : {
-      ...question, marks: totalMarks(question), parts: question.parts.map((part) => ({ ...part, marks: part.criteria.length })),
-    });
-  function submitPaper(choices) {
-    let index = 0;
-    const marking = questions.map(({ id, type, correctIndex, explanation, parts }) => type === "mcq"
-      ? { id, correctIndex, explanation, earned: choices[index++] === correctIndex ? 1 : 0 }
-      : { id, parts });
-    return { mode: "self-assessment", score: marking.reduce((marks, row) => marks + (row.earned ?? 0), 0), marking };
+  function renderTopicDirectory(topics, topicId, onSaveNote) {
+    const directory = node("details", "mock-topic-group original-topic-directory");
+    directory.id = "practiceByTopic";
+    directory.open = true;
+    directory.append(node("summary", "", say("Practice by topic", "分主题练习")));
+    if (code === "0625") {
+      renderPhysicsTopics(topics, directory, topicId, onSaveNote);
+    } else {
+      const index = element("originalTopics");
+      index.hidden = false;
+      index.setAttribute("aria-label", say("Topics", "考点"));
+      directory.append(index);
+      let questionIndex = 0;
+      for (const topic of topics) {
+        const link = node("a", "btn-secondary", localized(topic.title));
+        link.href = `#${topic.id}`;
+        index.append(link);
+        directory.append(renderTopic(topic, questionIndex, onSaveNote));
+        questionIndex += topic.questions.length;
+      }
+    }
+    element("originalContent").append(directory);
+    if (topicId) element(topicId)?.scrollIntoView();
   }
-  renderPhysicsPaper({
-    ...view, questionText: localized, submitPaper, title: localized(topic.title),
-    paper: { id: topic.id, type: topic.paperType === "theory" ? "mixed" : "structured", questions,
-      marks: questions.reduce((total, question) => total + question.marks, 0), questionCount: questions.length },
-    studyNote: topic.note && renderNote(topic, onSaveNote),
-    backHref: `?subject=0625${review ? "&review=1" : ""}#practiceByTopic`,
-  });
-}
 
-function findPhysicsTopicPaper(topics, topicId) {
-  const oldSections = { motion: "1", density: "1", circuits: "4" };
-  const section = oldSections[topicId] || /^(?:practice|syllabus)-([1-6])(?:-|$)/.exec(topicId)?.[1];
-  return topics.find((topic) => topic.paperType && (topic.id === topicId || topic.sectionCode === section));
-}
-
-function toPdfQuestion(question, questionText = localized, timed = false) {
-  const stem = questionText(question.stem);
-  const figure = question.figure ? diagramUrl(question.figure) : "";
-  if (question.type === "mcq") {
-    return {
-      id: question.id, stem, marks: question.marks, options: question.options.map(questionText),
-      images: figure ? [figure] : [],
-    };
+  function orderedTopicQuestions(topic) {
+    return topic.paperType === "theory"
+      ? topic.questions.slice().sort((left, right) => Number(left.type !== "mcq") - Number(right.type !== "mcq"))
+      : topic.questions;
   }
-  const blocks = [{ type: "text", text: stem }];
-  if (figure) blocks.push({ type: "image", url: figure });
-  if (question.table) blocks.push({ type: "table", headers: timed ? question.table.headers : tableHeaders(question.table), rows: question.table.rows });
-  if (question.code) blocks.push({ type: "code", text: question.code });
-  for (const part of question.parts) {
-    const marks = part.marks ?? part.criteria.length;
-    blocks.push({
-      type: "authored-part", text: `(${part.id}) ${questionText(part.prompt)} [${marks}]`,
-      graph: part.graph, lines: part.graph ? 2 : Math.min(8, Math.max(2, marks)),
+
+  function runTopicPaper(topic, view, onSaveNote) {
+    const questions = orderedTopicQuestions(topic)
+      .map((question) => question.type === "mcq" ? question : {
+        ...question, marks: totalMarks(question), parts: question.parts.map((part) => ({ ...part, marks: part.criteria.length })),
+      });
+    function submitPaper(choices) {
+      let index = 0;
+      const marking = questions.map(({ id, type, correctIndex, explanation, parts }) => type === "mcq"
+        ? { id, correctIndex, explanation, earned: choices[index++] === correctIndex ? 1 : 0 }
+        : { id, parts });
+      return { mode: "self-assessment", score: marking.reduce((marks, row) => marks + (row.earned ?? 0), 0), marking };
+    }
+    renderPhysicsPaper({
+      ...view, questionText: localized, submitPaper, title: localized(topic.title),
+      paper: { id: topic.id, type: topic.paperType === "theory" ? "mixed" : "structured", questions,
+        marks: questions.reduce((total, question) => total + question.marks, 0), questionCount: questions.length },
+      studyNote: topic.note && renderNote(topic, onSaveNote),
+      backHref: routeHref({ hash: "practiceByTopic" }),
     });
   }
-  return {
-    id: question.id,
-    questionType: "structured",
-    maxMarks: totalMarks(question),
-    content: { blocks },
-  };
-}
 
-async function svgAsPng(source) {
-  const image = new Image();
-  image.src = source;
-  await image.decode();
-  const canvas = document.createElement("canvas");
-  canvas.width = image.naturalWidth;
-  canvas.height = image.naturalHeight;
-  canvas.getContext("2d").drawImage(image, 0, 0);
-  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-  if (!blob) throw new Error("Could not render original figure.");
-  return new Uint8Array(await blob.arrayBuffer());
-}
+  function findPhysicsTopicPaper(topics, topicId) {
+    const oldSections = { motion: "1", density: "1", circuits: "4" };
+    const section = oldSections[topicId] || /^(?:practice|syllabus)-([1-6])(?:-|$)/.exec(topicId)?.[1];
+    return topics.find((topic) => topic.paperType && (topic.id === topicId || topic.sectionCode === section));
+  }
 
-function answerSection(title, questions, start, questionText = localized, marking) {
-  const results = marking && new Map(marking.map((entry) => [entry.id, entry]));
-  const blocks = questions.map((question, index) => {
-    const result = results ? results.get(question.id) : question;
-    if (!result) throw new Error("The marking sheet is incomplete.");
-    const number = start + index + 1;
+  function toPdfQuestion(question, questionText = localized, timed = false) {
+    const stem = questionText(question.stem);
+    const figure = question.figure ? diagramUrl(question.figure) : "";
     if (question.type === "mcq") {
-      if (!Number.isInteger(result.correctIndex)) throw new Error("The answer key is incomplete.");
-      const letter = String.fromCharCode(65 + result.correctIndex);
       return {
-        heading: `${number}. ${letter}. ${questionText(question.options[result.correctIndex])}`,
-        text: questionText(result.explanation),
+        id: question.id, stem, marks: question.marks, options: question.options.map(questionText),
+        images: figure ? [figure] : [],
       };
     }
-    const text = question.parts.map((part) => {
-      const answer = result.parts.find((candidate) => candidate.id === part.id);
-      if (!answer) throw new Error("The marking sheet is incomplete.");
-      return [`(${part.id}) [${part.marks ?? answer.criteria.length}] ${questionText(answer.answer)}`,
-        ...answer.criteria.map((point, index) => `${index + 1}. ${questionText(point)}`)].join("\n");
-    }).join("\n\n");
-    return { heading: `${number}. ${markLabel(totalMarks(question))}`, text };
-  });
-  return { title, blocks };
-}
-
-function practiceDownloads(subject, topics) {
-  const title = say("Exam Practice", "考试练习");
-  const footerLabel = `${subject.code} | ${subject.examYears[0]}-${subject.examYears.at(-1)}`;
-  const draft = review ? say(" · Editorial draft", " · 教研草稿") : "";
-  const studyTopics = topics.filter((topic) => topic.note);
-  const practiceTopics = topics.filter((topic) => topic.questions.length);
-  const all = { title: localized(subject.name) };
-  const questionsLabel = say("Question paper", "试题卷");
-  const answersLabel = say("Answers and marking points", "答案与给分点");
-  const notesLabel = say("Revision notes", "复习笔记");
-
-  function filename({ fileId }, kind) {
-    return ["expassway-exam-practice", subject.code, fileId, kind, review && "editorial-draft"].filter(Boolean).join("-") + ".pdf";
+    const blocks = [{ type: "text", text: stem }];
+    if (figure) blocks.push({ type: "image", url: figure });
+    if (question.table) blocks.push({ type: "table", headers: timed ? question.table.headers : tableHeaders(question.table), rows: question.table.rows });
+    if (question.code) blocks.push({ type: "code", text: question.code });
+    for (const part of question.parts) {
+      const marks = part.marks ?? part.criteria.length;
+      blocks.push({
+        type: "authored-part", text: `(${part.id}) ${questionText(part.prompt)} [${marks}]`,
+        graph: part.graph, lines: part.graph ? 2 : Math.min(8, Math.max(2, marks)),
+      });
+    }
+    return {
+      id: question.id,
+      questionType: "structured",
+      maxMarks: totalMarks(question),
+      content: { blocks },
+    };
   }
 
-  function notesPdf(scope, selection) {
-    const sections = selection.map((topic) => ({
-      title: localized(topic.title),
-      blocks: [
-        { heading: notesLabel, text: localized(topic.note.concept) },
-        { heading: say("Worked example", "例题"), text: localized(topic.note.example) },
-        { heading: say("Watch for", "易错点"), text: localized(topic.note.pitfall) },
-      ],
-    }));
-    const bytes = createStudyNotesPdf({ title: `${scope.title} · ${notesLabel}${draft}`, sections, footerLabel });
-    savePdf(bytes, filename(scope, "revision-notes"));
+  async function svgAsPng(source) {
+    const image = new Image();
+    image.src = source;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    canvas.getContext("2d").drawImage(image, 0, 0);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!blob) throw new Error("Could not render original figure.");
+    return new Uint8Array(await blob.arrayBuffer());
   }
 
-  async function questionsPdf(scope, groups, instructions) {
-    const { bytes } = await createQuestionPaperPdf(groups, {
-      paperTitle: `${scope.title} · ${title}${draft}`,
-      paperCode: footerLabel,
-      subjectName: localized(subject.name),
-      instructions,
-      authoredResponseSpace: true,
-      includeMcqStemWithImages: true,
-      loadImage: svgAsPng,
-    });
-    savePdf(bytes, filename(scope, scope.fileId ? "questions" : ""));
-  }
-
-  function answersPdf(scope, sections) {
-    const bytes = createStudyNotesPdf({ title: `${scope.title} · ${answersLabel}${draft}`, sections, footerLabel });
-    savePdf(bytes, filename(scope, "answers"));
-  }
-
-  function bindPdf(button, exportFile) {
-    button.addEventListener("click", async () => {
-      if (button.disabled || button.closest("[hidden]")) return;
-      button.disabled = true;
-      statusText(say("Preparing PDF…", "正在生成 PDF…"));
-      try {
-        await exportFile();
-        statusText("");
-      } catch {
-        statusText(say("Could not create the PDF. Please try again.", "无法生成 PDF，请重试。"), true);
-      } finally {
-        button.disabled = false;
+  function answerSection(title, questions, start, questionText = localized, marking) {
+    const results = marking && new Map(marking.map((entry) => [entry.id, entry]));
+    const blocks = questions.map((question, index) => {
+      const result = results ? results.get(question.id) : question;
+      if (!result) throw new Error("The marking sheet is incomplete.");
+      const number = start + index + 1;
+      if (question.type === "mcq") {
+        if (!Number.isInteger(result.correctIndex)) throw new Error("The answer key is incomplete.");
+        const letter = String.fromCharCode(65 + result.correctIndex);
+        return {
+          heading: `${number}. ${letter}. ${questionText(question.options[result.correctIndex])}`,
+          text: questionText(result.explanation),
+        };
       }
+      const text = question.parts.map((part) => {
+        const answer = result.parts.find((candidate) => candidate.id === part.id);
+        if (!answer) throw new Error("The marking sheet is incomplete.");
+        return [`(${part.id}) [${part.marks ?? answer.criteria.length}] ${questionText(answer.answer)}`,
+          ...answer.criteria.map((point, index) => `${index + 1}. ${questionText(point)}`)].join("\n");
+      }).join("\n\n");
+      return { heading: `${number}. ${markLabel(totalMarks(question))}`, text };
     });
+    return { title, blocks };
   }
 
-  function pdfControl(label, exportFile, showLabel = true) {
-    const entry = node("div", "original-pdf-action");
-    const button = node("button", "btn-secondary", say("Save PDF", "保存 PDF"));
-    button.type = "button";
-    button.setAttribute("aria-label", say(`Save PDF: ${label}`, `保存 PDF：${label}`));
-    bindPdf(button, exportFile);
-    if (showLabel) entry.append(node("span", "", label));
-    entry.append(button);
-    return entry;
+  function practiceDownloads(subject, topics) {
+    const title = say("Exam Practice", "考试练习");
+    const footerLabel = `${subject.code} | ${subject.examYears[0]}-${subject.examYears.at(-1)}`;
+    const draft = review ? say(" · Editorial draft", " · 教研草稿") : "";
+    const studyTopics = topics.filter((topic) => topic.note);
+    const practiceTopics = topics.filter((topic) => topic.questions.length);
+    const all = { title: localized(subject.name) };
+    const questionsLabel = say("Question paper", "试题卷");
+    const answersLabel = say("Answers and marking points", "答案与给分点");
+    const notesLabel = say("Revision notes", "复习笔记");
+
+    function filename({ fileId }, kind) {
+      return ["expassway-exam-practice", subject.code, fileId, kind, review && "editorial-draft"].filter(Boolean).join("-") + ".pdf";
+    }
+
+    function notesPdf(scope, selection) {
+      const sections = selection.map((topic) => ({
+        title: localized(topic.title),
+        blocks: [
+          { heading: notesLabel, text: localized(topic.note.concept) },
+          { heading: say("Worked example", "例题"), text: localized(topic.note.example) },
+          { heading: say("Watch for", "易错点"), text: localized(topic.note.pitfall) },
+        ],
+      }));
+      const bytes = createStudyNotesPdf({ title: `${scope.title} · ${notesLabel}${draft}`, sections, footerLabel });
+      savePdf(bytes, filename(scope, "revision-notes"));
+    }
+
+    async function questionsPdf(scope, groups, instructions) {
+      const { bytes } = await createQuestionPaperPdf(groups, {
+        paperTitle: `${scope.title} · ${title}${draft}`,
+        paperCode: footerLabel,
+        subjectName: localized(subject.name),
+        instructions,
+        authoredResponseSpace: true,
+        includeMcqStemWithImages: true,
+        loadImage: svgAsPng,
+      });
+      savePdf(bytes, filename(scope, scope.fileId ? "questions" : ""));
+    }
+
+    function answersPdf(scope, sections) {
+      const bytes = createStudyNotesPdf({ title: `${scope.title} · ${answersLabel}${draft}`, sections, footerLabel });
+      savePdf(bytes, filename(scope, "answers"));
+    }
+
+    function bindPdf(button, exportFile) {
+      button.addEventListener("click", async () => {
+        if (button.disabled || button.closest("[hidden]")) return;
+        button.disabled = true;
+        statusText(say("Preparing PDF…", "正在生成 PDF…"));
+        try {
+          await exportFile();
+          statusText("");
+        } catch {
+          statusText(say("Could not create the PDF. Please try again.", "无法生成 PDF，请重试。"), true);
+        } finally {
+          button.disabled = false;
+        }
+      });
+    }
+
+    function pdfControl(label, exportFile, showLabel = true) {
+      const entry = node("div", "original-pdf-action");
+      const button = node("button", "btn-secondary", say("Save PDF", "保存 PDF"));
+      button.type = "button";
+      button.setAttribute("aria-label", say(`Save PDF: ${label}`, `保存 PDF：${label}`));
+      bindPdf(button, exportFile);
+      if (showLabel) entry.append(node("span", "", label));
+      entry.append(button);
+      return entry;
+    }
+
+    function questionGroup(title, questions, questionText, timed) {
+      return { section: { titleEn: title }, questions: questions.map((question) => toPdfQuestion(question, questionText, timed)) };
+    }
+
+    function showIndex() {
+      const actions = element("originalDownloads");
+      if (practiceTopics.length) {
+        actions.append(
+          pdfControl(say("All practice questions", "全部练习题"), () =>
+            questionsPdf(all, practiceTopics.map((topic) => questionGroup(localized(topic.title), orderedTopicQuestions(topic))))),
+          pdfControl(say("All practice answers", "全部练习答案"), () => {
+            let start = 0;
+            const sections = practiceTopics.map((topic) => {
+              const section = answerSection(localized(topic.title), orderedTopicQuestions(topic), start);
+              start += topic.questions.length;
+              return section;
+            });
+            answersPdf(all, sections);
+          }),
+        );
+      }
+      if (studyTopics.length) {
+        actions.append(pdfControl(say("All revision notes", "全部复习笔记"), () => notesPdf(all, studyTopics)));
+      }
+      actions.hidden = !actions.childElementCount;
+    }
+
+    return {
+      showIndex,
+      pdfControl,
+      renderNoteDownload: (topic) => pdfControl(notesLabel, () =>
+        notesPdf({ title: localized(topic.title), fileId: topic.id }, [topic]), false),
+      saveQuestionsPdf: (scope, paper, instructions, questionText, timed) => {
+        const groups = paper.type === "mixed" ? [
+          questionGroup(say("Section A · Multiple choice", "A 部分 · 选择题"), paper.questions.filter(({ type }) => type === "mcq"), questionText, timed),
+          questionGroup(say("Section B · Structured questions", "B 部分 · 结构题"), paper.questions.filter(({ type }) => type !== "mcq"), questionText, timed),
+        ] : [questionGroup(questionsLabel, paper.questions, questionText, timed)];
+        const cover = timed ? `${paper.minutes} min\n${instructions}` : instructions;
+        return questionsPdf(scope, groups, cover);
+      },
+      saveAnswersPdf: (scope, paper, result, questionText) => {
+        if (paper.minutes && !result?.marking) return;
+        answersPdf(scope, [answerSection("", paper.questions, 0, questionText, result?.marking)]);
+      },
+    };
   }
 
-  function questionGroup(title, questions, questionText, timed) {
-    return { section: { titleEn: title }, questions: questions.map((question) => toPdfQuestion(question, questionText, timed)) };
-  }
-
-  function showIndex() {
-    const actions = element("originalDownloads");
-    if (practiceTopics.length) {
-      actions.append(
-        pdfControl(say("All practice questions", "全部练习题"), () =>
-          questionsPdf(all, practiceTopics.map((topic) => questionGroup(localized(topic.title), orderedTopicQuestions(topic))))),
-        pdfControl(say("All practice answers", "全部练习答案"), () => {
-          let start = 0;
-          const sections = practiceTopics.map((topic) => {
-            const section = answerSection(localized(topic.title), orderedTopicQuestions(topic), start);
-            start += topic.questions.length;
-            return section;
-          });
-          answersPdf(all, sections);
-        }),
-      );
-    }
-    if (studyTopics.length) {
-      actions.append(pdfControl(say("All revision notes", "全部复习笔记"), () => notesPdf(all, studyTopics)));
-    }
-    actions.hidden = !actions.childElementCount;
-  }
-
-  return {
-    showIndex,
-    pdfControl,
-    renderNoteDownload: (topic) => pdfControl(notesLabel, () =>
-      notesPdf({ title: localized(topic.title), fileId: topic.id }, [topic]), false),
-    saveQuestionsPdf: (scope, paper, instructions, questionText, timed) => {
-      const groups = paper.type === "mixed" ? [
-        questionGroup(say("Section A · Multiple choice", "A 部分 · 选择题"), paper.questions.filter(({ type }) => type === "mcq"), questionText, timed),
-        questionGroup(say("Section B · Structured questions", "B 部分 · 结构题"), paper.questions.filter(({ type }) => type !== "mcq"), questionText, timed),
-      ] : [questionGroup(questionsLabel, paper.questions, questionText, timed)];
-      const cover = timed ? `${paper.minutes} min\n${instructions}` : instructions;
-      return questionsPdf(scope, groups, cover);
-    },
-    saveAnswersPdf: (scope, paper, result, questionText) => {
-      if (paper.minutes && !result?.marking) return;
-      answersPdf(scope, [answerSection("", paper.questions, 0, questionText, result?.marking)]);
-    },
-  };
-}
-
-async function main() {
-  const title = element("originalTitle");
-  title.textContent = window.ALevelI18n.t("subjectExamPractice");
-  document.title = `${title.textContent} | ExPassWay`;
-  const languageToggle = document.querySelector("[data-language-toggle]");
-  languageToggle.textContent = say("中文", "EN");
-  languageToggle.setAttribute("aria-label", say("Switch to Chinese", "切换到英文"));
-  languageToggle.addEventListener("click", () => {
-    window.ALevelI18n.setLanguage(say("zh-CN", "en"));
-    location.reload();
-  });
-  element("originalDisclosure").textContent = say(
-    "Independent practice questions, marking points and notes written by ExPassWay.",
-    "由 ExPassWay 独立编写的练习题、给分点和复习笔记。",
-  );
-  statusText(say("Loading practice…", "正在加载练习…"));
-  try {
-    const headers = {};
-    const token = review ? originalPracticeToken() : null;
-    if (review && token) headers.Authorization = `Bearer ${token}`;
-    const response = await fetch(`/api/original-practice/${encodeURIComponent(code)}${review ? "?review=1" : ""}`, {
-      headers,
-      cache: "no-store",
-    });
-    if (response.status === 401 || response.status === 403) {
-      statusText(say("Sign in as an administrator to view draft material.", "请以管理员身份登录以查看草稿。"), true);
-      return;
-    }
-    if (response.status === 404) {
-      statusText(say("Exam practice is unavailable for this subject.", "此科目暂未提供考试练习。"));
-      return;
-    }
-    if (!response.ok) throw new Error("Practice request failed.");
-    const { data: { subject, topics, status: bankStatus, mockPapers = [] } } = await response.json();
-    title.textContent = `${localized(subject.name)} · ${title.textContent}`;
+  function localizeHeading(subject) {
+    const label = i18n.t("subjectExamPractice");
+    title.textContent = subject && standalone ? `${localized(subject.name)} · ${label}` : label;
+    disclosure.textContent = say(
+      "Independent practice questions, marking points and notes written by ExPassWay.",
+      "由 ExPassWay 独立编写的练习题、给分点和复习笔记。",
+    );
+    if (subject) meta.textContent = `${subject.qualification} ${subject.code} · ${subject.examYears[0]}–${subject.examYears.at(-1)}`;
+    if (!standalone) return;
     document.title = `${title.textContent} | ExPassWay`;
-    const back = element("originalBack");
-    back.href = `subject.html?subject=${subject.code}`;
+    if (!subject) return;
+    const back = document.getElementById("originalBack");
+    back.href = `subject.html?subject=${encodeURIComponent(subject.code)}`;
     back.removeAttribute("data-i18n");
     back.textContent = say("Back to subject", "返回科目页");
-    element("originalMeta").textContent = `${subject.qualification} ${subject.code} · ${subject.examYears[0]}–${subject.examYears.at(-1)}`;
-    const { showIndex, renderNoteDownload, ...paperDownloads } = practiceDownloads(subject, topics);
-    const view = { container: element("originalContent"), node, say, localized, diagramUrl, renderTable, statusText, ...paperDownloads };
+  }
+
+  if (standalone) {
+    const languageToggle = document.querySelector("[data-language-toggle]");
+    languageToggle.textContent = say("中文", "EN");
+    languageToggle.setAttribute("aria-label", say("Switch to Chinese", "切换到英文"));
+    languageToggle.addEventListener("click", () => {
+      i18n.setLanguage(say("zh-CN", "en"));
+      location.reload();
+    });
+  }
+
+  let routeKey = "";
+  let routeController;
+  const token = review ? originalPracticeToken() : null;
+  const bank = fetch(`/api/original-practice/${encodeURIComponent(code)}${review ? "?review=1" : ""}`, {
+    headers: review && token ? { Authorization: `Bearer ${token}` } : {},
+    cache: "no-store",
+  }).then(async (response) => ({
+    status: response.status,
+    data: response.ok ? (await response.json()).data : null,
+  })).catch(() => ({ status: 0, data: null }));
+
+  async function refreshRoute({ focus = false, force = false } = {}) {
+    const params = new URLSearchParams(location.search);
+    const viewName = params.get("view");
+    if (!standalone && viewName && viewName !== "practice") return;
     const mock = params.get("mock");
-    if (code === "0625" && mock) {
-      const set = params.get("set") || "1";
-      if (!mockPapers.some((paper) => String(paper.number) === mock && String(paper.set ?? 1) === set)) {
-        statusText(say("This mock paper is unavailable.", "这份模拟卷暂不可用。"), true);
+    const set = params.get("set") || "1";
+    const target = location.hash.slice(1);
+    const topicId = params.get("topic") || (standalone ? target : "");
+    const currentKey = JSON.stringify([mock, set, topicId, chinese]);
+    if (!force && routeKey === currentKey) return;
+    routeKey = currentKey;
+    routeController?.abort();
+    routeController = new AbortController();
+    const { signal } = routeController;
+    downloads.replaceChildren();
+    downloads.hidden = true;
+    mockList.replaceChildren();
+    mockList.hidden = true;
+    topicsNav.replaceChildren();
+    topicsNav.hidden = true;
+    root.append(topicsNav);
+    content.replaceChildren();
+    root.append(content);
+    reviewLink.hidden = true;
+    localizeHeading();
+    if (focus) title.focus();
+    statusText(say("Loading practice…", "正在加载练习…"));
+    try {
+      const response = await bank;
+      if (signal.aborted) return;
+      if (response.status === 401 || response.status === 403) {
+        statusText(say("Sign in as an administrator to view draft material.", "请以管理员身份登录以查看草稿。"), true);
         return;
       }
-      await renderPhysicsMock({ ...view, number: mock, set, review, token });
-      statusText("");
-      return;
-    }
-    renderMockSuites(mockPapers);
-    if (topics.length === 0) {
-      if (mockPapers.length) { statusText(""); return; }
-      if (review) {
-        statusText(bankStatus === "missingBank"
-          ? say("Upload this subject’s draft bank to private storage, then refresh this page.", "请将该科目题库草稿上传至私有存储，然后刷新此页。")
-          : say("This subject’s editorial bank has no draft material.", "该科目的教研题库暂无草稿。"));
-      } else {
-        statusText(say("No practice material has been published for this subject yet.", "该科目暂未发布考试练习。"));
-        void offerEditorialPreview();
+      if (response.status === 404) {
+        statusText(say("Exam practice is unavailable for this subject.", "此科目暂未提供考试练习。"));
+        return;
       }
-      return;
+      if (!response.data) throw new Error("Practice request failed.");
+      const { subject, topics, status: bankStatus, mockPapers = [] } = response.data;
+      localizeHeading(subject);
+      const { showIndex, renderNoteDownload, ...paperDownloads } = practiceDownloads(subject, topics);
+      const view = {
+        container: content, node, say, localized, diagramUrl, renderTable, statusText, signal, ...paperDownloads,
+        backHref: routeHref(), resetView: () => { void refreshRoute({ force: true, focus: true }); },
+      };
+      if (code === "0625" && mock) {
+        if (!mockPapers.some((paper) => String(paper.number) === mock && String(paper.set ?? 1) === set)) {
+          statusText(say("This mock paper is unavailable.", "这份模拟卷暂不可用。"), true);
+          return;
+        }
+        await renderPhysicsMock({ ...view, number: mock, set, review, token });
+        if (!signal.aborted) statusText("");
+        return;
+      }
+      const paperTopic = code === "0625" && findPhysicsTopicPaper(topics, topicId);
+      if (!paperTopic) renderMockSuites(mockPapers);
+      if (topics.length === 0) {
+        if (mockPapers.length) { statusText(""); return; }
+        if (review) {
+          statusText(bankStatus === "missingBank"
+            ? say("Upload this subject’s draft bank to private storage, then refresh this page.", "请将该科目题库草稿上传至私有存储，然后刷新此页。")
+            : say("This subject’s editorial bank has no draft material.", "该科目的教研题库暂无草稿。"));
+        } else {
+          statusText(say("No practice material has been published for this subject yet.", "该科目暂未发布考试练习。"));
+          void offerEditorialPreview(signal);
+        }
+        return;
+      }
+      statusText(review ? say("Editorial preview. Draft material is visible only to administrators.", "教研预览。草稿仅对管理员可见。") : "");
+      if (paperTopic) {
+        runTopicPaper(paperTopic, view, renderNoteDownload);
+        return;
+      }
+      renderTopicDirectory(topics, topicId || target, renderNoteDownload);
+      showIndex();
+    } catch (_error) {
+      if (!signal.aborted) statusText(say("Could not load practice. Refresh the page to try again.", "无法加载练习，请刷新页面重试。"), true);
     }
-    statusText(review ? say("Editorial preview. Draft material is visible only to administrators.", "教研预览。草稿仅对管理员可见。") : "");
-    const topicId = params.get("topic") || location.hash.slice(1);
-    const paperTopic = code === "0625" && findPhysicsTopicPaper(topics, topicId);
-    if (paperTopic) {
-      element("originalMockPapers").hidden = true;
-      runTopicPaper(paperTopic, view, renderNoteDownload);
-      return;
-    }
-    renderTopicDirectory(topics, topicId, renderNoteDownload);
-    showIndex();
-  } catch (_error) {
-    statusText(say("Could not load practice. Refresh the page to try again.", "无法加载练习，请刷新页面重试。"), true);
   }
+
+  if (!standalone) {
+    root.addEventListener("click", (event) => {
+      const link = event.target.closest("a[data-practice-route]");
+      if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.pushState(null, "", link.href);
+      void refreshRoute({ focus: true });
+    });
+    window.addEventListener("popstate", () => { void refreshRoute(); });
+    window.addEventListener("alevel:languagechange", () => {
+      chinese = i18n.getLanguage() === "zh-CN";
+      void refreshRoute();
+    });
+  }
+  void refreshRoute();
+  return { refreshRoute };
 }
 
-void main();
+const standaloneRoot = document.querySelector("[data-original-practice-page]");
+if (standaloneRoot) {
+  const subjectCode = new URLSearchParams(location.search).get("subject") || "0625";
+  mountOriginalPractice(standaloneRoot, { subjectCode, standalone: true });
+}

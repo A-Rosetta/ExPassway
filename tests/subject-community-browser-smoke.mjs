@@ -44,6 +44,16 @@ const thread = { id: "fixture-thread", title: "Counting strategies", tags: ["com
 const subjectThread = { ...thread, id: "fixture-physics-thread", title: "Comparing fields", subjectCode: "0625", tags: ["topic"] };
 const body = "Split the objects by parity.";
 const subjectCodes = ["0455", "0610", "0620", "0625", "0654", "9618", "9696", "9700", "9701", "9702", "9708"];
+const practiceSubjects = new Map([
+  ["0625", { qualification: "IGCSE", name: { en: "Physics", zh: "物理" }, examYears: [2026, 2027, 2028] }],
+  ["9618", { qualification: "AS & A Level", name: { en: "Computer Science", zh: "计算机科学" }, examYears: [2027, 2028, 2029] }],
+]);
+const practiceRequests = new Map();
+const practiceTopic = {
+  id: "fixture-practice-topic", paperType: "theory", sectionCode: "1",
+  title: { en: "Motion practice", zh: "运动练习" },
+  questions: [],
+};
 const unavailableThresholdRequest = (url) => url.pathname === "/api/catalog/subjects/9702/china-thresholds"
   && url.searchParams.get("year") === "2024" && url.searchParams.get("season") === "May/June";
 let retired = false;
@@ -72,6 +82,12 @@ try {
     }
     let data = {};
     if (pathname === "/api/auth/me") data = user;
+    else if (pathname.startsWith("/api/original-practice/")) {
+      const code = pathname.split("/").at(-1);
+      assert.ok(practiceSubjects.has(code), `Unexpected practice bank for ${code}`);
+      practiceRequests.set(code, (practiceRequests.get(code) || 0) + 1);
+      data = { subject: { code, ...practiceSubjects.get(code) }, topics: [practiceTopic] };
+    }
     else if (pathname === "/api/catalog/subjects") data = [subject];
     else if (!publicOnly && pathname === "/api/catalog/subjects/0625/overview") data = {
       subject, resources: [syllabus, expiredSyllabus, thresholds, textbook], papers: retired ? [] : [pastPaper], questions: [],
@@ -147,6 +163,20 @@ try {
   assert.equal(await page.locator("#homeByod").count(), 0);
   await physicsCard.click();
   await page.waitForURL(`${base}/pages/subject.html?subject=0625`);
+  const navigation = page.getByRole("tablist", { name: "Subject sections" });
+  const practiceTab = navigation.getByRole("tab", { name: "Exam practice" });
+  const syllabusTabButton = navigation.getByRole("tab", { name: "Syllabus" });
+  const thresholdTabButton = navigation.getByRole("tab", { name: "Grade thresholds" });
+  const forumTabButton = navigation.getByRole("tab", { name: "Subject discussions" });
+  const practicePanel = page.getByRole("tabpanel", { name: "Exam practice" });
+  await practicePanel.getByRole("link", { name: /Motion practice/ }).waitFor();
+  assert.equal(await practiceTab.getAttribute("aria-selected"), "true");
+  assert.equal(await page.locator("iframe").count(), 0);
+  await capture("subject-exam-practice-desktop.png");
+  await practiceTab.press("ArrowRight");
+  assert.equal(await syllabusTabButton.getAttribute("aria-selected"), "true");
+  assert.equal(new URL(page.url()).pathname, "/pages/subject.html");
+  assert.equal(await practicePanel.count(), 0);
   const syllabusPanel = page.getByRole("tabpanel", { name: "Syllabus" });
   await syllabusPanel.getByRole("heading", { name: "Exam years 2026–2028" }).waitFor();
   assert.equal(await page.title(), "Physics · Subject hub");
@@ -157,25 +187,17 @@ try {
   assert.equal(await currentEdition.evaluate((details) => details.open), true);
   assert.equal(await syllabusPanel.locator("details[open]").count(), 1);
   assert.equal(await page.locator("#subjectReadiness").getByText(/Syllabus|Grade thresholds/).count(), 0);
-  assert.match(await page.getByRole("link", { name: "Exam practice" }).getAttribute("href"), /original-practice\.html\?subject=0625$/);
   const heroActions = page.locator(".subject-hero__actions");
   await heroActions.getByRole("link", { name: "Study my document" }).waitFor();
-  const navigation = page.locator(".subject-navigation");
-  const practiceLink = navigation.getByRole("link", { name: "Exam practice" });
-  const syllabusTabButton = navigation.getByRole("tab", { name: "Syllabus" });
-  const thresholdTabButton = navigation.getByRole("tab", { name: "Grade thresholds" });
-  const forumTabButton = navigation.getByRole("tab", { name: "Subject discussions" });
   const assertNavigation = async () => {
-    const [practice, syllabus, thresholds, forum] = await Promise.all(
-      [practiceLink, syllabusTabButton, thresholdTabButton, forumTabButton].map((control) => control.boundingBox()),
-    );
-    assert.ok(practice.x + practice.width <= syllabus.x);
-    assert.ok(syllabus.x + syllabus.width <= thresholds.x);
-    assert.ok(thresholds.x + thresholds.width <= forum.x);
-    assert.ok(Math.abs(practice.y + practice.height / 2 - (forum.y + forum.height / 2)) <= 1);
+    const tabs = await navigation.getByRole("tab").all();
+    const bounds = await Promise.all(tabs.map((tab) => tab.boundingBox()));
+    const gaps = bounds.slice(1).map((tab, index) => tab.x - bounds[index].x - bounds[index].width);
+    assert.ok(gaps.every((gap) => gap > 0 && Math.abs(gap - gaps[0]) < 1));
+    assert.ok(bounds.every((tab) => Math.abs(tab.y - bounds[0].y) < 1));
+    assert.equal(await thresholdTabButton.evaluate((tab) => tab.nextElementSibling.dataset.view), "forum");
   };
   await assertNavigation();
-  assert.equal(await practiceLink.evaluate((link) => getComputedStyle(link).backgroundImage.match(/radial-gradient/g)?.length), 3);
   const actionYs = await heroActions.locator(".btn-secondary").evaluateAll((items) => items.map((item) => item.getBoundingClientRect().y));
   assert.ok(Math.max(...actionYs) - Math.min(...actionYs) < 4);
   await currentEdition.locator(".syllabus-topic p").first().waitFor();
@@ -222,12 +244,12 @@ try {
   await page.locator("#communityThreadDetail").getByText("Compare the direction of the field at A and B.").waitFor();
   assert.equal(await page.locator("#communitySyllabusCode").inputValue(), subject.code);
 
-  await page.goto(`${base}/pages/subject.html?subject=9696&view=textbooks`);
+  await page.goto(`${base}/pages/subject.html?subject=9696&view=syllabus`);
   assert.equal(await page.getByRole("tab", { name: "Syllabus" }).getAttribute("aria-selected"), "true");
   await page.getByRole("heading", { name: "Exam years 2027–2029" }).waitFor();
   assert.equal(await page.getByRole("heading", { name: "Exam years 2025–2026" }).count(), 0);
   await page.getByRole("heading", { name: "Additional A Level topics" }).waitFor();
-  assert.equal(await page.getByRole("link", { name: "Exam practice" }).count(), 0);
+  assert.equal(await practiceTab.count(), 1);
 
   await page.goto(`${base}/pages/subject.html?subject=0625&view=papers&paper=${pastPaper.slug}`);
   await page.getByText(pastPaper.slug, { exact: true }).waitFor();
@@ -248,9 +270,10 @@ try {
 
   retired = true;
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.reload();
+  await page.goto(`${base}/pages/subject.html?subject=0625&view=papers&paper=${pastPaper.slug}`);
   await page.getByText("Past papers are no longer available", { exact: false }).waitFor();
   assert.equal(await page.getByRole("tab", { name: "Past papers" }).count(), 0);
+  await practicePanel.getByRole("link", { name: /Motion practice/ }).waitFor();
   assert.equal(await page.locator("#subjectOriginalPractice").count(), 0);
   assert.equal(await page.getByRole("link", { name: "Original practice and notes" }).count(), 0);
   const byod = page.getByRole("link", { name: "Study my document" });
@@ -326,6 +349,7 @@ try {
   await lookupDialog.getByRole("button", { name: "Close component lookup" }).click();
   await page.locator("#subjectLanguage").click();
   await page.getByRole("heading", { name: "物理", level: 1 }).waitFor();
+  await page.getByRole("tabpanel", { name: "考试练习" }).getByRole("link", { name: /运动练习/ }).waitFor();
   assert.equal(await page.title(), "物理 · 学科中心");
   await page.getByRole("button", { name: "中国卷别快查" }).click();
   const chineseLookup = page.getByRole("dialog", { name: "中国卷别快查" });
@@ -347,15 +371,21 @@ try {
   publicOnly = true;
   for (const code of subjectCodes) {
     await page.goto(`${base}/pages/subject.html?subject=${code}`, { waitUntil: "domcontentloaded" });
+    assert.equal(await practiceTab.getAttribute("aria-selected"), "true");
+    if (practiceSubjects.has(code)) {
+      await practicePanel.getByText("Practice by topic", { exact: true }).waitFor();
+    } else {
+      await practicePanel.getByText("No exam practice has been published for this subject yet.").waitFor();
+      assert.equal(practiceRequests.has(code), false);
+    }
+    await assertNavigation();
+    await syllabusTabButton.click();
     const syllabusTab = page.getByRole("tabpanel", { name: "Syllabus" });
     const firstEdition = syllabusTab.locator("details[data-exam-years]").first();
     await firstEdition.waitFor();
     assert.equal(await syllabusTab.locator("details[open]").count(), 1);
     await firstEdition.locator(".syllabus-topic p").first().waitFor();
-    const examPractice = page.getByRole("link", { name: "Exam practice" });
-    if (["0625", "9618"].includes(code)) {
-      assert.match(await examPractice.getAttribute("href"), new RegExp(`original-practice\\.html\\?subject=${code}$`));
-    } else assert.equal(await examPractice.count(), 0);
+    assert.equal(await practiceTab.getAttribute("aria-selected"), "false");
     assert.equal(await syllabusTab.getByRole("link").count(), 0);
     assert.equal(await page.getByRole("tab", { name: "Textbooks" }).count(), 0);
     await page.getByRole("tab", { name: "Grade thresholds" }).click();

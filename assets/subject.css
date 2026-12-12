@@ -21,24 +21,13 @@
 .subject-status { min-height: 22px; margin: 18px 0 8px; color: var(--text-muted, #687386); }
 .subject-status:empty, .subject-components:empty { display: none; }
 .subject-status.bad { color: #b94343; }
-.subject-navigation { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; border-bottom: 1px solid var(--line, #dfe3ea); }
-.subject-tabs { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 2px 4px; min-width: 0; }
+.subject-tabs { display: flex; flex-wrap: wrap; gap: 2px 8px; border-bottom: 1px solid var(--line, #dfe3ea); }
 .subject-tabs .subject-tab { flex: 0 0 auto; width: auto; border: 0; border-bottom: 3px solid transparent; padding: 14px 16px; background: transparent; color: inherit; cursor: pointer; font: inherit; white-space: nowrap; overflow-wrap: normal; }
 .subject-tabs .subject-tab.is-active { border-bottom-color: var(--accent); color: var(--accent); font-weight: 700; }
 .subject-tabs .subject-tab[hidden] { display: none; }
-.subject-forum-tab { margin-inline-start: auto; }
-.subject-hub-page .subject-navigation .subject-practice-link:not([hidden]) {
-  display: inline-flex;
-  align-items: center;
-  width: auto;
-  white-space: nowrap;
-  background-image:
-    radial-gradient(ellipse at 0% 10%, var(--glow-green), transparent 73%),
-    radial-gradient(ellipse at 100% 10%, var(--glow-mauve), transparent 73%),
-    radial-gradient(ellipse at 45% 115%, var(--glow-pink), transparent 73%);
-  box-shadow: var(--surface-shadow-small), 0 0 14px color-mix(in srgb, var(--glow-mauve), transparent 40%);
-}
 .subject-view { padding-top: 24px; }
+.subject-view[hidden] { display: none; }
+.subject-practice-message { margin: 0; padding: 20px; border: 1px solid var(--line, #dfe3ea); border-radius: 12px; background: var(--surface-raised, #fff); color: var(--text-muted); }
 .subject-resource-section { margin-bottom: 14px; border: 1px solid var(--line, #dfe3ea); border-radius: 12px; background: var(--surface-raised, #fff); }
 .subject-resource-summary { display: flex; align-items: center; gap: 14px; padding: 20px; list-style: none; cursor: pointer; }
 .subject-resource-summary::-webkit-details-marker { display: none; }
@@ -183,15 +172,13 @@
   .paper-toolbar label { min-width: 0; flex: 1; }
 }
 @media (max-width: 540px) {
-  .subject-navigation { gap: 4px 8px; }
   .subject-tabs {
     display: grid;
-    flex-basis: 0;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
+    gap: 4px;
   }
   .subject-tabs .subject-tab {
-    margin-inline-start: 0;
     width: 100%;
     padding: 8px clamp(4px, 1.75vw, 8px);
     font-size: .85rem;
@@ -199,15 +186,6 @@
     text-align: center;
     white-space: normal;
     overflow-wrap: anywhere;
-  }
-  .subject-hub-page .subject-navigation .subject-practice-link:not([hidden]) {
-    justify-content: center;
-    max-width: 81px;
-    padding: 7px 9px;
-    font-size: .85rem;
-    line-height: 1.2;
-    text-align: center;
-    white-space: normal;
   }
 }
 @media (prefers-reduced-motion: reduce) { .session-expand { transition: none; } }

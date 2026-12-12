@@ -8,6 +8,7 @@ import { PHYSICS_MOCK_COMPONENTS, PHYSICS_TOPIC_GROUPS } from "../shared/physics
 
 const root = new URL("../", import.meta.url);
 const entry = "https://physics-course.test/pages/original-practice.html?subject=0625";
+const subjectEntry = "https://physics-course.test/pages/subject.html?subject=0625";
 const bankUrl = "/api/original-practice/0625";
 const copy = (text) => ({ en: text, zh: text });
 const subject = { code: "0625", qualification: "IGCSE", name: copy("Physics"), examYears: [2026, 2027, 2028] };
@@ -62,14 +63,19 @@ const marking = practical.questions.map(({ id, parts }) => ({ id, parts: parts.m
   criteria: Array.from({ length: part.marks }, (_, index) => copy(`Award mark ${index + 1} for this point.`)),
 })) }));
 const csp = (await readFile(new URL("_headers", root), "utf8")).match(/^\s*Content-Security-Policy:\s*(.+)$/m)[1].trim();
-const bundle = await build({
-  entryPoints: [fileURLToPath(new URL("scripts/original-practice.js", root))], bundle: true,
-  format: "iife", platform: "browser", target: "es2022", write: false,
+const bundles = await build({
+  entryPoints: {
+    "original-practice.bundle": fileURLToPath(new URL("scripts/original-practice.js", root)),
+    "subject.bundle": fileURLToPath(new URL("scripts/subject.js", root)),
+  },
+  bundle: true, outdir: "mock-served-scripts", format: "iife", platform: "browser", target: "es2022", write: false,
 });
-const mime = { html: "text/html", css: "text/css", js: "text/javascript" };
+const scripts = new Map(bundles.outputFiles.map((file) => [`/scripts/${file.path.split(/[\\/]/).at(-1)}`, file.text]));
+const mime = { html: "text/html", css: "text/css", js: "text/javascript", svg: "image/svg+xml" };
 const browser = await chromium.launch({ headless: true });
 const errors = [];
 const submissions = [];
+let bankRequests = 0;
 
 async function readPdf(bytes) {
   const loading = getDocument({
@@ -99,8 +105,20 @@ try {
     if (url.origin !== new URL(entry).origin) return route.fulfill({ status: 200, body: "" });
     const path = url.pathname;
     const respond = (data) => route.fulfill({ json: { data } });
-    if (path === bankUrl) return respond({ subject, mockPapers: [...mockPapers, ...secondMock, ...thirdMock], topics, status: "published" });
+    if (path === bankUrl) {
+      bankRequests++;
+      return respond({ subject, mockPapers: [...mockPapers, ...secondMock, ...thirdMock], topics, status: "published" });
+    }
     if (path === "/api/original-practice/9618") return respond({ subject: computerScience, topics: legacyTopics.slice(0, 1), status: "published" });
+    if (path === "/api/auth/me") return respond({ id: "learner", role: "student" });
+    if (path === "/api/meta/cambridge-transition") return respond({ legacyPapersAvailable: false });
+    if (path === "/api/discussions") return respond([]);
+    if (path === "/api/chat/conversations") return respond([]);
+    if (path === "/api/byod/status") return respond({ previewAvailable: false });
+    if (path === "/api/catalog/subjects/0625/overview") return respond({
+      subject: { ...subject, board: "CIE", name: "Physics", nameZh: "物理" },
+      components: [], resources: [], papers: [], questions: [], readiness: {},
+    });
     if (path === `${bankUrl}/mocks/1`) return respond(url.searchParams.get("set") === "2" ? { ...mcq, ...secondMock[0] } : mcq);
     if (path === `${bankUrl}/mocks/6`) return respond(practical);
     if (path.endsWith("/submit")) {
@@ -110,17 +128,18 @@ try {
       const results = mcq.questions.map(({ id }, index) => ({ id, correctIndex: 0, earned: choices[index] === 0 ? 1 : 0, explanation: copy("Worked MCQ explanation.") }));
       return respond({ mode: "automatic", score: results.reduce((sum, item) => sum + item.earned, 0), marking: results });
     }
-    if (path === "/scripts/original-practice.bundle.js") {
-      return route.fulfill({ contentType: mime.js, body: bundle.outputFiles[0].text });
-    }
-    if (!/^\/(pages|scripts|assets)\/[\w.-]+\.(html|css|js)$/.test(path)) return route.fulfill({ status: 404 });
+    if (scripts.has(path)) return route.fulfill({ contentType: mime.js, body: scripts.get(path) });
+    if (path === "/scripts/china-component-guide.bundle.js") return route.fulfill({ contentType: mime.js, body: "" });
+    if (!/^\/(pages|scripts|assets)\/[\w.-]+\.(html|css|js|svg)$/.test(path)) return route.fulfill({ status: 404 });
     return route.fulfill({ headers: { "Content-Security-Policy": csp }, contentType: mime[path.split(".").at(-1)],
       body: await readFile(new URL(path.slice(1), root)) });
   });
   const page = await context.newPage();
   await page.clock.install();
   page.on("pageerror", (error) => errors.push(error.message));
-  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(`${message.text()} ${message.location().url}`);
+  });
   const openCourse = async () => {
     await page.goto(entry);
     await page.getByRole("heading", { name: "Full mock papers" }).waitFor();
@@ -346,8 +365,69 @@ try {
   await chineseAnswers.waitFor();
   assert.equal(await chineseAnswers.isDisabled(), true);
   assert.equal(await page.getByText("交卷后即可下载答案 PDF。", { exact: true }).isVisible(), true);
+
+  const previousRequests = bankRequests;
+  await page.evaluate(() => {
+    localStorage.setItem("alevel.language", "en");
+    localStorage.setItem("alevel.authToken", "practice-fixture");
+  });
+  await page.goto(subjectEntry);
+  const practice = page.getByRole("tabpanel", { name: "Exam practice" });
+  await practice.getByRole("heading", { name: "Full mock papers" }).waitFor();
+  assert.equal(await page.locator("iframe").count(), 0);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  await page.evaluate(() => { window.inlinePracticeDocument = true; });
+
+  await practice.getByRole("link", { name: /Mechanics topic paper/ }).click();
+  await page.waitForURL(/subject\.html\?subject=0625&view=practice&topic=topic-theory/);
+  await practice.getByRole("heading", { name: "Revision notes" }).waitFor();
+  assert.equal(await page.evaluate(() => document.activeElement.id), "originalTitle");
+  await page.goBack();
+  await practice.getByRole("heading", { name: "Full mock papers" }).waitFor();
+  await page.goForward();
+  await practice.getByRole("heading", { name: "Revision notes" }).waitFor();
+  await practice.getByRole("link", { name: "All papers and topics" }).click();
+  await practice.getByText("Mock 2", { exact: true }).click();
+  await practice.locator(".mock-set[open]").getByRole("link", { name: /Paper 1 ·/ }).last().click();
+  await page.waitForURL(/subject\.html\?subject=0625&view=practice&mock=1&set=2/);
+  await page.getByRole("button", { name: "Start timed paper" }).waitFor();
+  await checkLockedAnswerDownload();
+  await page.emulateMedia({ media: "print" });
+  assert.equal(await page.locator(".subject-hero").isVisible(), false);
+  assert.equal(await page.locator(".subject-tabs").isVisible(), false);
+  await practice.locator("#mock-q40").waitFor();
+  await page.emulateMedia({ media: "screen" });
+  await start();
+  await practice.locator("#mock-q40").scrollIntoViewIfNeeded();
+  const inlineToolbar = await practice.locator(".mock-toolbar").first().boundingBox();
+  const subjectTopbar = await page.locator(".subject-topbar").boundingBox();
+  assert.ok(inlineToolbar.y >= 0 && inlineToolbar.y <= 1 && subjectTopbar.y + subjectTopbar.height <= 0);
+  const choice = practice.locator("#mock-q2").getByRole("radio", { name: "A. One" });
+  await choice.check();
+  await choice.evaluate((radio) => { radio.dataset.sameAttemptElement = "true"; });
+  await page.getByRole("tab", { name: "Syllabus" }).click();
+  assert.equal(await practice.isVisible(), false);
+  assert.equal(new URL(page.url()).searchParams.get("mock"), "1");
+  await page.getByRole("tab", { name: "Exam practice" }).click();
+  assert.equal(await choice.isChecked(), true);
+  assert.equal(await choice.getAttribute("data-same-attempt-element"), "true");
+
+  await page.locator("#subjectLanguage").click();
+  await page.getByRole("button", { name: "交卷", exact: true }).first().waitFor();
+  const selectedChinese = page.locator("#subjectPracticeHost #mock-q2").getByRole("radio", { name: "A. One" });
+  assert.equal(await selectedChinese.isChecked(), true);
+  assert.equal(await chineseAnswers.isDisabled(), true);
+  await page.locator("#subjectLanguage").click();
+  await submit();
+  await practice.getByText("Score 1 / 40", { exact: true }).waitFor();
+  assert.equal(submissions.at(-1).set, "2");
+  assert.equal(submissions.at(-1).choices[1], 0);
+  const inlineAnswers = await save("Save PDF: Answers and marking points", "expassway-exam-practice-0625-mock-2-paper-1-answers.pdf");
+  assert.match(inlineAnswers.text, /Worked MCQ explanation/);
+  assert.equal(await page.evaluate(() => window.inlinePracticeDocument), true, "Paper navigation keeps the same subject document.");
+  assert.equal(bankRequests, previousRequests + 1, "Tab switches and practice routes reuse the original practice bank.");
   assert.deepEqual(errors, []);
-  console.log("Practice browser smoke passed (desktop and mobile, mock sets, topic papers, marking, downloads and print layout).");
+  console.log("Practice browser smoke passed (standalone and subject, navigation, attempt state, marking, downloads and print).");
 } finally {
   await browser.close();
 }

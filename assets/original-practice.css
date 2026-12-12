@@ -2,6 +2,12 @@
   max-width: 1020px;
 }
 
+.original-shell--inline {
+  max-width: none;
+  min-width: 0;
+  --text-muted: var(--muted);
+}
+
 .original-practice-page #originalBack {
   white-space: nowrap;
 }
@@ -50,11 +56,15 @@
   flex-wrap: nowrap;
 }
 
-.original-heading h1 {
+.original-heading :is(h1, h2) {
   margin: 0;
   font-size: clamp(1.9rem, 4.8vw, 2.8rem);
   line-height: 1.12;
   letter-spacing: -.035em;
+}
+
+.original-shell--inline .original-heading h2 {
+  font-size: clamp(1.35rem, 3.2vw, 1.8rem);
 }
 
 .original-heading #originalMeta {
@@ -282,7 +292,8 @@
   padding-block: 8px;
 }
 
-.original-practice-page:has(.mock-paper) .practice-topbar {
+.original-practice-page:has(.mock-paper) .practice-topbar,
+.subject-hub-page:has(#practiceView:not([hidden]) .mock-paper) .subject-topbar {
   position: static;
 }
 
@@ -466,7 +477,8 @@
 @media print {
   @page mock-sheet { size: A4; margin: 13mm; }
 
-  .original-practice-page:has(.mock-paper) {
+  .original-practice-page:has(.mock-paper),
+  .subject-hub-page:has(#practiceView:not([hidden]) .mock-paper) {
     --text: #141414;
     --muted: #343434;
     --line: #929292;
@@ -475,10 +487,12 @@
     color: var(--text);
   }
 
-  .original-practice-page .original-pdf-actions,
-  .original-practice-page .original-pdf-action,
-  .original-practice-page .mock-pdf-hint,
+  .original-shell .original-pdf-actions,
+  .original-shell .original-pdf-action,
+  .original-shell .mock-pdf-hint,
   .original-practice-page:has(.mock-paper) .practice-topbar,
+  .subject-hub-page:has(#practiceView:not([hidden]) .mock-paper) .subject-topbar,
+  .subject-shell:has(#practiceView:not([hidden]) .mock-paper) > :not(#practiceView),
   .original-shell:has(.mock-paper) .original-heading,
   .original-shell:has(.mock-paper) #originalStatus,
   .original-shell:has(.mock-paper) #originalReviewLink,
@@ -493,7 +507,8 @@
     display: none;
   }
 
-  .original-shell:has(.mock-paper) {
+  .original-shell:has(.mock-paper),
+  .subject-shell:has(#practiceView:not([hidden]) .mock-paper) {
     width: auto;
     max-width: none;
     padding: 0;

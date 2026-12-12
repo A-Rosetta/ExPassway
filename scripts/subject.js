@@ -4,9 +4,10 @@ import { originalPracticeSubjects } from "../shared/original-practice-content.js
 import { createThresholdLookup, thresholdSeasons, thresholdYears } from "./china-threshold-lookup.js";
 
 const { getLanguage, setLanguage, t, applyPage } = window.ALevelI18n;
-const requestedCode = new URLSearchParams(location.search).get("subject") || "9618";
-const requestedView = new URLSearchParams(location.search).get("view") || "";
-const requestedPaper = new URLSearchParams(location.search).get("paper") || "";
+const params = new URLSearchParams(location.search);
+const requestedCode = params.get("subject") || "9618";
+const requestedView = params.get("view");
+const requestedPaper = params.get("paper") || "";
 const subjectCode = /^\d{4}$/.test(requestedCode) ? requestedCode : "9618";
 const today = new Date();
 // Cambridge's final exam series ends in November.
@@ -35,6 +36,9 @@ const state = {
   openSessions: new Set(),
   forum: { threads: [], status: "communityLoading" },
 };
+const hasPracticeBank = Object.hasOwn(originalPracticeSubjects, subjectCode);
+let practiceController;
+let practiceLoading = false;
 const localized = (item, fallback = "") => getLanguage() === "zh-CN"
   ? item?.titleZh || item?.nameZh || item?.title || item?.name || fallback
   : item?.title || item?.name || fallback;
@@ -350,12 +354,37 @@ function setupThresholdDirectory() {
   year.addEventListener("change", update);
   season.addEventListener("change", update);
   directory.addEventListener("toggle", update);
-  el("thresholdsTab").addEventListener("click", update);
   window.addEventListener("alevel:languagechange", () => {
     updateLabels();
     update();
   });
   updateLabels();
+  return update;
+}
+function showPracticeMessage(key) {
+  const message = make("p", "subject-practice-message", t(key));
+  message.dataset.i18n = key;
+  message.setAttribute("role", "status");
+  el("subjectPracticeHost").replaceChildren(message);
+}
+async function openPractice() {
+  if (practiceController) {
+    practiceController.refreshRoute();
+    return;
+  }
+  if (practiceLoading || !hasPracticeBank) return;
+  practiceLoading = true;
+  try {
+    const { mountOriginalPractice } = await import("./original-practice.js");
+    if (el("practiceView").hidden) return;
+    const host = el("subjectPracticeHost");
+    host.replaceChildren();
+    practiceController = mountOriginalPractice(host, { subjectCode });
+  } catch {
+    showPracticeMessage("subjectPracticeLoadFailed");
+  } finally {
+    practiceLoading = false;
+  }
 }
 function forumLink(threadId) {
   const params = new URLSearchParams({ subjectCode });
@@ -413,25 +442,80 @@ function renderAll() {
   else el("papersView").replaceChildren();
   status(state.status, state.statusVars, state.failed);
 }
+function setupTabs() {
+  const tabs = [...document.querySelectorAll(".subject-tab")];
+  let authenticated = false;
+  const panels = new Map();
+  for (const tab of tabs) {
+    const view = tab.dataset.view;
+    const panel = el(`${view}View`);
+    panels.set(tab, panel);
+    tab.type = "button";
+    tab.id = `${view}Tab`;
+    tab.setAttribute("aria-controls", panel.id);
+    panel.setAttribute("aria-labelledby", tab.id);
+  }
+  const updateThresholds = setupThresholdDirectory();
+
+  function select(view, updateUrl = false) {
+    const active = tabs.find((tab) => tab.dataset.view === view && !tab.hidden) || tabs[0];
+    for (const tab of tabs) {
+      const selected = tab === active;
+      tab.classList.toggle("is-active", selected);
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      panels.get(tab).hidden = !selected;
+    }
+    const activeView = active.dataset.view;
+    if (updateUrl || (authenticated && view && view !== activeView)) {
+      const url = new URL(location.href);
+      url.searchParams.set("view", activeView);
+      history.replaceState(history.state, "", url);
+    }
+    if (activeView === "practice" && authenticated) void openPractice();
+    if (activeView === "thresholds") updateThresholds();
+  }
+
+  for (const tab of tabs) {
+    tab.addEventListener("click", () => select(tab.dataset.view, true));
+    tab.addEventListener("keydown", (event) => {
+      const visible = tabs.filter((item) => !item.hidden);
+      const index = visible.indexOf(tab);
+      const next = {
+        ArrowLeft: (index + visible.length - 1) % visible.length,
+        ArrowRight: (index + 1) % visible.length,
+        Home: 0,
+        End: visible.length - 1,
+      }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      visible[next].click();
+      visible[next].focus();
+    });
+  }
+  window.addEventListener("popstate", () => select(new URLSearchParams(location.search).get("view")));
+  showPracticeMessage(hasPracticeBank ? "subjectPracticeLoading" : "subjectPracticeUnpublished");
+  select(requestedView === "papers" ? "practice" : requestedView);
+  return () => {
+    authenticated = true;
+    select(new URLSearchParams(location.search).get("view"));
+  };
+}
 function setup() {
-  document.querySelectorAll(".subject-tab").forEach((tab, index) => {
-    tab.type = "button"; tab.tabIndex = index ? -1 : 0; tab.id = `${tab.dataset.view}Tab`; tab.setAttribute("aria-controls", `${tab.dataset.view}View`); el(`${tab.dataset.view}View`).setAttribute("aria-labelledby", tab.id);
-    tab.addEventListener("click", () => { document.querySelectorAll(".subject-tab").forEach((item) => { item.classList.toggle("is-active", item === tab); item.setAttribute("aria-selected", String(item === tab)); item.tabIndex = item === tab ? 0 : -1; }); document.querySelectorAll(".subject-view").forEach((panel) => { panel.hidden = panel.id !== `${tab.dataset.view}View`; }); });
-    tab.addEventListener("keydown", (event) => { if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return; event.preventDefault(); const tabs = [...document.querySelectorAll(".subject-tab:not([hidden])")]; const current = tabs.indexOf(tab); const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (current + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length; tabs[next].click(); tabs[next].focus(); });
-  });
-  setupThresholdDirectory();
+  const activateAfterAuth = setupTabs();
   el("subjectForumOpen").href = forumLink();
   el("openChinaComponentGuide").dataset.subjectCode = subjectCode;
-  if (Object.hasOwn(originalPracticeSubjects, subjectCode)) {
-    const practice = el("subjectExamPractice");
-    practice.href = `./original-practice.html?subject=${subjectCode}`;
-    practice.hidden = false;
-  }
-  el("subjectLanguage").addEventListener("click", () => { setLanguage(getLanguage() === "en" ? "zh-CN" : "en"); renderAll(); });
+  el("subjectLanguage").addEventListener("click", () => {
+    setLanguage(getLanguage() === "en" ? "zh-CN" : "en");
+    renderAll();
+  });
   el("closeQuestion").addEventListener("click", () => el("questionDialog").close()); el("questionDialog").addEventListener("click", (event) => { if (event.target === event.currentTarget) event.currentTarget.close(); });
+  return activateAfterAuth;
 }
 async function init() {
-  if (!token) { location.href = "./login.html"; return; } setup(); status("subjectLoading"); renderAll();
+  if (!token) { location.href = "./login.html"; return; }
+  const activateAfterAuth = setup();
+  status("subjectLoading"); renderAll();
   try {
     await api.getCurrentUser(token);
     void loadForum();
@@ -452,12 +536,10 @@ async function init() {
     }
   } catch (error) { if (unauthorized(error)) return; state.failed = true; status("subjectLoadFailed", { message: error.message }, true); }
   renderAll();
-  if (state.legacyPapersAvailable && requestedView === "papers") {
-    document.querySelector('.subject-tab[data-view="papers"]')?.click();
+  activateAfterAuth();
+  if (state.legacyPapersAvailable && requestedView === "papers" && new URLSearchParams(location.search).get("view") === "papers") {
     const sourceCard = [...document.querySelectorAll(".paper-card")].find((card) => card.dataset.paperSlug === requestedPaper);
     sourceCard?.scrollIntoView({ block: "center" });
   }
-  if (requestedView === "thresholds") el("thresholdsTab").click();
-  if (requestedView === "forum") el("forumTab").click();
 }
 init();
