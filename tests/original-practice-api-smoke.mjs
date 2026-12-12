@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { handleOriginalPracticeRequest } from "../cloudflare/original-practice-api.js";
-import { ORIGINAL_PRACTICE_MAX_BYTES } from "../shared/original-practice-content.js";
+import { originalPracticeBankMaxBytes } from "../shared/original-practice-content.js";
 
 const secret = "test-only-original-practice-auth-secret";
 const key = "editorial/original-practice/0625.json";
@@ -141,7 +141,7 @@ const large = await request("0625", {
   environment: {
     ...env,
     PRIVATE_IMPORTS_BUCKET: {
-      get: () => ({ size: ORIGINAL_PRACTICE_MAX_BYTES + 1, json: () => assert.fail("Oversized body should not be read") }),
+      get: () => ({ size: originalPracticeBankMaxBytes("0625") + 1, json: () => assert.fail("Oversized body should not be read") }),
     },
   },
 });

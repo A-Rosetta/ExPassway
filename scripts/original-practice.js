@@ -1,6 +1,6 @@
 import { createQuestionPaperPdf } from "./paper-export.js";
 import { PHYSICS_TOPIC_GROUPS } from "../shared/physics-0625-blueprint.js";
-import { renderPhysicsMock } from "./physics-mock.js";
+import { renderPhysicsMock, renderPhysicsPaper } from "./physics-mock.js";
 
 const params = new URLSearchParams(location.search);
 const code = params.get("subject") || "0625";
@@ -261,29 +261,62 @@ function renderTopic(topic, index) {
   return article;
 }
 
-function renderPhysicsCourse(topics, mockPapers) {
+function renderMockSuites(mockPapers) {
+  if (!mockPapers.length) return;
   const suite = element("originalMockPapers");
   suite.hidden = false;
-  const paperList = node("div", "mock-paper-grid");
-  for (const paper of mockPapers) {
-    const link = node("a", "mock-paper-card");
-    link.href = `?subject=0625&mock=${paper.number}${review ? "&review=1" : ""}`;
-    link.append(node("strong", "", `Paper ${paper.number} · ${localized(paper.title)}`),
-      node("span", "practice-muted", say(`${paper.minutes} min · ${paper.marks} marks`, `${paper.minutes} 分钟 · ${paper.marks} 分`)));
-    paperList.append(link);
-  }
   suite.append(node("h2", "", say("Full mock papers", "整卷模拟")), node("p", "practice-muted", say(
     "Core: Papers 1 and 3. Extended: Papers 2 and 4. Both routes take either Paper 5 or Paper 6. Paper 5 requires a supervised laboratory.",
     "核心路线做 Paper 1、3，扩展路线做 Paper 2、4。两条路线都从 Paper 5 和 6 中选一卷。Paper 5 需在教师监督下使用实验室。",
-  )), paperList);
+  )));
+  const sets = [...new Set(mockPapers.map((paper) => paper.set ?? 1))].sort((left, right) => left - right);
+  for (const set of sets) {
+    const paperList = node("div", "mock-paper-grid");
+    for (const paper of mockPapers.filter((paper) => (paper.set ?? 1) === set)) {
+      const link = node("a", "mock-paper-card");
+      link.href = `?subject=0625&mock=${paper.number}${set === 1 ? "" : `&set=${set}`}${review ? "&review=1" : ""}`;
+      link.append(node("strong", "", `Paper ${paper.number} · ${localized(paper.title)}`),
+        node("span", "practice-muted", say(`${paper.minutes} min · ${paper.marks} marks`, `${paper.minutes} 分钟 · ${paper.marks} 分`)));
+      paperList.append(link);
+    }
+    if (sets.length === 1) {
+      suite.append(paperList);
+    } else {
+      const setDetails = node("details", "mock-topic-group mock-set");
+      setDetails.open = set === sets[0];
+      setDetails.append(node("summary", "", say(`Mock ${set}`, `第 ${set} 套模拟卷`)), paperList);
+      suite.append(setDetails);
+    }
+  }
+}
+
+function renderTopicPaperCard(topic) {
+  const card = node("a", "mock-paper-card");
+  const choiceCount = topic.questions.filter((question) => question.type === "mcq").length;
+  const writtenCount = topic.questions.length - choiceCount;
+  const summary = topic.paperType === "practical"
+    ? say(`${writtenCount} practical questions`, `${writtenCount} 道实验题`)
+    : say(`${choiceCount} multiple choice · ${writtenCount} structured questions`, `${choiceCount} 道选择题 · ${writtenCount} 道结构题`);
+  card.href = `?subject=0625&topic=${encodeURIComponent(topic.id)}${review ? "&review=1" : ""}`;
+  card.append(node("strong", "", localized(topic.title)), node("span", "practice-muted", summary));
+  return card;
+}
+
+function renderPhysicsTopics(topics, container, topicId) {
+  const paperTopics = topics.filter((topic) => topic.paperType);
+  if (paperTopics.length) {
+    const grid = node("div", "mock-paper-grid");
+    grid.append(...paperTopics.map(renderTopicPaperCard));
+    container.append(grid);
+  }
+  const legacyTopics = topics.filter((topic) => !topic.paperType);
+  if (!legacyTopics.length) return;
   const index = element("originalTopics");
-  const content = element("originalContent");
-  const topicId = params.get("topic") || location.hash.slice(1);
   index.hidden = false;
   index.setAttribute("aria-label", say("Syllabus topics", "考纲主题"));
-  content.append(node("h2", "mock-topic-heading", say("Practice by syllabus topic", "按考纲主题练习")));
+  container.append(index);
   for (const group of PHYSICS_TOPIC_GROUPS) {
-    const entries = topics.filter((topic) => topic.sectionCode.split(".")[0] === group.code);
+    const entries = legacyTopics.filter((topic) => topic.sectionCode.split(".")[0] === group.code);
     if (!entries.length) continue;
     const count = entries.reduce((total, entry) => total + entry.questions.length, 0);
     const label = `${group.code}. ${localized(group.title)}`;
@@ -302,9 +335,60 @@ function renderPhysicsCourse(topics, mockPapers) {
       questionIndex += entry.questions.length;
     }
     list.open = topicId === list.id || entries.some((entry) => entry.id === topicId);
-    content.append(list);
+    container.append(list);
   }
+}
+
+function renderTopicDirectory(topics, topicId) {
+  const directory = node("details", "mock-topic-group original-topic-directory");
+  directory.id = "practiceByTopic";
+  directory.open = Boolean(topicId);
+  directory.append(node("summary", "", say("Practice by topic", "分主题练习")));
+  if (code === "0625") {
+    renderPhysicsTopics(topics, directory, topicId);
+  } else {
+    const index = element("originalTopics");
+    index.hidden = false;
+    index.setAttribute("aria-label", say("Topics", "考点"));
+    directory.append(index);
+    let questionIndex = 0;
+    for (const topic of topics) {
+      const link = node("a", "btn-secondary", localized(topic.title));
+      link.href = `#${topic.id}`;
+      index.append(link);
+      directory.append(renderTopic(topic, questionIndex));
+      questionIndex += topic.questions.length;
+    }
+  }
+  element("originalContent").append(directory);
   if (topicId) element(topicId)?.scrollIntoView();
+}
+
+function runTopicPaper(topic, view) {
+  const questions = topic.questions.slice().sort((left, right) => Number(left.type !== "mcq") - Number(right.type !== "mcq"))
+    .map((question) => question.type === "mcq" ? question : {
+      ...question, marks: totalMarks(question), parts: question.parts.map((part) => ({ ...part, marks: part.criteria.length })),
+    });
+  function submitPaper(choices) {
+    let index = 0;
+    const marking = questions.map(({ id, type, correctIndex, explanation, parts }) => type === "mcq"
+      ? { id, correctIndex, explanation, earned: choices[index++] === correctIndex ? 1 : 0 }
+      : { id, parts });
+    return { mode: "self-assessment", score: marking.reduce((marks, row) => marks + (row.earned ?? 0), 0), marking };
+  }
+  renderPhysicsPaper({
+    ...view, questionText: localized, submitPaper, title: localized(topic.title),
+    paper: { id: topic.id, type: topic.paperType === "theory" ? "mixed" : "structured", questions,
+      marks: questions.reduce((total, question) => total + question.marks, 0), questionCount: questions.length },
+    studyNote: topic.note && renderNote(topic),
+    backHref: `?subject=0625${review ? "&review=1" : ""}#practiceByTopic`,
+  });
+}
+
+function findPhysicsTopicPaper(topics, topicId) {
+  const oldSections = { motion: "1", density: "1", circuits: "4" };
+  const section = oldSections[topicId] || /^(?:practice|syllabus)-([1-6])(?:-|$)/.exec(topicId)?.[1];
+  return topics.find((topic) => topic.paperType && (topic.id === topicId || topic.sectionCode === section));
 }
 
 function toPdfQuestion(question) {
@@ -418,18 +502,21 @@ async function main() {
     back.removeAttribute("data-i18n");
     back.textContent = say("Back to subject", "返回科目页");
     element("originalMeta").textContent = `${subject.qualification} ${subject.code} · ${subject.examYears[0]}–${subject.examYears.at(-1)}`;
+    const view = { container: element("originalContent"), node, say, localized, diagramUrl, renderTable, statusText };
     const mock = params.get("mock");
     if (code === "0625" && mock) {
-      if (!mockPapers.some((paper) => String(paper.number) === mock)) {
+      const set = params.get("set") || "1";
+      if (!mockPapers.some((paper) => String(paper.number) === mock && String(paper.set ?? 1) === set)) {
         statusText(say("This mock paper is unavailable.", "这份模拟卷暂不可用。"), true);
         return;
       }
-      await renderPhysicsMock({ number: mock, review, container: element("originalContent"), node, say, localized,
-        diagramUrl, renderTable, statusText, token });
+      await renderPhysicsMock({ ...view, number: mock, set, review, token });
       statusText("");
       return;
     }
+    renderMockSuites(mockPapers);
     if (topics.length === 0) {
+      if (mockPapers.length) { statusText(""); return; }
       if (review) {
         statusText(bankStatus === "missingBank"
           ? say("Upload this subject’s draft bank to private storage, then refresh this page.", "请将该科目题库草稿上传至私有存储，然后刷新此页。")
@@ -441,28 +528,16 @@ async function main() {
       return;
     }
     statusText(review ? say("Editorial preview. Draft material is visible only to administrators.", "教研预览。草稿仅对管理员可见。") : "");
-    if (code === "0625" && mockPapers.length) {
-      renderPhysicsCourse(topics, mockPapers);
-      exportButton.hidden = !topics.some((topic) => topic.questions.length);
-      exportButton.addEventListener("click", () => exportPdf(subject, topics));
+    const topicId = params.get("topic") || location.hash.slice(1);
+    const paperTopic = code === "0625" && findPhysicsTopicPaper(topics, topicId);
+    if (paperTopic) {
+      element("originalMockPapers").hidden = true;
+      runTopicPaper(paperTopic, view);
       return;
     }
-    const index = element("originalTopics");
-    index.hidden = false;
-    index.setAttribute("aria-label", say("Topics", "考点"));
-    const content = element("originalContent");
-    let questionIndex = 0;
-    for (const topic of topics) {
-      const link = node("a", "btn-secondary", localized(topic.title));
-      link.href = `#${topic.id}`;
-      index.append(link);
-      content.append(renderTopic(topic, questionIndex));
-      questionIndex += topic.questions.length;
-    }
-    exportButton.hidden = questionIndex === 0;
+    renderTopicDirectory(topics, topicId);
+    exportButton.hidden = !topics.some((topic) => topic.questions.length);
     exportButton.addEventListener("click", () => exportPdf(subject, topics));
-    const topicId = params.get("topic") || location.hash.slice(1);
-    if (topicId) element(topicId)?.scrollIntoView();
   } catch (_error) {
     statusText(say("Could not load practice. Refresh the page to try again.", "无法加载练习，请刷新页面重试。"), true);
   }

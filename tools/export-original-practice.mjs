@@ -4,7 +4,7 @@ import { isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   normalizeOriginalPracticeBank,
-  ORIGINAL_PRACTICE_MAX_BYTES,
+  originalPracticeBankMaxBytes,
   originalPracticeSubjects,
 } from "../shared/original-practice-content.js";
 
@@ -33,7 +33,7 @@ try {
   const [source] = sources;
   const bank = normalizeOriginalPracticeBank({ schemaVersion: 1, ...source }, source.code);
   const json = `${JSON.stringify(bank, null, 2)}\n`;
-  if (Buffer.byteLength(json) > ORIGINAL_PRACTICE_MAX_BYTES) throw new Error("Export exceeds the editorial bank size limit.");
+  if (Buffer.byteLength(json) > originalPracticeBankMaxBytes(bank.code)) throw new Error("Export exceeds the editorial bank size limit.");
   if (!dryRun) {
     const output = await outsideCheckout(outputDirectory);
     const temporary = join(output, `.${bank.code}-${randomUUID()}.tmp`);

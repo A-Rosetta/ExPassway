@@ -1,7 +1,7 @@
 import { AuthError, failure, requireCurrentUser, success } from "./auth-api.js";
 import {
   normalizeOriginalPracticeBank,
-  ORIGINAL_PRACTICE_MAX_BYTES,
+  originalPracticeBankMaxBytes,
   originalPracticeSubjects,
 } from "../shared/original-practice-content.js";
 import { PHYSICS_MOCK_COMPONENTS, originalQuestionMarks } from "../shared/physics-0625-blueprint.js";
@@ -14,17 +14,17 @@ function uncached(response) {
 async function loadBank(bucket, code) {
   const object = await bucket?.get(`editorial/original-practice/${code}.json`);
   if (!object) return null;
-  if (object.size > ORIGINAL_PRACTICE_MAX_BYTES) throw new Error("Editorial bank exceeds size limit.");
+  if (object.size > originalPracticeBankMaxBytes(code)) throw new Error("Editorial bank exceeds size limit.");
   return normalizeOriginalPracticeBank(await object.json(), code);
 }
 
 function publicMockPapers(bank, review) {
   return (bank?.mockPapers || []).filter((paper) => review || (paper.approved && paper.questions.every((question) => question.approved)))
-    .sort((left, right) => left.number - right.number);
+    .sort((left, right) => left.set - right.set || left.number - right.number);
 }
 
 function mockSummary(paper) {
-  return { ...PHYSICS_MOCK_COMPONENTS[paper.number], id: paper.id, questionCount: paper.questions.length,
+  return { ...PHYSICS_MOCK_COMPONENTS[paper.number], set: paper.set, id: paper.id, questionCount: paper.questions.length,
     ...(paper.supervisor && { hasSupervisorGuide: true }) };
 }
 
@@ -81,6 +81,7 @@ async function mockResult(request, paper) {
 
 function selectContent(subject, topics, review) {
   const selectedTopics = (topics ?? []).flatMap(({ note, questions, ...topic }) => {
+    if (!review && topic.paperType && (!note?.approved || questions.some((question) => !question.approved))) return [];
     const selectedNote = review || note?.approved === true ? note : null;
     const selectedQuestions = review ? questions : questions.filter((question) => question.approved === true);
     return selectedNote || selectedQuestions.length
@@ -97,8 +98,10 @@ export async function handleOriginalPracticeRequest(request, env) {
   const url = new URL(request.url);
   const match = /^\/api\/original-practice\/(\d{4})(?:\/mocks\/([1-6])(?:\/(submit|setup))?)?\/?$/.exec(url.pathname);
   const [, code, number, action] = match || [];
+  const set = url.searchParams.get("set") ?? "1";
   const subject = originalPracticeSubjects[code];
   if (!subject || (number && code !== "0625")) return uncached(failure(404, "ORIGINAL_SUBJECT_NOT_FOUND", "Subject not found.", method));
+  if (number && !/^[1-3]$/.test(set)) return uncached(failure(404, "ORIGINAL_MOCK_NOT_FOUND", "Mock paper not available.", method));
   if (action === "submit" ? method !== "POST" : method !== "GET" && method !== "HEAD") {
     return uncached(failure(405, "METHOD_NOT_ALLOWED", "Unsupported practice request.", method));
   }
@@ -113,7 +116,7 @@ export async function handleOriginalPracticeRequest(request, env) {
     const bank = await loadBank(env.PRIVATE_IMPORTS_BUCKET, code);
     const papers = publicMockPapers(bank, review);
     if (number) {
-      const paper = papers.find((candidate) => candidate.number === Number(number));
+      const paper = papers.find((candidate) => candidate.number === Number(number) && candidate.set === Number(set));
       if (!paper) return uncached(failure(404, "ORIGINAL_MOCK_NOT_FOUND", "Mock paper not available.", method));
       if (action === "submit") return uncached(success(await mockResult(request, paper), method));
       if (action === "setup") {

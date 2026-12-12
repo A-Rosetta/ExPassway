@@ -3,7 +3,7 @@ import {
   getChinaComponentSession,
   groupChinaRows,
 } from "./china-components.js";
-import { createChinaThresholdLookup, thresholdSeasons, thresholdYears } from "./china-threshold-lookup.js";
+import { createThresholdLookup, thresholdSeasons, thresholdYears } from "./china-threshold-lookup.js";
 
 const subjects = chinaSubjects();
 const isZh = () => window.ALevelI18n?.getLanguage?.() === "zh-CN";
@@ -100,7 +100,7 @@ function makeDialog() {
   const thresholdIntro = create("p", "china-component-threshold-intro");
   thresholdIntro.id = "chinaComponentThresholdIntro";
   thresholds.append(thresholdSummary, thresholdIntro);
-  loadThresholds = createChinaThresholdLookup(thresholds);
+  loadThresholds = createThresholdLookup(thresholds);
   thresholds.addEventListener("toggle", updateThresholds);
   shell.append(header, intro, controls, thresholdShortcut, status, tableWrap, note, thresholds);
   dialog.appendChild(shell);

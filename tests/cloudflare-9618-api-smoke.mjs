@@ -79,8 +79,17 @@ try {
       sourcePage: "https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-advanced/cambridge-international-as-and-a-levels/grade-threshold-tables/june-2026/",
       chinaComponentThresholds: [{ component: "14", maxMarks: 40, grades: { A: 29, B: 25, C: 22, D: 20, E: 18 }, markBasis: "raw", chinaMatch: true }],
       chinaOptionThresholds: [{ option: null, components: ["14", "24", "37", "44", "54"], maxMarks: 260, grades: { "A*": 201, A: 176, B: 151, C: 130, D: 109, E: 88 }, markBasis: "weighted", route: "linear", chinaMatch: true }],
+      componentThresholds: [
+        { component: "11", maxMarks: 40, grades: { A: 27, E: 18 } },
+        { component: "14", maxMarks: 40, grades: { A: 29, E: 18 } },
+      ],
+      optionThresholds: [
+        { option: "BX", components: ["31", "41", "88"], maxMarks: 260, grades: { A: 180 }, route: "staged" },
+        { option: null, components: ["14", "24", "37", "44", "54"], maxMarks: 260, grades: { A: 176 }, route: "linear" },
+      ],
       displayNote: "Raw component marks and weighted option marks use different scales.",
       carryForwardNote: "Check staged routes against the previous examination.",
+      allRegionsCarryForwardNote: "Check the carried-forward component code.",
     })).run();
   const chinaThresholds = await call(handleReadApiRequest, "/api/catalog/subjects/9702/china-thresholds?year=2026&season=May%2FJune");
   assert.equal(chinaThresholds.response.status, 200);
@@ -98,6 +107,20 @@ try {
   assert.deepEqual((await call(handleReadApiRequest, "/api/catalog/subjects/9701/china-thresholds?year=2026&season=May%2FJune")).payload.data,
     { available: false, year: 2026, season: "May/June" });
   assert.equal((await call(handleReadApiRequest, "/api/catalog/subjects/9702/china-thresholds?year=2026&season=summer")).response.status, 400);
+
+  const allRegionsPath = "/api/catalog/subjects/9702/grade-thresholds?year=2026&season=s";
+  assert.deepEqual((await call(handleReadApiRequest, allRegionsPath)).payload.data, { available: false, year: 2026, season: "s" });
+  const allRegionsEnv = { ...env, SUBJECT_RESOURCE_RIGHTS: JSON.stringify({ allRegionThresholds: ["9702/2026/s"] }) };
+  const allRegions = await (await handleReadApiRequest(new Request(`https://expassway.test${allRegionsPath}`), allRegionsEnv)).json();
+  assert.equal(allRegions.data.available, true);
+  assert.deepEqual(allRegions.data.componentThresholds.map(({ component }) => component), ["11", "14"]);
+  assert.deepEqual(allRegions.data.optionThresholds.map(({ components, route }) => [components, route]),
+    [[["31", "41", "88"], "staged"], [["14", "24", "37", "44", "54"], "linear"]]);
+  assert.equal(allRegions.data.carryForwardNote, "Check the carried-forward component code.");
+  assert.equal(allRegions.data.sourceUrl, "");
+  const chinaWithoutChinaGrant = await (await handleReadApiRequest(new Request(`https://expassway.test${allRegionsPath.replace("grade-thresholds", "china-thresholds")}`), allRegionsEnv)).json();
+  assert.equal(chinaWithoutChinaGrant.data.available, false);
+  assert.equal((await call(handleReadApiRequest, allRegionsPath.replace("year=2026", "year=1999"))).response.status, 400);
 
   const gradeThresholdFixture = (code, optionGrades) => db.prepare(`
     INSERT INTO subject_resources(id,subject_code,kind,title,storage_key,content_type,metadata)

@@ -148,6 +148,10 @@
       const params = new URLSearchParams({ year: String(year), season: String(season) });
       return request(`/api/catalog/subjects/${encodeURIComponent(subjectCode)}/china-thresholds?${params}`);
     },
+    async getGradeThresholds(subjectCode, year, season) {
+      const params = new URLSearchParams({ year: String(year), season: String(season) });
+      return request(`/api/catalog/subjects/${encodeURIComponent(subjectCode)}/grade-thresholds?${params}`);
+    },
     async getCatalogPapers(subjectCode) {
       return request(`/api/catalog/subjects/${encodeURIComponent(subjectCode)}/papers`);
     },

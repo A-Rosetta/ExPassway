@@ -4,14 +4,15 @@ Use the [Cambridge cutover runbook](cambridge-cutover.md) for the existing archi
 
 ## Course resources
 
-Configure `SUBJECT_RESOURCE_RIGHTS` as a Worker secret containing JSON after the internal reviewer has confirmed each use. Every omitted entry remains an index listing. Use a subject-resource ID for `downloads` and `directories`, the exact HTTPS URL for `links`, and `<subject>/<year>/<season>` for `thresholds`, with `m`, `s`, or `w` as the season. The download, link, and data permissions are independent.
+Configure `SUBJECT_RESOURCE_RIGHTS` as a Worker secret containing JSON after the internal reviewer has confirmed each use. Every omitted entry remains an index listing. Use a subject-resource ID for `downloads` and `directories`, and use the exact HTTPS URL for `links`. Use `<subject>/<year>/<season>` for China entries in `thresholds` and for all-region entries in `allRegionThresholds`, with `m`, `s`, or `w` as the season. Each permission is independent.
 
 ```json
 {
   "downloads": [],
   "directories": [],
   "links": [],
-  "thresholds": []
+  "thresholds": [],
+  "allRegionThresholds": []
 }
 ```
 

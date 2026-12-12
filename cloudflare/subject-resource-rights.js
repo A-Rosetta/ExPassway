@@ -53,6 +53,10 @@ export function mayShowChinaThresholds(subjectCode, examYear, season, env) {
   return permits(rights(env).thresholds, `${subjectCode}/${examYear}/${SEASONS.get(season)}`);
 }
 
+export function mayShowAllRegionThresholds(subjectCode, examYear, season, env) {
+  return permits(rights(env).allRegionThresholds, `${subjectCode}/${examYear}/${SEASONS.get(season)}`);
+}
+
 export function applySubjectResourceRights(resource, env, subjectCode) {
   const metadata = parseMetadata(resource.metadata);
   const mayDownload = mayDownloadSubjectResource(resource, env);

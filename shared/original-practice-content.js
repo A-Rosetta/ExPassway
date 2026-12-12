@@ -13,6 +13,10 @@ export const originalPracticeSubjects = Object.freeze({
 
 export const ORIGINAL_PRACTICE_MAX_BYTES = 512 * 1024;
 
+export function originalPracticeBankMaxBytes(code) {
+  return code === "0625" ? 2 * 1024 * 1024 : ORIGINAL_PRACTICE_MAX_BYTES;
+}
+
 const SVG_TAGS = new Set(["svg", "g", "rect", "path", "circle", "line", "polyline", "polygon", "text", "title", "desc"]);
 
 function invalid(path) {
@@ -132,6 +136,8 @@ function question(value, path, subject, questionIds) {
 function mockPaper(value, path, questionIds) {
   const entry = object(value, path);
   const component = PHYSICS_MOCK_COMPONENTS[entry.number];
+  const set = entry.set ?? 1;
+  if (![1, 2, 3].includes(set)) invalid(`${path}.set`);
   if (!Number.isInteger(entry.number) || !component) invalid(`${path}.number`);
   const questions = list(entry.questions, `${path}.questions`, 40, (value, questionPath) => {
     const item = question(value, questionPath, "0625", questionIds);
@@ -142,6 +148,7 @@ function mockPaper(value, path, questionIds) {
   if ((component.type === "mcq" && questions.length !== 40)
     || questions.reduce((marks, item) => marks + originalQuestionMarks(item), 0) !== component.marks) invalid(`${path}.marks`);
   return {
+    set,
     number: entry.number,
     id: id(entry.id, `${path}.id`, new Set()),
     ...publication(entry, path),
@@ -163,19 +170,36 @@ export function normalizeOriginalPracticeBank(raw, subjectCode) {
     const topic = object(entry, path);
     const sectionCode = string(topic.sectionCode, `${path}.sectionCode`, 18);
     if (!/^\d+(?:\.\d+)*$/.test(sectionCode)) invalid(`${path}.sectionCode`);
+    const revision = topic.note == null ? null : note(topic.note, `${path}.note`);
+    const questions = list(topic.questions, `${path}.questions`, 100, (value, questionPath) =>
+      question(value, questionPath, subjectCode, questionIds));
+    const paperType = topic.paperType;
+    if (paperType !== undefined) {
+      if (subjectCode !== "0625" || !["theory", "practical"].includes(paperType) || !revision) invalid(`${path}.paperType`);
+      const choiceCount = questions.filter(({ type }) => type === "mcq").length;
+      if (choiceCount !== (paperType === "theory" ? 40 : 0) || questions.length - choiceCount !== 5) invalid(`${path}.questions`);
+    }
     return {
       id: id(topic.id, `${path}.id`, topicIds),
       sectionCode,
       title: localized(topic.title, `${path}.title`),
-      note: topic.note == null ? null : note(topic.note, `${path}.note`),
-      questions: list(topic.questions, `${path}.questions`, 100, (value, questionPath) =>
-        question(value, questionPath, subjectCode, questionIds)),
+      note: revision,
+      questions,
+      ...(paperType && { paperType }),
     };
   });
   if (bank.mockPapers == null) return { schemaVersion: 1, code: subject.code, version: subject.version, topics };
   if (subject.code !== "0625") invalid("mockPapers subject");
-  const mockPapers = list(bank.mockPapers, "mockPapers", 6, (entry, path) => mockPaper(entry, path, questionIds));
-  if (new Set(mockPapers.map(({ number }) => number)).size !== mockPapers.length
+  const mockPapers = list(bank.mockPapers, "mockPapers", 18, (entry, path) => mockPaper(entry, path, questionIds));
+  if (new Set(mockPapers.map(({ number, set }) => `${set}/${number}`)).size !== mockPapers.length
     || new Set(mockPapers.map(({ id }) => id)).size !== mockPapers.length) invalid("mockPapers identities");
+  const normalizeStem = (text) => text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  const practiceStems = new Set(topics.filter((topic) => topic.paperType)
+    .flatMap((topic) => topic.questions.flatMap(({ stem }) => [normalizeStem(stem.en), normalizeStem(stem.zh)])));
+  for (const { questions } of mockPapers) {
+    if (questions.some(({ stem }) => [normalizeStem(stem.en), normalizeStem(stem.zh)].some((text) => text && practiceStems.has(text)))) {
+      invalid("mockPapers reuses a topic paper question");
+    }
+  }
   return { schemaVersion: 1, code: subject.code, version: subject.version, topics, mockPapers };
 }

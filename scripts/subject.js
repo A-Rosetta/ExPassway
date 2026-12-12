@@ -1,7 +1,7 @@
 import { subjectHubDefinition } from "../shared/subject-catalogue.js";
 import { cambridgeSubjectSyllabus } from "../shared/cambridge-subject-resources.js";
 import { originalPracticeSubjects } from "../shared/original-practice-content.js";
-import { createChinaThresholdLookup, thresholdSeasons, thresholdYears } from "./china-threshold-lookup.js";
+import { createThresholdLookup, thresholdSeasons, thresholdYears } from "./china-threshold-lookup.js";
 
 const { getLanguage, setLanguage, t, applyPage } = window.ALevelI18n;
 const requestedCode = new URLSearchParams(location.search).get("subject") || "9618";
@@ -307,7 +307,7 @@ function renderSyllabus() {
 function setupThresholdDirectory() {
   const directory = el("subjectThresholdDirectory");
   const target = el("subjectThresholdResults");
-  const load = createChinaThresholdLookup(target);
+  const load = createThresholdLookup(target, { allRegions: true });
   const year = el("subjectThresholdYear");
   const season = el("subjectThresholdSeason");
   year.append(...thresholdYears.map((value) => new Option(value, value)));

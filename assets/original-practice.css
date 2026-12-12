@@ -152,7 +152,6 @@
 }
 
 .original-mock-papers h2,
-.mock-topic-heading,
 .mock-cover h2 {
   margin: 0;
   font-size: clamp(1.35rem, 3.2vw, 1.8rem);
@@ -206,10 +205,6 @@
   outline-offset: 2px;
 }
 
-.mock-topic-heading {
-  margin: 26px 0 14px;
-}
-
 .mock-topic-group {
   margin-bottom: 10px;
   padding-inline: clamp(12px, 3vw, 24px);
@@ -237,6 +232,16 @@
 
 .mock-topic-group > .original-topic:last-child {
   border-bottom: 0;
+}
+
+.mock-set > .mock-paper-grid,
+.original-topic-directory > .mock-paper-grid {
+  margin-block: 12px;
+}
+
+.mock-set > summary,
+.original-topic-directory > summary {
+  font-weight: 700;
 }
 
 .mock-toolbar {
@@ -320,6 +325,10 @@
 .mock-questions {
   margin-top: 16px;
   scroll-margin-block-start: 110px;
+}
+
+.mock-section-heading {
+  margin: 20px 0 10px;
 }
 
 .mock-question {
@@ -477,6 +486,7 @@
   }
 
   .mock-cover,
+  .mock-section-heading,
   .mock-question h3,
   .mock-answer:has(+ .mock-plot) {
     break-after: avoid;

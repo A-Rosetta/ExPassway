@@ -1,7 +1,7 @@
 import { AuthError, requireCurrentUser } from "./auth-api.js";
 import { SUBJECT_HUBS, subjectHubDefinition, usesSubjectHub } from "../shared/subject-catalogue.js";
 import { cambridgeTransition, retiredCambridgeResponse } from "../shared/cambridge-transition.js";
-import { applySubjectResourceRights, approvedExternalResourceUrl, mayShowChinaThresholds } from "./subject-resource-rights.js";
+import { applySubjectResourceRights, approvedExternalResourceUrl, mayShowAllRegionThresholds, mayShowChinaThresholds } from "./subject-resource-rights.js";
 
 const JSON_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -296,7 +296,7 @@ async function getSubjectOverview(env, subjectCode, transition) {
   };
 }
 
-const CHINA_THRESHOLD_SEASONS = new Map([
+const THRESHOLD_SEASONS = new Map([
   ["May/June", "s"],
   ["February/March", "m"],
   ["October/November", "w"],
@@ -308,8 +308,9 @@ const CHINA_THRESHOLD_SEASONS = new Map([
 const THRESHOLD_GRADES = ["A*", "A", "B", "C", "D", "E"];
 const IGCSE_THRESHOLD_GRADES = [...THRESHOLD_GRADES, "F", "G"];
 const DOUBLE_AWARD_THRESHOLD_GRADES = IGCSE_THRESHOLD_GRADES.map((grade) => grade.repeat(2));
+const THRESHOLD_ROUTES = new Set(["AS", "linear", "staged"]);
 
-function chinaThresholdRows(rows, kind, gradeLabels) {
+function thresholdRows(rows, kind, gradeLabels, allRegions) {
   if (!Array.isArray(rows)) return [];
   return rows.flatMap((row) => {
     if (!row || typeof row !== "object" || !Number.isFinite(Number(row.maxMarks))) return [];
@@ -329,6 +330,7 @@ function chinaThresholdRows(rows, kind, gradeLabels) {
       ...(kind === "component" ? { component } : {
         option: typeof row.option === "string" ? row.option : null,
         components,
+        ...(allRegions && THRESHOLD_ROUTES.has(row.route) ? { route: row.route } : {}),
       }),
       maxMarks: Number(row.maxMarks),
       grades,
@@ -337,8 +339,9 @@ function chinaThresholdRows(rows, kind, gradeLabels) {
   });
 }
 
-async function getChinaComponentThresholds(env, subjectCode, year, season) {
-  if (!mayShowChinaThresholds(subjectCode, year, season, env)) return { available: false, year, season };
+async function getGradeThresholds(env, subjectCode, year, season, allRegions) {
+  const allowed = allRegions ? mayShowAllRegionThresholds : mayShowChinaThresholds;
+  if (!allowed(subjectCode, year, season, env)) return { available: false, year, season };
   const result = await env.DB.prepare(`
     SELECT resource.metadata, subject.qualification
     FROM subject_resources resource
@@ -346,21 +349,23 @@ async function getChinaComponentThresholds(env, subjectCode, year, season) {
     WHERE resource.subject_code = ? AND resource.status = 'published'
       AND subject.active = 1
   `).bind(subjectCode).all();
-  const targetSeason = CHINA_THRESHOLD_SEASONS.get(season);
+  const targetSeason = THRESHOLD_SEASONS.get(season);
+  const componentField = allRegions ? "componentThresholds" : "chinaComponentThresholds";
+  const optionField = allRegions ? "optionThresholds" : "chinaOptionThresholds";
   const match = result.results
     .map((row) => ({ metadata: parseJson(row.metadata, {}), qualification: row.qualification }))
     .find(({ metadata }) => metadata?.resourceType === "grade_threshold"
       && Number(metadata.year) === year
       && metadata.season === targetSeason
-      && metadata.country === "China mainland"
-      && Number(metadata.administrativeZone) === 5);
+      && (allRegions || (metadata.country === "China mainland" && Number(metadata.administrativeZone) === 5))
+      && [metadata[componentField], metadata[optionField]].some((rows) => Array.isArray(rows) && rows.length));
 
   if (!match) return { available: false, year, season };
   const { metadata, qualification } = match;
   const gradeLabels = subjectCode === "0654" ? DOUBLE_AWARD_THRESHOLD_GRADES
     : qualification === "IGCSE" ? IGCSE_THRESHOLD_GRADES : THRESHOLD_GRADES;
-  const componentThresholds = chinaThresholdRows(metadata.chinaComponentThresholds, "component", gradeLabels);
-  const optionThresholds = chinaThresholdRows(metadata.chinaOptionThresholds, "option", gradeLabels);
+  const componentThresholds = thresholdRows(metadata[componentField], "component", gradeLabels, allRegions);
+  const optionThresholds = thresholdRows(metadata[optionField], "option", gradeLabels, allRegions);
   const sourceUrl = approvedExternalResourceUrl(metadata.sourceUrl || metadata.downloadUrl, env);
   const sourcePage = approvedExternalResourceUrl(metadata.sourcePage, env);
   if (!componentThresholds.length && !optionThresholds.length) {
@@ -373,11 +378,15 @@ async function getChinaComponentThresholds(env, subjectCode, year, season) {
     publisher: typeof metadata.publisher === "string" ? metadata.publisher : "Cambridge International Education",
     sourceUrl,
     sourcePage,
-    displayNote: typeof metadata.displayNote === "string" ? metadata.displayNote : "",
-    carryForwardNote: typeof metadata.carryForwardNote === "string" ? metadata.carryForwardNote : "",
+    displayNote: noteText(allRegions ? metadata.allRegionsDisplayNote : metadata.displayNote),
+    carryForwardNote: noteText(allRegions ? metadata.allRegionsCarryForwardNote : metadata.carryForwardNote),
     componentThresholds,
     optionThresholds,
   };
+}
+
+function noteText(note) {
+  return typeof note === "string" ? note : "";
 }
 
 function capabilities(transition) {
@@ -532,19 +541,19 @@ export async function handleReadApiRequest(request, env) {
       return success(await listPublishedSubjects(env.DB, transition), request.method);
     }
 
-    const chinaThresholdMatch = url.pathname.match(/^\/api\/catalog\/subjects\/([^/]+)\/china-thresholds$/);
-    if (chinaThresholdMatch) {
-      const subjectCode = decodeURIComponent(chinaThresholdMatch[1]).trim();
+    const thresholdMatch = url.pathname.match(/^\/api\/catalog\/subjects\/([^/]+)\/(china|grade)-thresholds$/);
+    if (thresholdMatch) {
+      const subjectCode = decodeURIComponent(thresholdMatch[1]).trim();
       const yearValue = url.searchParams.get("year") || "";
       const season = url.searchParams.get("season") || "";
-      if (!/^\d{4}$/.test(subjectCode) || !/^\d{4}$/.test(yearValue) || !CHINA_THRESHOLD_SEASONS.has(season)) {
+      if (!/^\d{4}$/.test(subjectCode) || !/^\d{4}$/.test(yearValue) || !THRESHOLD_SEASONS.has(season)) {
         return failure(400, "INVALID_INPUT", "Subject, year, or examination series is invalid.", request.method);
       }
       const year = Number(yearValue);
       if (year < 2000 || year > 2099) {
         return failure(400, "INVALID_INPUT", "Year must be between 2000 and 2099.", request.method);
       }
-      return success(await getChinaComponentThresholds(env, subjectCode, year, season), request.method);
+      return success(await getGradeThresholds(env, subjectCode, year, season, thresholdMatch[2] === "grade"), request.method);
     }
 
     const subjectOverviewMatch = url.pathname.match(/^\/api\/catalog\/subjects\/([^/]+)\/overview$/);

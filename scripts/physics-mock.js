@@ -1,12 +1,34 @@
-export async function renderPhysicsMock({ number, review, token, container, node, say, localized, diagramUrl, renderTable, statusText }) {
+export async function renderPhysicsMock({ number, set = "1", review, token, ...view }) {
   const url = `/api/original-practice/0625/mocks/${number}`;
-  const query = review ? "?review=1" : "";
+  const query = new URLSearchParams();
+  if (set !== "1") query.set("set", set);
+  if (review) query.set("review", "1");
+  const suffix = query.size ? `?${query}` : "";
   const headers = review && token ? { Authorization: `Bearer ${token}` } : {};
-  const response = await fetch(url + query, { cache: "no-store", headers });
-  if (!response.ok) throw new Error("Mock paper unavailable");
-  const { data: paper } = await response.json();
-  const title = `Paper ${paper.number} · ${localized(paper.title)}`;
-  const storageKey = `expassway.mock.${paper.id}`;
+  async function request(path = "", options = {}) {
+    const response = await fetch(url + path + suffix, {
+      cache: "no-store", ...options, headers: { ...headers, ...options.headers },
+    });
+    if (!response.ok) throw new Error("Mock paper unavailable");
+    return (await response.json()).data;
+  }
+  const paper = await request();
+  const title = `Paper ${paper.number} · ${view.localized(paper.title)}`;
+  renderPhysicsPaper({
+    ...view, paper, title: set === "1" ? title : view.say(`Mock ${set} · ${title}`, `第 ${set} 套模拟卷 · ${title}`),
+    backHref: `?subject=0625${review ? "&review=1" : ""}`,
+    questionText: (value) => typeof value === "string" ? value : value.en,
+    renderTable: (table) => view.renderTable({ ...table, headersZh: table.headers }),
+    submitPaper: (choices) => request("/submit", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ choices }),
+    }),
+    loadSetup: paper.hasSupervisorGuide ? async () => (await request("/setup")).supervisor : null,
+  });
+}
+
+export function renderPhysicsPaper({ paper, title, backHref, studyNote, submitPaper, loadSetup, container, node, say, questionText, diagramUrl, renderTable, statusText }) {
+  const timed = paper.minutes > 0;
+  const storageKey = `expassway.${timed ? "mock" : "topic"}.${paper.id}`;
   const emptyAttempt = () => ({ startedAt: 0, finished: false, fields: {}, marks: {} });
   let attempt = emptyAttempt();
   try {
@@ -22,43 +44,53 @@ export async function renderPhysicsMock({ number, review, token, container, node
   const score = node("p", "mock-score");
   score.setAttribute("role", "status");
   const toolbar = node("div", "mock-toolbar");
-  const start = button(say("Start timed paper", "开始计时"));
+  const start = button(timed ? say("Start timed paper", "开始计时") : say("Start paper", "开始作答"));
   const finish = button(say("Submit paper", "交卷"));
   const print = button(say("Print / Save PDF", "打印／存为 PDF"), "btn-secondary");
   const reset = button(say("Start a new attempt", "重新作答"), "btn-secondary");
   const back = node("a", "btn-secondary", say("All papers and topics", "所有试卷和考点"));
-  back.href = `?subject=0625${review ? "&review=1" : ""}`;
+  back.href = backHref;
   toolbar.append(start, finish, print, reset, back, clock);
 
   const sheet = node("article", "mock-paper");
-  const meta = node("p", "practice-muted", say(`${paper.minutes} minutes · ${paper.marks} marks · ${paper.questionCount} questions`, `${paper.minutes} 分钟 · ${paper.marks} 分 · ${paper.questionCount} 题`));
+  const meta = node("p", "practice-muted", [
+    timed ? say(`${paper.minutes} minutes`, `${paper.minutes} 分钟`) : "",
+    say(`${paper.marks} marks`, `${paper.marks} 分`), say(`${paper.questionCount} questions`, `${paper.questionCount} 题`),
+  ].filter(Boolean).join(" · "));
   const heading = node("header", "mock-cover");
   heading.append(node("h2", "", title), meta);
   heading.append(node("p", "", paper.instructions || (paper.type === "mcq"
-    ? "Answer all questions. Choose one answer, A, B, C or D, for each question. Each correct answer scores one mark."
-    : "Answer all questions. Show your working and include units where appropriate. The number of marks is shown for each part.")));
+    ? say("Answer all questions. Choose one answer, A, B, C or D, for each question. Each correct answer scores one mark.", "回答所有问题。每道选择题选出 A、B、C、D 中的一项，答对得一分。")
+    : say("Answer all questions. Show your working and include units where appropriate. The number of marks is shown for each part.", "回答所有问题。请写出过程，并在适当处注明单位。各小问标有分值。"))));
   sheet.append(heading);
+  if (studyNote) sheet.append(studyNote);
   const questions = node("div", "mock-questions");
   const fields = [];
   const results = new Map();
   const labels = new Map();
+  let previousType;
   for (const [index, question] of paper.questions.entries()) {
+    if (paper.type === "mixed" && question.type !== previousType) {
+      questions.append(node("h3", "mock-section-heading", question.type === "mcq"
+        ? say("Section A · Multiple choice", "A 部分 · 选择题") : say("Section B · Structured questions", "B 部分 · 结构题")));
+      previousType = question.type;
+    }
     const card = node("section", "practice-question mock-question");
     card.id = `mock-q${index + 1}`;
-    const caption = paper.type === "mcq" ? `${index + 1}` : `${index + 1} · ${question.marks} marks`;
-    card.append(node("h3", "", caption), node("p", "practice-content-text", question.stem.en));
+    const caption = question.type === "mcq" ? `${index + 1}` : say(`${index + 1} · ${question.marks} marks`, `${index + 1} · ${question.marks} 分`);
+    card.append(node("h3", "", caption), node("p", "practice-content-text", questionText(question.stem)));
     if (question.figure) {
       const figure = node("figure", "practice-image");
       const image = node("img");
       image.src = diagramUrl(question.figure);
-      image.alt = question.figure.alt.en;
+      image.alt = questionText(question.figure.alt);
       figure.append(image);
       card.append(figure);
     }
-    if (question.table) card.append(renderTable({ ...question.table, headersZh: question.table.headers }));
+    if (question.table) card.append(renderTable(question.table));
     if (question.type === "mcq") {
       const choices = node("fieldset", "practice-choice-options");
-      choices.append(node("legend", "practice-muted", "Choose one answer"));
+      choices.append(node("legend", "practice-muted", say("Choose one answer", "选择一项答案")));
       for (const [value, option] of question.options.entries()) {
         const label = node("label", "practice-choice-option");
         const radio = node("input");
@@ -67,7 +99,7 @@ export async function renderPhysicsMock({ number, review, token, container, node
         radio.value = String(value);
         radio.checked = attempt.fields[question.id] === value;
         radio.addEventListener("change", () => { attempt.fields[question.id] = value; save(); });
-        label.append(radio, `${String.fromCharCode(65 + value)}. ${typeof option === "string" ? option : option.en}`);
+        label.append(radio, `${String.fromCharCode(65 + value)}. ${questionText(option)}`);
         choices.append(label);
         fields.push(radio);
       }
@@ -76,7 +108,7 @@ export async function renderPhysicsMock({ number, review, token, container, node
       for (const part of question.parts) {
         const key = `${question.id}/${part.id}`;
         const label = node("label", "mock-answer");
-        label.append(node("span", "practice-content-text", `(${part.id}) ${part.prompt.en}`), node("strong", "", `[${part.marks}]`));
+        label.append(node("span", "practice-content-text", `(${part.id}) ${questionText(part.prompt)}`), node("strong", "", `[${part.marks}]`));
         const answer = node("textarea");
         answer.rows = Math.min(8, Math.max(2, part.marks));
         answer.maxLength = 3000;
@@ -98,7 +130,7 @@ export async function renderPhysicsMock({ number, review, token, container, node
   }
   sheet.append(questions);
   container.replaceChildren(toolbar, score, sheet);
-  if (paper.hasSupervisorGuide) {
+  if (loadSetup) {
     const supervisor = node("details", "mock-supervisor");
     const guidance = node("p", "practice-content-text");
     supervisor.append(node("summary", "", say("Teacher setup and safety (includes reference readings)", "教师准备与安全说明（含参考读数）")), guidance);
@@ -107,9 +139,7 @@ export async function renderPhysicsMock({ number, review, token, container, node
       guidance.dataset.loading = "true";
       guidance.textContent = say("Loading teacher setup…", "正在加载教师准备说明…");
       try {
-        const setup = await fetch(`${url}/setup${query}`, { cache: "no-store", headers });
-        if (!setup.ok) throw new Error("Teacher setup unavailable");
-        guidance.textContent = (await setup.json()).data.supervisor;
+        guidance.textContent = await loadSetup();
         guidance.dataset.loaded = "true";
       } catch {
         guidance.textContent = say("Could not load teacher setup. Reopen this section to retry.", "无法加载教师准备说明，请关闭后重新打开。");
@@ -132,7 +162,8 @@ export async function renderPhysicsMock({ number, review, token, container, node
     finishBelow.hidden = finish.hidden;
     finish.disabled = finishBelow.disabled = requesting;
     reset.hidden = !markSheet;
-    clock.hidden = !active;
+    clock.hidden = !active || (!timed && !attempt.finished);
+    if (attempt.finished) clock.textContent = say("Submitted", "已交卷");
     questions.hidden = !active;
     for (const field of fields) field.disabled = !active || attempt.finished;
   }
@@ -140,22 +171,22 @@ export async function renderPhysicsMock({ number, review, token, container, node
   function gradeView(data) {
     const selections = [];
     const refreshScore = () => {
-      const marks = data.mode === "automatic" ? data.score : selections.filter(({ checked }) => checked).length;
+      const marks = (data.score || 0) + selections.filter(({ checked }) => checked).length;
       score.textContent = `${data.mode === "automatic" ? say("Score", "得分") : say("Self-assessed score", "自评得分")} ${marks} / ${paper.marks}`;
     };
     for (const item of data.marking) {
       const block = results.get(item.id);
       block.hidden = false;
-      if (data.mode === "automatic") {
+      if (Number.isInteger(item.correctIndex)) {
         const verdict = item.earned ? say("Correct", "正确") : say("Correct option", "正确选项");
-        block.replaceChildren(node("strong", "", `${verdict} · ${String.fromCharCode(65 + item.correctIndex)}`), node("p", "", item.explanation.en));
+        block.replaceChildren(node("strong", "", `${verdict} · ${String.fromCharCode(65 + item.correctIndex)}`), node("p", "", questionText(item.explanation)));
         continue;
       }
       block.replaceChildren(node("strong", "", say("Mark your answer against the points below", "逐条核对给分点")));
       for (const part of item.parts) {
         const key = `${item.id}/${part.id}`;
         const fieldset = node("fieldset", "original-rubric");
-        fieldset.append(node("legend", "", `(${part.id}) [${labels.get(key).marks}]`), node("p", "practice-content-text", part.answer.en));
+        fieldset.append(node("legend", "", `(${part.id}) [${labels.get(key).marks}]`), node("p", "practice-content-text", questionText(part.answer)));
         for (const [index, point] of part.criteria.entries()) {
           const markKey = `${key}/${index}`;
           const label = node("label");
@@ -163,7 +194,7 @@ export async function renderPhysicsMock({ number, review, token, container, node
           check.type = "checkbox";
           check.checked = attempt.marks[markKey] === true;
           check.addEventListener("change", () => { attempt.marks[markKey] = check.checked; save(); refreshScore(); });
-          label.append(check, point.en);
+          label.append(check, questionText(point));
           fieldset.append(label);
           selections.push(check);
         }
@@ -180,10 +211,8 @@ export async function renderPhysicsMock({ number, review, token, container, node
     save();
     renderControls();
     try {
-      const choices = paper.type === "mcq" ? paper.questions.map(({ id }) => attempt.fields[id] ?? null) : [];
-      const submission = await fetch(`${url}/submit${query}`, { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ choices }) });
-      if (!submission.ok) throw new Error("Marking unavailable");
-      markSheet = (await submission.json()).data;
+      const choices = paper.questions.filter(({ type }) => type === "mcq").map(({ id }) => attempt.fields[id] ?? null);
+      markSheet = await submitPaper(choices);
       gradeView(markSheet);
       statusText("");
     } catch {
@@ -195,8 +224,7 @@ export async function renderPhysicsMock({ number, review, token, container, node
   }
 
   function tick() {
-    if (!attempt.startedAt) return;
-    if (attempt.finished) { clock.textContent = say("Submitted", "已交卷"); return; }
+    if (!attempt.startedAt || attempt.finished || !timed) return;
     const remaining = Math.max(0, Math.ceil((deadline() - Date.now()) / 1000));
     clock.textContent = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`;
     if (!remaining) void submit();
@@ -210,7 +238,7 @@ export async function renderPhysicsMock({ number, review, token, container, node
   renderControls();
   if (attempt.finished) void submit();
   tick();
-  window.setInterval(tick, 1000);
+  if (timed) window.setInterval(tick, 1000);
 
   function button(text, className = "btn-primary") {
     const result = node("button", className, text);

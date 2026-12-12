@@ -37,7 +37,7 @@ function thresholdTable(title, firstColumn, rows, grades, maximumLabel) {
   return section;
 }
 
-export function createChinaThresholdLookup(target) {
+export function createThresholdLookup(target, { allRegions = false } = {}) {
   const status = element("p", "china-component-threshold-status");
   status.setAttribute("role", "status");
   const tables = element("div", "china-component-threshold-tables");
@@ -54,7 +54,8 @@ export function createChinaThresholdLookup(target) {
     status.textContent = t("subjectThresholdsLoading");
 
     try {
-      const data = await window.ALevelApi.getChinaComponentThresholds(subject.code, year, season);
+      const getThresholds = allRegions ? window.ALevelApi.getGradeThresholds : window.ALevelApi.getChinaComponentThresholds;
+      const data = await getThresholds.call(window.ALevelApi, subject.code, year, season);
       if (current !== request) return;
       const componentRows = data?.componentThresholds || [];
       const optionRows = data?.optionThresholds || [];

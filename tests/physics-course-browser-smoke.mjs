@@ -11,14 +11,30 @@ const entry = "https://physics-course.test/pages/original-practice.html?subject=
 const bankUrl = "/api/original-practice/0625";
 const copy = (text) => ({ en: text, zh: text });
 const subject = { code: "0625", qualification: "IGCSE", name: copy("Physics"), examYears: [2026, 2027, 2028] };
+const computerScience = { code: "9618", qualification: "AS & A Level", name: copy("Computer Science"), examYears: [2027, 2028, 2029] };
 const mockPapers = Object.values(PHYSICS_MOCK_COMPONENTS).map((paper) => ({
   ...paper, id: `test-paper-${paper.number}`, questionCount: paper.type === "mcq" ? 40 : 4,
 }));
+const secondMock = mockPapers.map((paper) => ({ ...paper, set: 2, id: `test-second-${paper.number}` }));
+const thirdMock = mockPapers.map((paper) => ({ ...paper, set: 3, id: `test-third-${paper.number}` }));
 const createMcq = (id, stem) => ({ id, type: "mcq", marks: 1, stem: copy(stem), options: ["One", "Two", "Three", "Four"] });
-const topics = PHYSICS_TOPIC_GROUPS.map(({ code, title }) => ({
+const legacyTopics = PHYSICS_TOPIC_GROUPS.map(({ code, title }) => ({
   id: `topic-${code}`, sectionCode: `${code}.1`, title, note: null,
   questions: [{ ...createMcq(`topic-question-${code}`, `Practice in topic ${code}`), correctIndex: 0, explanation: copy("Explanation") }],
 }));
+const note = { concept: copy("Apply the concept."), example: copy("Calculate an example."), pitfall: copy("Check the units.") };
+const createWritten = (id, stem, graph = false) => ({ id, type: "structured", stem: copy(stem), parts: [{
+  id: "a", prompt: copy("Explain the measurement."), answer: copy("Worked answer for this topic."), criteria: [copy("Award the stated mark.")], graph,
+}] });
+const topics = [
+  ...legacyTopics,
+  { id: "topic-theory", sectionCode: "1", title: copy("Mechanics topic paper"), note, paperType: "theory", questions: [
+    ...Array.from({ length: 40 }, (_, index) => ({ ...createMcq(`paper-topic-mcq-${index}`, `Topical multiple choice ${index + 1}.`), correctIndex: 0, explanation: copy("Topic MCQ explanation.") })),
+    ...Array.from({ length: 5 }, (_, index) => createWritten(`paper-topic-written-${index}`, `Topical structured question ${index + 1}.`)),
+  ] },
+  { id: "topic-practical", sectionCode: "7", title: copy("Experimental skills paper"), note, paperType: "practical", questions:
+    Array.from({ length: 5 }, (_, index) => createWritten(`paper-practical-${index}`, `Topical practical question ${index + 1}.`, index === 0)) },
+];
 const mcq = {
   ...mockPapers[0], questions: Array.from({ length: 40 }, (_, index) => createMcq(`mock-mcq-${index + 1}`, `Question ${index + 1} for the MCQ fixture.`)),
 };
@@ -51,12 +67,13 @@ try {
     if (url.origin !== new URL(entry).origin) return route.fulfill({ status: 200, body: "" });
     const path = url.pathname;
     const respond = (data) => route.fulfill({ json: { data } });
-    if (path === bankUrl) return respond({ subject, mockPapers, topics, status: "published" });
-    if (path === `${bankUrl}/mocks/1`) return respond(mcq);
+    if (path === bankUrl) return respond({ subject, mockPapers: [...mockPapers, ...secondMock, ...thirdMock], topics, status: "published" });
+    if (path === "/api/original-practice/9618") return respond({ subject: computerScience, topics: legacyTopics.slice(0, 1), status: "published" });
+    if (path === `${bankUrl}/mocks/1`) return respond(url.searchParams.get("set") === "2" ? { ...mcq, ...secondMock[0] } : mcq);
     if (path === `${bankUrl}/mocks/6`) return respond(practical);
     if (path.endsWith("/submit")) {
       const { choices } = route.request().postDataJSON();
-      submissions.push({ path, choices });
+      submissions.push({ path, choices, ...(url.searchParams.has("set") ? { set: url.searchParams.get("set") } : {}) });
       if (path === `${bankUrl}/mocks/6/submit`) return respond({ mode: "self-assessment", marking });
       const results = mcq.questions.map(({ id }, index) => ({ id, correctIndex: 0, earned: choices[index] === 0 ? 1 : 0, explanation: copy("Worked MCQ explanation.") }));
       return respond({ mode: "automatic", score: results.reduce((sum, item) => sum + item.earned, 0), marking: results });
@@ -76,12 +93,14 @@ try {
     await page.goto(entry);
     await page.getByRole("heading", { name: "Full mock papers" }).waitFor();
     assert.match(await page.title(), /Physics.*Exam practice/);
-    assert.equal(await page.locator(".mock-paper-grid a").count(), 6);
+    assert.equal(await page.locator("#originalMockPapers .mock-paper-grid a").count(), 18);
+    assert.equal(await page.locator("#practiceByTopic").getAttribute("open"), null);
   };
   const start = () => page.getByRole("button", { name: "Start timed paper" }).click();
   const submit = () => page.getByRole("button", { name: "Submit paper" }).first().click();
 
   await openCourse();
+  await page.getByText("Practice by topic", { exact: true }).click();
   await page.getByRole("link", { name: /1\. Motion, forces and energy/ }).click();
   assert.equal(await page.locator("#syllabus-1").getAttribute("open"), "");
   await page.getByRole("link", { name: /Paper 1 ·/ }).click();
@@ -171,8 +190,51 @@ try {
   await page.getByRole("checkbox", { name: "Award mark 1 for this point." }).first().check();
   await page.getByText("Self-assessed score 1 / 40").waitFor();
   assert.deepEqual(submissions[1], { path: `${bankUrl}/mocks/6/submit`, choices: [] });
+
+  await openCourse();
+  await page.getByText("Practice by topic", { exact: true }).click();
+  await page.getByRole("link", { name: /Mechanics topic paper/ }).click();
+  await page.getByRole("heading", { name: "Revision notes" }).waitFor();
+  await page.getByText("Worked example", { exact: true }).waitFor();
+  await page.getByText("Watch for", { exact: true }).waitFor();
+  assert.equal(await page.locator(".mock-questions").isVisible(), false);
+  await page.getByRole("button", { name: "Start paper" }).click();
+  assert.equal(await page.locator(".mock-question:visible").count(), 45);
+  assert.equal(await page.getByRole("radio").count(), 160);
+  assert.equal(await page.locator("textarea").count(), 5);
+  await page.locator("#mock-q1").getByRole("radio", { name: "A. One" }).check();
+  await page.locator("#mock-q41 textarea").fill("My result with units.");
+  await page.reload();
+  assert.equal(await page.locator("#mock-q41 textarea").inputValue(), "My result with units.");
+  await submit();
+  await page.getByText("Self-assessed score 1 / 45").waitFor();
+  await page.getByRole("checkbox", { name: "Award the stated mark." }).first().check();
+  await page.getByText("Self-assessed score 2 / 45").waitFor();
+  assert.equal(submissions.length, 2, "Topic attempts are marked locally.");
+  await page.getByRole("link", { name: "All papers and topics" }).click();
+  await page.getByRole("link", { name: /Experimental skills paper/ }).click();
+  await page.getByRole("button", { name: "Start paper" }).click();
+  assert.equal(await page.locator(".mock-question:visible").count(), 5);
+  assert.equal(await page.getByRole("radio").count(), 0);
+  await page.getByLabel("Plotting grid").waitFor();
+
+  await openCourse();
+  await page.getByText("Mock 2", { exact: true }).click();
+  await page.locator('.mock-set[open]').getByRole("link", { name: /Paper 1 ·/ }).last().click();
+  await page.waitForURL(/mock=1&set=2/);
+  await start();
+  await submit();
+  await page.getByText("Score 0 / 40", { exact: true }).waitFor();
+  assert.equal(submissions[2].set, "2");
+
+  await page.goto(entry.replace("0625", "9618"));
+  const computerTopics = page.locator("#practiceByTopic");
+  await computerTopics.waitFor();
+  assert.equal(await computerTopics.getAttribute("open"), null);
+  await computerTopics.locator("summary").click();
+  await computerTopics.getByRole("button", { name: "Check answer" }).waitFor();
   assert.deepEqual(errors, []);
-  console.log("Physics course browser smoke passed (desktop and mobile, timed MCQ, practical graph, marking and print layout).");
+  console.log("Practice browser smoke passed (desktop and mobile, mock sets, mixed topic papers, practical graph, marking and print layout).");
 } finally {
   await browser.close();
 }

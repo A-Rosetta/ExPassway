@@ -95,6 +95,24 @@ assert.deepEqual(Object.values(PHYSICS_MOCK_COMPONENTS).map(({ number, minutes, 
 ]);
 assert.equal(normalizeOriginalPracticeBank(physicsBank, "0625").mockPapers.length, 6);
 
+const multiSet = structuredClone(physicsBank);
+const additionalPaper = mockPaper(1, 40, "mcq");
+additionalPaper.set = 2;
+additionalPaper.id += "-new";
+additionalPaper.questions.forEach((item) => { item.id += "-new"; });
+multiSet.mockPapers.push(additionalPaper);
+storage.set("editorial/original-practice/0625.json", multiSet);
+assert.equal((await request("0625/mocks/1")).data.set, 1);
+const setTwo = await request("0625/mocks/1?set=2");
+assert.equal(setTwo.data.set, 2);
+assert.equal(setTwo.data.questions[0].id, additionalPaper.questions[0].id);
+assert.equal((await request("0625/mocks/1?set=3")).status, 404);
+assert.equal((await request("0625/mocks/1?set=4")).status, 404);
+const duplicatePaper = structuredClone(multiSet);
+duplicatePaper.mockPapers.at(-1).set = 1;
+assert.throws(() => normalizeOriginalPracticeBank(duplicatePaper, "0625"), /mockPapers identities/);
+storage.set("editorial/original-practice/0625.json", physicsBank);
+
 const shortMcq = structuredClone(physicsBank);
 paper(shortMcq, 1).questions.pop();
 assert.throws(() => normalizeOriginalPracticeBank(shortMcq, "0625"), /mockPapers\[5\]\.marks/);

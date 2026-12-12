@@ -74,6 +74,11 @@ try {
       subject, resources: [syllabus, expiredSyllabus, thresholds, textbook], papers: retired ? [] : [pastPaper], questions: [],
     };
     else if (pathname.endsWith("/overview")) data = { resources: [], papers: [], questions: [] };
+    else if (!publicOnly && pathname === "/api/catalog/subjects/0625/grade-thresholds") data = {
+      available: searchParams.get("year") === "2026" && searchParams.get("season") === "May/June",
+      year: 2026, season: "May/June",
+      componentThresholds: [{ component: "21", maxMarks: 40, grades: { A: 34 } }, ...thresholds.metadata.chinaComponentThresholds],
+    };
     else if (!publicOnly && pathname === "/api/catalog/subjects/0625/china-thresholds") data = {
       available: searchParams.get("year") === "2026" && searchParams.get("season") === "May/June",
       year: 2026, season: "May/June", sourceUrl: "https://cambridge.example/threshold.pdf", componentThresholds: thresholds.metadata.chinaComponentThresholds,
@@ -138,6 +143,10 @@ try {
   assert.equal(await syllabusPanel.locator("details[open]").count(), 0);
   assert.equal(await page.locator("#subjectReadiness").getByText(/Syllabus|Grade thresholds/).count(), 0);
   assert.match(await page.getByRole("link", { name: "Exam practice" }).getAttribute("href"), /original-practice\.html\?subject=0625$/);
+  const practiceBounds = await page.getByRole("link", { name: "Exam practice" }).boundingBox();
+  const shellBounds = await page.locator(".subject-shell").boundingBox();
+  assert.ok(practiceBounds.width >= 400);
+  assert.ok(Math.abs(practiceBounds.x + practiceBounds.width / 2 - shellBounds.x - shellBounds.width / 2) < 1);
   await currentEdition.locator("summary").click();
   await currentEdition.locator(".syllabus-topic p").first().waitFor();
   assert.equal(await newEdition.evaluate((details) => details.open), false);
@@ -167,6 +176,7 @@ try {
   assert.equal(await thresholdPanel.locator("#subjectThresholdYear").isVisible(), false);
   await thresholdSummary.click();
   await thresholdPanel.getByRole("cell", { name: "35" }).waitFor();
+  await thresholdPanel.getByRole("rowheader", { name: "21", exact: true }).waitFor();
   assert.equal(await thresholdPanel.getByRole("link").count(), 0);
   const thresholdYear = thresholdPanel.locator("#subjectThresholdYear");
   await thresholdYear.selectOption("2025");
@@ -206,6 +216,7 @@ try {
   assert.equal(await chinaThresholdSummary.evaluate((summary) => document.activeElement === summary), true);
   const raw = lookupDialog.getByRole("region", { name: "Individual components (raw marks)" });
   await raw.getByRole("cell", { name: "35" }).waitFor();
+  assert.equal(await raw.getByRole("rowheader", { name: "21", exact: true }).count(), 0);
   await raw.getByRole("columnheader", { name: "F", exact: true }).waitFor();
   await raw.getByRole("columnheader", { name: "G", exact: true }).waitFor();
   await raw.getByRole("cell", { name: "0", exact: true }).waitFor();
