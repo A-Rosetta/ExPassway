@@ -20,6 +20,24 @@
   border-bottom: 1px solid var(--line);
 }
 
+.original-pdf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.original-pdf-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: .9rem;
+}
+
+.original-pdf-action button {
+  white-space: nowrap;
+}
+
 .original-heading h1 {
   margin: 0;
   font-size: clamp(1.9rem, 4.8vw, 2.8rem);
@@ -445,6 +463,8 @@
     color: var(--text);
   }
 
+  .original-practice-page .original-pdf-actions,
+  .original-practice-page .original-pdf-action,
   .original-practice-page:has(.mock-paper) .practice-topbar,
   .original-shell:has(.mock-paper) .original-heading,
   .original-shell:has(.mock-paper) #originalStatus,

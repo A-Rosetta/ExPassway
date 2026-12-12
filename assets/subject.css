@@ -4,10 +4,14 @@
 .subject-topbar__inner { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .subject-actions { display: flex; align-items: center; gap: 8px; }
 .subject-shell { padding: 42px 0 72px; }
-.subject-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: end; padding-bottom: 28px; border-bottom: 1px solid var(--line, #dfe3ea); }
-.subject-hero:has(.readiness-grid:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(180px, 230px); }
-.subject-hero h1 { margin: 4px 0 8px; font-size: clamp(2rem, 4vw, 3.5rem); }
-.subject-subtitle { max-width: 680px; color: var(--text-muted, #687386); font-size: 1.05rem; }
+.subject-hero { display: grid; gap: 18px; padding-bottom: 20px; }
+.subject-hero h1 { margin: 4px 0 10px; font-size: clamp(2rem, 4vw, 3.5rem); }
+.subject-hero__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 24px; }
+.subject-subtitle { margin: 0; color: var(--text-muted, #687386); font-size: 1.05rem; line-height: 1.5; }
+.subject-hero__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.subject-hero__actions > :not([hidden]) { display: inline-flex; align-items: center; width: auto; }
+.subject-hero__actions > [hidden] { display: none; }
+.subject-hero__actions .is-disabled { opacity: .55; cursor: default; pointer-events: none; }
 .readiness-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; }
 .readiness-grid[hidden] { display: none; }
 .readiness-item { border: 1px solid var(--line, #dfe3ea); padding: 12px; background: var(--surface-raised, #fff); }
@@ -15,6 +19,7 @@
 .readiness-item span { color: var(--text-muted, #687386); font-size: .82rem; }
 .readiness-item.is-ready { border-color: #78b89a; }
 .subject-status { min-height: 22px; margin: 18px 0 8px; color: var(--text-muted, #687386); }
+.subject-status:empty, .subject-components:empty { display: none; }
 .subject-status.bad { color: #b94343; }
 .subject-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line, #dfe3ea); }
 .subject-tabs .subject-tab { flex: 0 0 auto; width: auto; border: 0; border-bottom: 3px solid transparent; padding: 14px 16px; background: transparent; color: inherit; cursor: pointer; font: inherit; white-space: nowrap; overflow-wrap: normal; }
@@ -28,15 +33,24 @@
 .subject-resource-summary h2 { margin: 0; font-size: 1.08rem; }
 .subject-resource-summary:focus-visible { outline: 3px solid var(--accent-teal); outline-offset: 4px; border-radius: 12px; }
 .subject-resource-content { padding: 0 20px 20px; }
+.syllabus-download { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 14px; }
+.syllabus-download .btn-secondary { width: auto; }
+.syllabus-download [role="status"]:empty { display: none; }
 .syllabus-note { margin: 0 0 18px; color: var(--text-muted, #687386); }
 .syllabus-stage { margin: 14px 0 0; font-size: 1.1rem; }
 .syllabus-topics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
 .syllabus-topic { padding: 14px 16px; border: 1px solid var(--line, #dfe3ea); border-radius: 12px; }
 .syllabus-topic :is(h3, h4) { margin: 0 0 5px; font-size: 1rem; }
 .syllabus-topic p { margin: 0; color: var(--text-muted, #687386); line-height: 1.55; }
-.subject-toolbar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin: 16px 0 4px; }
-.subject-hub-page .subject-exam-practice:not([hidden]) { display: flex; width: min(100%, 460px); min-height: 48px; margin: 16px auto 0; justify-content: center; align-items: center; text-align: center; }
-.subject-toolbar .is-disabled { opacity: .55; cursor: default; pointer-events: none; }
+.subject-forum { margin-top: 28px; padding: 20px; border: 1px solid var(--line, #dfe3ea); border-radius: 12px; background: var(--surface-raised, #fff); }
+.subject-forum__heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; }
+.subject-forum__heading h2 { margin: 0; font-size: 1.18rem; }
+.subject-forum__list { margin-top: 14px; }
+.subject-forum__list p { margin: 0; color: var(--text-muted, #687386); }
+.subject-forum__threads { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
+.subject-forum__thread { display: grid; gap: 3px; padding-block: 10px 2px; border-top: 1px solid var(--line, #dfe3ea); }
+.subject-forum__thread a { width: fit-content; font-weight: 700; overflow-wrap: anywhere; }
+.subject-forum__thread p { font-size: .85rem; }
 .subject-components { padding-top: 22px; }
 .subject-components h2 { margin: 0 0 12px; }
 .component-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
@@ -133,8 +147,15 @@
 .subject-dialog__content > header { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
 .subject-hub-page :is(.component-card, .readiness-item, .book-card, .paper-card, .question-card, .subject-empty) { border-radius: 16px; box-shadow: var(--surface-shadow-small); }
 .subject-hub-page .subject-dialog__content { background: var(--bg); color: var(--text); border-radius: 18px; }
-@media (max-width: 720px) { .subject-topbar__inner { align-items: flex-start; padding: 12px 0; flex-direction: column; } .subject-actions { width: 100%; overflow-x: auto; } .subject-hero, .subject-hero:has(.readiness-grid:not([hidden])) { grid-template-columns: 1fr; gap: 20px; } .subject-shell { padding-top: 28px; } }
+@media (max-width: 900px) {
+  .subject-hero__row { grid-template-columns: 1fr; }
+  .subject-hero__actions { justify-content: flex-start; }
+}
 @media (max-width: 720px) {
+  .subject-topbar__inner { align-items: flex-start; padding: 12px 0; flex-direction: column; }
+  .subject-actions { width: 100%; overflow-x: auto; }
+  .subject-shell { padding-top: 28px; }
+  .subject-forum { padding: 16px; }
   .subject-tabs .subject-tab { padding-inline: 11px; }
   .subject-resource-summary { gap: 10px; padding: 16px; }
   .subject-resource-content { padding: 0 16px 16px; }

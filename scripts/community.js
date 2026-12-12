@@ -1131,6 +1131,8 @@
     const selection = readJson("alevel.selection", {}) || {};
     return {
       questionKey: params.get("questionKey") || "",
+      threadId: params.get("thread") || "",
+      subjectForum: params.has("subjectCode") && !params.has("questionKey") && !params.has("paper"),
       board: params.get("board") || selection.board || "CIE",
       subject: params.get("subject") || selection.subject || "IGCSE Chemistry",
       subjectCode: params.get("subjectCode") || selection.subjectCode || "",
@@ -1390,7 +1392,7 @@
       ...feed,
       ...paperFilter,
       subject: selectedDiscussionSubject(),
-      paper: state.context.paper || "MCQ",
+      paper: state.context.subjectForum ? "" : (state.context.paper || "MCQ"),
       status: byId("communityStatusFilter").value,
       topic: byId("communityFeedTopic").value,
     };
@@ -1931,7 +1933,9 @@
       location.replace("./login.html");
     });
     if (!isCompetition || competition?.enabled) await loadThreads();
-    if (!isCompetition && !visitorMode && state.context.questionKey && !state.threads.length) {
+    if (!isCompetition && state.context.threadId) {
+      await openThread(state.context.threadId, { scrollIntoView: true });
+    } else if (!isCompetition && !visitorMode && state.context.questionKey && !state.threads.length) {
       openComposer();
     }
   }

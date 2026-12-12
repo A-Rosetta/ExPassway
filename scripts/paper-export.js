@@ -354,15 +354,72 @@ async function writeImageFragment(doc, image, y, section, loadImage, prepared = 
   return y + 6;
 }
 
-async function writeStructuredContent(doc, value, y, section, loadImage, fallbackImages = [], prepared = null) {
+const AUTHORED_LINE_HEIGHT = 6;
+const AUTHORED_GRAPH_WIDTH = 170;
+const AUTHORED_GRAPH_HEIGHT = 95;
+
+function authoredPartHeight(doc, entry) {
+  return textLines(doc, entry.text, CONTENT_WIDTH - 3).length * 5.5
+    + entry.lines * AUTHORED_LINE_HEIGHT + (entry.graph ? AUTHORED_GRAPH_HEIGHT : 0) + 11;
+}
+
+function writeAuthoredPart(doc, entry, y, section) {
+  const width = CONTENT_WIDTH - 3;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  if (y + authoredPartHeight(doc, entry) > PAGE_BOTTOM) {
+    y = addPageHeading(doc, section, true);
+    doc.setFont("helvetica", "normal");
+  }
+  y = writeTextBlock(doc, entry.text, MARGIN + 3, y, width, section);
+  doc.saveGraphicsState();
+  doc.setDrawColor(165);
+  doc.setLineWidth(0.15);
+  for (let line = 0; line < entry.lines; line += 1) {
+    y += AUTHORED_LINE_HEIGHT;
+    doc.line(MARGIN + 3, y, MARGIN + 3 + width, y);
+  }
+  if (entry.graph) {
+    y += 4;
+    const left = MARGIN + 3;
+    for (let x = 0; x <= AUTHORED_GRAPH_WIDTH; x += 5) {
+      doc.setDrawColor(x % 25 === 0 ? 155 : 215);
+      doc.line(left + x, y, left + x, y + AUTHORED_GRAPH_HEIGHT);
+    }
+    for (let row = 0; row <= AUTHORED_GRAPH_HEIGHT; row += 5) {
+      doc.setDrawColor(row % 25 === 0 ? 155 : 215);
+      doc.line(left, y + row, left + AUTHORED_GRAPH_WIDTH, y + row);
+    }
+    y += AUTHORED_GRAPH_HEIGHT;
+  }
+  doc.restoreGraphicsState();
+  return y + 4;
+}
+
+function authoredQuestionOpening(doc, question) {
+  const blocks = question.content?.blocks ?? [];
+  const firstPart = blocks.findIndex(({ type }) => type === "authored-part");
+  const stem = blocks.slice(0, firstPart);
+  if (firstPart < 1 || stem.some(({ type }) => type !== "text")) return 18;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  return 5 + stem.reduce((height, block) => height + 5.5 * textLines(doc, block.text, CONTENT_WIDTH).length + 2, 0)
+    + authoredPartHeight(doc, blocks[firstPart]);
+}
+
+async function writeStructuredContent(doc, value, y, section, loadImage, fallbackImages = [], prepared = null, authoredResponseSpace = false) {
   const normalized = normalizeStructuredDocument(value?.content ?? value);
-  const presentationImages = questionPresentationImages(value);
+  const presentationImages = authoredResponseSpace ? [] : questionPresentationImages(value);
   const images = presentationImages.length ? presentationImages : fallbackImages;
   const entries = images.length ? [] : structuredDisplayBlocks(normalized);
   if (!images.length && !entries.some((entry) => entry.type === "image" || blockText(entry).trim())) {
     throw new Error("Structured content is missing its text and image fragments.");
   }
   for (const entry of entries) {
+    if (authoredResponseSpace && entry.type === "authored-part") {
+      y = writeAuthoredPart(doc, entry, y, section);
+      continue;
+    }
     if (entry.type === "image") {
       y = await writeImageFragment(doc, entry, y, section, loadImage, prepared);
       continue;
@@ -396,6 +453,11 @@ export async function createQuestionPaperPdf(groups, options = {}) {
   let currentSection = null;
   let questionNumber = 0;
   const questionIds = [];
+  if (options.instructions) {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    y = writeTextBlock(doc, options.instructions, MARGIN, y, CONTENT_WIDTH, {}) + 5;
+  }
 
   for (const group of groups || []) {
     const section = group.section || {};
@@ -418,8 +480,10 @@ export async function createQuestionPaperPdf(groups, options = {}) {
       questionNumber += 1;
       questionIds.push(question.id);
       if (isStructuredQuestion(question)) {
-        if (y > PAGE_BOTTOM - 18) y = addPageHeading(doc, currentSection, true);
-        const prepared = await prepareLeadingStructuredImage(doc, question, loadImage, question.images || []);
+        const opening = options.authoredResponseSpace ? authoredQuestionOpening(doc, question) : 18;
+        if (y > PAGE_BOTTOM - opening) y = addPageHeading(doc, currentSection, true);
+        const prepared = options.authoredResponseSpace ? null
+          : await prepareLeadingStructuredImage(doc, question, loadImage, question.images || []);
         y = keepStructuredHeadingWithImage(doc, prepared, y, currentSection, structuredHeaderHeight(doc, question, 5));
         doc.setFont("helvetica", "bold");
         doc.setFontSize(10);
@@ -432,7 +496,7 @@ export async function createQuestionPaperPdf(groups, options = {}) {
           doc.setFontSize(8);
           y = writeTextBlock(doc, `Source: ${source}`, MARGIN, y, CONTENT_WIDTH, currentSection) + 2;
         }
-        y = await writeStructuredContent(doc, question, y, currentSection, loadImage, question.images || [], prepared);
+        y = await writeStructuredContent(doc, question, y, currentSection, loadImage, question.images || [], prepared, options.authoredResponseSpace);
         y += 4;
         continue;
       }
@@ -616,6 +680,56 @@ export async function createMarkSchemePdf(groups, options = {}) {
     pageCount: doc.getNumberOfPages(),
     kind: "mark-scheme",
   };
+}
+
+export function createStudyNotesPdf({ title, sections, footerLabel = "" }) {
+  const doc = createDocument(title, title);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(18);
+  const titleLines = textLines(doc, title, CONTENT_WIDTH);
+  titleLines.forEach((line, index) => writeLine(doc, line, MARGIN, 19 + index * 8));
+  let y = 25 + titleLines.length * 8;
+
+  for (const section of sections) {
+    const pageHeading = { titleEn: section.title || title };
+    if (section.title) {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(14);
+      if (y + textLines(doc, section.title, CONTENT_WIDTH).length * 5.5 + 19 > PAGE_BOTTOM) {
+        doc.addPage();
+        y = 19;
+      }
+      y = writeTextBlock(doc, section.title, MARGIN, y, CONTENT_WIDTH, pageHeading) + 3;
+    }
+    for (const { heading, text } of section.blocks) {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      const headingHeight = heading ? textLines(doc, heading, CONTENT_WIDTH).length * 5.5 : 0;
+      if (y + headingHeight + 13 > PAGE_BOTTOM) {
+        y = addPageHeading(doc, pageHeading);
+        doc.setFontSize(11);
+      }
+      if (heading) y = writeTextBlock(doc, heading, MARGIN, y, CONTENT_WIDTH, pageHeading);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10.5);
+      if (text) y = writeTextBlock(doc, text, MARGIN, y, CONTENT_WIDTH, pageHeading);
+      y += 4;
+    }
+    y += 4;
+  }
+  addPageFooters(doc, footerLabel);
+  return new Uint8Array(doc.output("arraybuffer"));
+}
+
+export function savePdf(bytes, filename) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function createZip(entries) {

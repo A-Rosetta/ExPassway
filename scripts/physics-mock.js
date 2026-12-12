@@ -16,6 +16,7 @@ export async function renderPhysicsMock({ number, set = "1", review, token, ...v
   const title = `Paper ${paper.number} · ${view.localized(paper.title)}`;
   renderPhysicsPaper({
     ...view, paper, title: set === "1" ? title : view.say(`Mock ${set} · ${title}`, `第 ${set} 套模拟卷 · ${title}`),
+    fileId: `mock-${set}-paper-${paper.number}`,
     backHref: `?subject=0625${review ? "&review=1" : ""}`,
     questionText: (value) => typeof value === "string" ? value : value.en,
     renderTable: (table) => view.renderTable({ ...table, headersZh: table.headers }),
@@ -26,7 +27,10 @@ export async function renderPhysicsMock({ number, set = "1", review, token, ...v
   });
 }
 
-export function renderPhysicsPaper({ paper, title, backHref, studyNote, submitPaper, loadSetup, container, node, say, questionText, diagramUrl, renderTable, statusText }) {
+export function renderPhysicsPaper({
+  paper, title, fileId = paper.id, backHref, studyNote, submitPaper, loadSetup,
+  pdfControl, saveQuestionsPdf, saveAnswersPdf, container, node, say, questionText, diagramUrl, renderTable, statusText,
+}) {
   const timed = paper.minutes > 0;
   const storageKey = `expassway.${timed ? "mock" : "topic"}.${paper.id}`;
   const emptyAttempt = () => ({ startedAt: 0, finished: false, fields: {}, marks: {} });
@@ -46,11 +50,10 @@ export function renderPhysicsPaper({ paper, title, backHref, studyNote, submitPa
   const toolbar = node("div", "mock-toolbar");
   const start = button(timed ? say("Start timed paper", "开始计时") : say("Start paper", "开始作答"));
   const finish = button(say("Submit paper", "交卷"));
-  const print = button(say("Print / Save PDF", "打印／存为 PDF"), "btn-secondary");
   const reset = button(say("Start a new attempt", "重新作答"), "btn-secondary");
   const back = node("a", "btn-secondary", say("All papers and topics", "所有试卷和考点"));
   back.href = backHref;
-  toolbar.append(start, finish, print, reset, back, clock);
+  toolbar.append(start, finish, reset, back, clock);
 
   const sheet = node("article", "mock-paper");
   const meta = node("p", "practice-muted", [
@@ -59,9 +62,18 @@ export function renderPhysicsPaper({ paper, title, backHref, studyNote, submitPa
   ].filter(Boolean).join(" · "));
   const heading = node("header", "mock-cover");
   heading.append(node("h2", "", title), meta);
-  heading.append(node("p", "", paper.instructions || (paper.type === "mcq"
+  const instructions = paper.instructions || (paper.type === "mcq"
     ? say("Answer all questions. Choose one answer, A, B, C or D, for each question. Each correct answer scores one mark.", "回答所有问题。每道选择题选出 A、B、C、D 中的一项，答对得一分。")
-    : say("Answer all questions. Show your working and include units where appropriate. The number of marks is shown for each part.", "回答所有问题。请写出过程，并在适当处注明单位。各小问标有分值。"))));
+    : say("Answer all questions. Show your working and include units where appropriate. The number of marks is shown for each part.", "回答所有问题。请写出过程，并在适当处注明单位。各小问标有分值。"));
+  heading.append(node("p", "", instructions));
+  const downloads = node("div", "original-pdf-actions");
+  const scope = { title, fileId };
+  const saveQuestions = pdfControl(say("Question paper", "试题卷"), () => saveQuestionsPdf(scope, paper, instructions, questionText, timed));
+  const saveAnswers = pdfControl(say("Answers and marking points", "答案与给分点"), () => saveAnswersPdf(scope, paper, markSheet, questionText));
+  downloads.append(saveQuestions);
+  if (timed) toolbar.insertBefore(saveAnswers, clock);
+  else downloads.append(saveAnswers);
+  heading.append(downloads);
   sheet.append(heading);
   if (studyNote) sheet.append(studyNote);
   const questions = node("div", "mock-questions");
@@ -162,6 +174,7 @@ export function renderPhysicsPaper({ paper, title, backHref, studyNote, submitPa
     finishBelow.hidden = finish.hidden;
     finish.disabled = finishBelow.disabled = requesting;
     reset.hidden = !markSheet;
+    saveAnswers.hidden = timed && !markSheet;
     clock.hidden = !active || (!timed && !attempt.finished);
     if (attempt.finished) clock.textContent = say("Submitted", "已交卷");
     questions.hidden = !active;
@@ -233,7 +246,6 @@ export function renderPhysicsPaper({ paper, title, backHref, studyNote, submitPa
   start.addEventListener("click", () => { attempt.startedAt = Date.now(); save(); renderControls(); tick(); questions.scrollIntoView(); });
   finish.addEventListener("click", submit);
   finishBelow.addEventListener("click", submit);
-  print.addEventListener("click", () => window.print());
   reset.addEventListener("click", () => { attempt = emptyAttempt(); save(); location.reload(); });
   renderControls();
   if (attempt.finished) void submit();

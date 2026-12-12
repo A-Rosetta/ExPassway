@@ -3,6 +3,7 @@ import { readFile, mkdir } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { chromium } from "playwright";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 const dist = resolve(".cloudflare-dist");
 const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".svg": "image/svg+xml" };
@@ -40,6 +41,7 @@ const textbook = {
 const pastPaper = { slug: "0625_s26_qp_22", subjectCode: "0625", year: 2026, season: "s", paperNumber: 2, variant: 2, qpFileName: "question.pdf" };
 const user = { id: "fixture-student", role: "student", displayName: "Student QA" };
 const thread = { id: "fixture-thread", title: "Counting strategies", tags: ["competition"], status: "open", postCount: 1, authorName: user.displayName };
+const subjectThread = { ...thread, id: "fixture-physics-thread", title: "Comparing fields", subjectCode: "0625", tags: ["topic"] };
 const body = "Split the objects by parity.";
 const subjectCodes = ["0455", "0610", "0620", "0625", "0654", "9618", "9696", "9700", "9701", "9702", "9708"];
 const unavailableThresholdRequest = (url) => url.pathname === "/api/catalog/subjects/9702/china-thresholds"
@@ -96,7 +98,15 @@ try {
       posted = true;
       assert.deepEqual(request.postDataJSON(), { section: "competitions", title: thread.title, body });
       data = thread;
-    } else if (pathname === "/api/discussions") data = posted ? [thread] : [];
+    } else if (pathname === "/api/discussions") {
+      if (searchParams.get("syllabus") === "0625") {
+        assert.equal(searchParams.has("paper"), false);
+        data = [subjectThread];
+      } else data = searchParams.get("section") === "competitions" && posted ? [thread] : [];
+    }
+    else if (pathname === "/api/discussions/fixture-physics-thread") {
+      data = { thread: subjectThread, posts: [{ id: "fixture-physics-post", authorName: user.displayName, authorId: user.id, body: "Compare the direction of the field at A and B." }] };
+    }
     else if (pathname === "/api/discussions/fixture-thread") {
       data = { thread, posts: [{ id: "fixture-post", authorName: user.displayName, authorId: user.id, body }] };
     } else if (pathname.startsWith("/api/catalog/")) data = [];
@@ -139,16 +149,42 @@ try {
   const currentEdition = syllabusPanel.locator('details[data-exam-years="2026–2028"]');
   const newEdition = syllabusPanel.locator('details[data-exam-years="2029"]');
   assert.equal(await currentEdition.locator(".syllabus-topic p").count(), 6);
-  assert.equal(await currentEdition.evaluate((details) => details.open), false);
-  assert.equal(await syllabusPanel.locator("details[open]").count(), 0);
+  assert.equal(await currentEdition.evaluate((details) => details.open), true);
+  assert.equal(await syllabusPanel.locator("details[open]").count(), 1);
   assert.equal(await page.locator("#subjectReadiness").getByText(/Syllabus|Grade thresholds/).count(), 0);
   assert.match(await page.getByRole("link", { name: "Exam practice" }).getAttribute("href"), /original-practice\.html\?subject=0625$/);
-  const practiceBounds = await page.getByRole("link", { name: "Exam practice" }).boundingBox();
-  const shellBounds = await page.locator(".subject-shell").boundingBox();
-  assert.ok(practiceBounds.width >= 400);
-  assert.ok(Math.abs(practiceBounds.x + practiceBounds.width / 2 - shellBounds.x - shellBounds.width / 2) < 1);
-  await currentEdition.locator("summary").click();
+  const heroActions = page.locator(".subject-hero__actions");
+  await heroActions.getByRole("link", { name: "Study my document" }).waitFor();
+  const practiceBounds = await heroActions.locator("a#subjectExamPractice.btn-secondary").boundingBox();
+  const subtitleBounds = await page.locator("#subjectSubtitle").boundingBox();
+  assert.ok(practiceBounds.x >= subtitleBounds.x + subtitleBounds.width);
+  assert.ok(Math.abs((practiceBounds.y + practiceBounds.height / 2) - (subtitleBounds.y + subtitleBounds.height / 2)) <= 1);
+  const actionYs = await heroActions.locator(".btn-secondary").evaluateAll((items) => items.map((item) => item.getBoundingClientRect().y));
+  assert.ok(Math.max(...actionYs) - Math.min(...actionYs) < 4);
   await currentEdition.locator(".syllabus-topic p").first().waitFor();
+  const [syllabusDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    currentEdition.getByRole("button", { name: "Save syllabus PDF" }).click(),
+  ]);
+  assert.equal(syllabusDownload.suggestedFilename(), "0625-syllabus-2026-2028-en.pdf");
+  const syllabusBytes = await readFile(await syllabusDownload.path());
+  assert.equal(syllabusBytes.subarray(0, 5).toString(), "%PDF-");
+  const syllabusPdfTask = getDocument({
+    data: new Uint8Array(syllabusBytes),
+    standardFontDataUrl: `${resolve("node_modules/pdfjs-dist/standard_fonts").replaceAll("\\", "/")}/`,
+  });
+  try {
+    const syllabusPdf = await syllabusPdfTask.promise;
+    const pages = await Promise.all(Array.from({ length: syllabusPdf.numPages }, (_, index) => syllabusPdf.getPage(index + 1)));
+    const contents = await Promise.all(pages.map((pdfPage) => pdfPage.getTextContent()));
+    const exported = contents.flatMap(({ items }) => items.map(({ str }) => str)).join(" ");
+    assert.match((await syllabusPdf.getMetadata()).info.Title, /0625 Physics.*Syllabus.*2026–2028/);
+    for (const heading of await currentEdition.locator(".syllabus-topic h3").allTextContents()) {
+      assert.ok(exported.includes(heading), `PDF includes ${heading}`);
+    }
+  } finally {
+    await syllabusPdfTask.destroy();
+  }
   assert.equal(await newEdition.evaluate((details) => details.open), false);
   await newEdition.locator("summary").click();
   await newEdition.locator(".syllabus-topic p").first().waitFor();
@@ -157,13 +193,19 @@ try {
   assert.equal(await syllabusPanel.getByRole("heading", { name: textbook.title }).count(), 0);
   assert.equal(await syllabusPanel.getByRole("heading", { name: syllabus.title }).count(), 0);
   assert.equal(await syllabusPanel.getByRole("link").count(), 0);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await capture("subject-syllabus-desktop.png");
+  const forumLink = page.locator("main > :last-child#subjectForum").getByRole("link", { name: subjectThread.title });
+  await forumLink.scrollIntoViewIfNeeded();
+  await capture("subject-discussions-desktop.png");
+  await forumLink.click();
+  await page.locator("#communityThreadDetail").getByText("Compare the direction of the field at A and B.").waitFor();
+  assert.equal(await page.locator("#communitySyllabusCode").inputValue(), subject.code);
 
   await page.goto(`${base}/pages/subject.html?subject=9696&view=textbooks`);
   assert.equal(await page.getByRole("tab", { name: "Syllabus" }).getAttribute("aria-selected"), "true");
   await page.getByRole("heading", { name: "Exam years 2027–2029" }).waitFor();
   assert.equal(await page.getByRole("heading", { name: "Exam years 2025–2026" }).count(), 0);
-  await page.locator('#syllabusView details[data-exam-years="2027–2029"] summary').click();
   await page.getByRole("heading", { name: "Additional A Level topics" }).waitFor();
   assert.equal(await page.getByRole("link", { name: "Exam practice" }).count(), 0);
 
@@ -171,10 +213,8 @@ try {
   await page.getByText(pastPaper.slug, { exact: true }).waitFor();
   await page.getByRole("tab", { name: "Grade thresholds" }).click();
   const thresholdPanel = page.getByRole("tabpanel", { name: "Grade thresholds" });
-  const thresholdSummary = thresholdPanel.locator("#subjectThresholdDirectory summary");
-  assert.equal(await thresholdPanel.locator("#subjectThresholdDirectory").evaluate((details) => details.open), false);
-  assert.equal(await thresholdPanel.locator("#subjectThresholdYear").isVisible(), false);
-  await thresholdSummary.click();
+  assert.equal(await thresholdPanel.locator("#subjectThresholdDirectory").evaluate((details) => details.open), true);
+  assert.equal(await thresholdPanel.locator("#subjectThresholdYear").isVisible(), true);
   await thresholdPanel.getByRole("cell", { name: "35" }).waitFor();
   await thresholdPanel.getByRole("rowheader", { name: "21", exact: true }).waitFor();
   assert.equal(await thresholdPanel.getByRole("link").count(), 0);
@@ -199,6 +239,8 @@ try {
   assert.equal(await page.locator("#subjectByod + #openChinaComponentGuide").count(), 1);
   await lookup.waitFor();
   assert.equal((await byod.boundingBox()).y, (await lookup.boundingBox()).y);
+  assert.equal(await page.locator(".subject-hero #subjectExamPractice").isVisible(), true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await capture("subject-retired-mobile.png");
   await lookup.click();
   const lookupDialog = page.getByRole("dialog", { name: "China component quick lookup" });
@@ -283,8 +325,7 @@ try {
     const syllabusTab = page.getByRole("tabpanel", { name: "Syllabus" });
     const firstEdition = syllabusTab.locator("details[data-exam-years]").first();
     await firstEdition.waitFor();
-    assert.equal(await syllabusTab.locator("details[open]").count(), 0);
-    await firstEdition.locator("summary").click();
+    assert.equal(await syllabusTab.locator("details[open]").count(), 1);
     await firstEdition.locator(".syllabus-topic p").first().waitFor();
     const examPractice = page.getByRole("link", { name: "Exam practice" });
     if (["0625", "9618"].includes(code)) {
@@ -295,8 +336,7 @@ try {
     await page.getByRole("tab", { name: "Grade thresholds" }).click();
     const thresholdTab = page.getByRole("tabpanel", { name: "Grade thresholds" });
     const directory = thresholdTab.locator("#subjectThresholdDirectory");
-    assert.equal(await directory.evaluate((details) => details.open), false);
-    await directory.locator("summary").click();
+    assert.equal(await directory.evaluate((details) => details.open), true);
     await thresholdTab.getByText("No grade thresholds have been published here for this selection.").waitFor();
     assert.equal(await thresholdTab.getByRole("link").count(), 0);
     await page.getByRole("button", { name: "China components" }).click();

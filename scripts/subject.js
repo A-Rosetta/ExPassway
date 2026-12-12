@@ -33,6 +33,7 @@ const state = {
   filters: { year: "", season: "", paperNumber: "" }, status: "", statusVars: {}, failed: false,
   legacyPapersAvailable: true,
   openSessions: new Set(),
+  forum: { threads: [], status: "communityLoading" },
 };
 const localized = (item, fallback = "") => getLanguage() === "zh-CN"
   ? item?.titleZh || item?.nameZh || item?.title || item?.name || fallback
@@ -271,33 +272,60 @@ function renderSyllabus() {
   const target = el("syllabusView");
   if (!syllabus.editions.length) return empty(target, "subjectSyllabusEmptyTitle", "subjectSyllabusEmptyBody");
 
+  const firstRender = !target.childElementCount;
   const openEditions = new Set([...target.querySelectorAll("details[open]")].map((edition) => edition.dataset.examYears));
-  const editions = syllabus.editions.map(({ years, topics }) => {
+  const editions = syllabus.editions.map(({ years, topics }, index) => {
     const edition = make("details", "subject-resource-section");
     edition.dataset.examYears = years;
-    edition.open = openEditions.has(years);
+    edition.open = firstRender ? index === 0 : openEditions.has(years);
     const summary = make("summary", "subject-resource-summary");
-    summary.appendChild(make("h2", "", t("subjectSyllabusExamYears", { years })));
+    const editionLabel = t("subjectSyllabusExamYears", { years });
+    summary.appendChild(make("h2", "", editionLabel));
     const content = make("div", "subject-resource-content");
+    const download = make("div", "syllabus-download");
+    const button = make("button", "btn-secondary", t("subjectSaveSyllabusPdf"));
+    button.type = "button";
+    const downloadStatus = make("p", "subject-muted");
+    downloadStatus.setAttribute("role", "status");
+    download.append(button, downloadStatus);
+    content.appendChild(download);
     const groups = new Map();
     topics.forEach((topic) => {
       const group = groups.get(topic.stage) || [];
       group.push(topic);
       groups.set(topic.stage, group);
     });
+    const pdfSections = [{ blocks: [{ text: t("subjectSyllabusScope") }] }];
     for (const [stage, entries] of groups) {
-      if (stage) content.appendChild(make("h3", "syllabus-stage", t(stage === "AS" ? "subjectSyllabusAsTopics" : "subjectSyllabusA2Topics")));
+      const stageLabel = stage ? t(stage === "AS" ? "subjectSyllabusAsTopics" : "subjectSyllabusA2Topics") : "";
+      if (stageLabel) content.appendChild(make("h3", "syllabus-stage", stageLabel));
       const topicList = make("ul", "syllabus-topics");
-      for (const topic of entries) {
+      const blocks = entries.map((topic) => {
+        const heading = localized(topic);
+        const text = getLanguage() === "zh-CN" ? topic.summaryZh : topic.summary;
         const item = make("li", "syllabus-topic");
-        item.append(
-          make(stage ? "h4" : "h3", "", localized(topic)),
-          make("p", "", getLanguage() === "zh-CN" ? topic.summaryZh : topic.summary),
-        );
+        item.append(make(stage ? "h4" : "h3", "", heading), make("p", "", text));
         topicList.appendChild(item);
-      }
+        return { heading, text };
+      });
+      pdfSections.push({ title: stageLabel, blocks });
       content.appendChild(topicList);
     }
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      downloadStatus.textContent = t("subjectDownloading");
+      try {
+        const { createStudyNotesPdf, savePdf } = await import("./paper-export.js");
+        const title = `${subjectCode} ${localized(state.subject)} · ${t("subjectSyllabus")} · ${editionLabel}`;
+        const bytes = createStudyNotesPdf({ title, sections: pdfSections, footerLabel: subjectCode });
+        savePdf(bytes, `${subjectCode}-syllabus-${years.replace(/[^\d]+/g, "-")}-${getLanguage()}.pdf`);
+        downloadStatus.textContent = "";
+      } catch {
+        downloadStatus.textContent = t("subjectPdfFailed");
+      } finally {
+        button.disabled = false;
+      }
+    });
     edition.append(summary, content);
     return edition;
   });
@@ -316,15 +344,56 @@ function setupThresholdDirectory() {
     const labels = ["subjectSeasonJune", "subjectSeasonMarch", "subjectSeasonNovember"];
     [...season.options].forEach((option, index) => { option.textContent = t(labels[index]); });
   };
-  const update = () => { if (directory.open) load(state.subject, Number(year.value), season.value); };
+  const update = () => {
+    if (directory.open && !el("thresholdsView").hidden) load(state.subject, Number(year.value), season.value);
+  };
   year.addEventListener("change", update);
   season.addEventListener("change", update);
   directory.addEventListener("toggle", update);
+  el("thresholdsTab").addEventListener("click", update);
   window.addEventListener("alevel:languagechange", () => {
     updateLabels();
-    if (!el("thresholdsView").hidden) update();
+    update();
   });
   updateLabels();
+}
+function forumLink(threadId) {
+  const params = new URLSearchParams({ subjectCode });
+  if (threadId) params.set("thread", threadId);
+  return `./community.html?${params}`;
+}
+function renderForum() {
+  const target = el("subjectForumList");
+  const { threads, status } = state.forum;
+  if (status || !threads.length) {
+    target.replaceChildren(make("p", "", t(status || "communityNoThreads")));
+    return;
+  }
+  const items = make("ul", "subject-forum__threads");
+  const formatter = new Intl.DateTimeFormat(getLanguage(), { dateStyle: "medium" });
+  for (const thread of threads) {
+    const item = make("li", "subject-forum__thread");
+    const link = make("a", "", thread.title);
+    link.href = forumLink(thread.id);
+    const date = new Date(thread.lastPostAt);
+    const meta = [
+      thread.authorName,
+      t("subjectForumPosts", { count: Number(thread.postCount) || 0 }),
+      thread.lastPostAt && Number.isFinite(date.valueOf()) ? formatter.format(date) : "",
+    ].filter(Boolean).join(" · ");
+    item.append(link, make("p", "", meta));
+    items.appendChild(item);
+  }
+  target.replaceChildren(items);
+}
+async function loadForum() {
+  try {
+    const threads = await api.getDiscussions(token, { syllabus: subjectCode, sort: "latest", limit: 4 });
+    state.forum = { threads: list(threads), status: "" };
+  } catch {
+    state.forum.status = "subjectForumUnavailable";
+  }
+  renderForum();
 }
 function renderAll() {
   applyPage(); const name = localized(state.subject); el("subjectTitle").textContent = name;
@@ -339,7 +408,7 @@ function renderAll() {
   if (builderReady) builder.href = `./paper-builder.html?subject=${encodeURIComponent(subjectCode)}`; else builder.removeAttribute("href");
   builder.title = t(builderReady ? "subjectBuilder" : "subjectBuilderPending"); el("subjectLanguage").textContent = getLanguage() === "en" ? "中文" : "EN";
   el("papersTab").hidden = !state.legacyPapersAvailable;
-  renderPaperCount(); renderComponents(); renderSyllabus();
+  renderPaperCount(); renderComponents(); renderSyllabus(); renderForum();
   if (state.legacyPapersAvailable) renderPapers();
   else el("papersView").replaceChildren();
   status(state.status, state.statusVars, state.failed);
@@ -351,6 +420,7 @@ function setup() {
     tab.addEventListener("keydown", (event) => { if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return; event.preventDefault(); const tabs = [...document.querySelectorAll(".subject-tab:not([hidden])")]; const current = tabs.indexOf(tab); const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (current + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length; tabs[next].click(); tabs[next].focus(); });
   });
   setupThresholdDirectory();
+  el("subjectForumOpen").href = forumLink();
   el("openChinaComponentGuide").dataset.subjectCode = subjectCode;
   if (Object.hasOwn(originalPracticeSubjects, subjectCode)) {
     const practice = el("subjectExamPractice");
@@ -364,6 +434,7 @@ async function init() {
   if (!token) { location.href = "./login.html"; return; } setup(); status("subjectLoading"); renderAll();
   try {
     await api.getCurrentUser(token);
+    void loadForum();
     const [data, transition, byod] = await Promise.all([
       api.getCatalogSubjectOverview(subjectCode, token),
       api.getCambridgeTransition().catch(() => null),

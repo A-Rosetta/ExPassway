@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { readFile } from "node:fs/promises";
 import { build } from "esbuild";
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { chromium } from "playwright";
 import { PHYSICS_MOCK_COMPONENTS, PHYSICS_TOPIC_GROUPS } from "../shared/physics-0625-blueprint.js";
 
@@ -22,7 +22,11 @@ const legacyTopics = PHYSICS_TOPIC_GROUPS.map(({ code, title }) => ({
   id: `topic-${code}`, sectionCode: `${code}.1`, title, note: null,
   questions: [{ ...createMcq(`topic-question-${code}`, `Practice in topic ${code}`), correctIndex: 0, explanation: copy("Explanation") }],
 }));
-const note = { concept: copy("Apply the concept."), example: copy("Calculate an example."), pitfall: copy("Check the units.") };
+const note = {
+  concept: { en: "Apply the concept.", zh: "选择适用的物理公式，并判断测量数据是否支持结论。" },
+  example: { en: "Calculate an example.", zh: "物体从静止加速，四秒后速度达到每秒八米。" },
+  pitfall: { en: "Check the units.", zh: "计算前检查并统一所有单位。" },
+};
 const createWritten = (id, stem, graph = false) => ({ id, type: "structured", stem: copy(stem), parts: [{
   id: "a", prompt: copy("Explain the measurement."), answer: copy("Worked answer for this topic."), criteria: [copy("Award the stated mark.")], graph,
 }] });
@@ -43,6 +47,13 @@ const practical = {
   questions: [11, 11, 12, 6].map((marks, index) => ({
     id: `mock-structured-${index + 1}`, type: "structured", marks,
     stem: copy(`Question ${index + 1} for the practical fixture.`),
+    ...(index === 0 && {
+      table: { headers: ["Time / s", "Temperature / °C"], headersZh: ["时间 / s", "温度 / °C"], rows: [["15", "57"], ["30", "48"]] },
+      figure: {
+        alt: copy("Liquid inside a measuring cylinder."),
+        svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 180" width="260" height="180"><path d="M100 20V145H160V20M100 78H160M108 98h10m-10 15h10m-10 15h10M80 150h100" fill="none" stroke="black" stroke-width="2"/></svg>',
+      },
+    }),
     parts: [{ id: "a", prompt: copy(index === 0 ? "Plot temperature against time." : "Explain the result."), marks, graph: index === 0 }],
   })),
 };
@@ -59,6 +70,27 @@ const mime = { html: "text/html", css: "text/css", js: "text/javascript" };
 const browser = await chromium.launch({ headless: true });
 const errors = [];
 const submissions = [];
+
+async function readPdf(bytes) {
+  const loading = getDocument({
+    data: new Uint8Array(bytes),
+    standardFontDataUrl: fileURLToPath(new URL("node_modules/pdfjs-dist/standard_fonts/", root)).replaceAll("\\", "/"),
+  });
+  try {
+    const pdf = await loading.promise;
+    const operators = [];
+    let text = "";
+    for (let number = 1; number <= pdf.numPages; number++) {
+      const page = await pdf.getPage(number);
+      operators.push(...(await page.getOperatorList()).fnArray);
+      const { items } = await page.getTextContent();
+      text += items.map((item) => "str" in item ? item.str : "").join(" ") + "\n";
+    }
+    return { text: text.replace(/\s+/g, " ").trim(), operators };
+  } finally {
+    await loading.destroy();
+  }
+}
 
 try {
   const context = await browser.newContext({ locale: "en-US", viewport: { width: 1280, height: 900 } });
@@ -94,17 +126,46 @@ try {
     await page.getByRole("heading", { name: "Full mock papers" }).waitFor();
     assert.match(await page.title(), /Physics.*Exam practice/);
     assert.equal(await page.locator("#originalMockPapers .mock-paper-grid a").count(), 18);
-    assert.equal(await page.locator("#practiceByTopic").getAttribute("open"), null);
+    assert.equal(await page.locator("#practiceByTopic").getAttribute("open"), "");
   };
   const start = () => page.getByRole("button", { name: "Start timed paper" }).click();
   const submit = () => page.getByRole("button", { name: "Submit paper" }).first().click();
+  const save = async (label, filename, visibleText = "Save PDF") => {
+    const control = page.getByRole("button", { name: label, exact: true });
+    assert.equal(await control.textContent(), visibleText);
+    const [download] = await Promise.all([page.waitForEvent("download"), control.click()]);
+    assert.equal(download.suggestedFilename(), filename);
+    return readPdf(await readFile(await download.path()));
+  };
+  const answersControl = page.getByRole("button", { name: "Save PDF: Answers and marking points", exact: true });
+  const candidateLabel = "Save PDF: Question paper";
+  const notesLabel = "Save PDF: Revision notes";
 
   await openCourse();
-  await page.getByText("Practice by topic", { exact: true }).click();
+  const allQuestions = await save("Save PDF: All practice questions", "expassway-exam-practice-0625.pdf");
+  assert.match(allQuestions.text, /Topical multiple choice 40\./);
+  assert.match(allQuestions.text, /Topical practical question 5\./);
+  assert.doesNotMatch(allQuestions.text, /Worked answer|Question 1 for the MCQ fixture/);
+  const allAnswers = await save("Save PDF: All practice answers", "expassway-exam-practice-0625-answers.pdf");
+  assert.match(allAnswers.text, /46\. A\. One/);
+  assert.match(allAnswers.text, /Award the stated mark\./);
+  assert.doesNotMatch(allAnswers.text, /Worked MCQ explanation/);
+  const allNotes = await save("Save PDF: All revision notes", "expassway-exam-practice-0625-revision-notes.pdf");
+  assert.match(allNotes.text, /Mechanics topic paper/);
+  assert.match(allNotes.text, /Experimental skills paper/);
+  assert.match(allNotes.text, /Revision notes Apply the concept\./);
+  assert.match(allNotes.text, /Worked example Calculate an example\./);
+  assert.match(allNotes.text, /Watch for Check the units\./);
+  assert.doesNotMatch(allNotes.text, /Worked answer|Topical multiple choice/);
   await page.getByRole("link", { name: /1\. Motion, forces and energy/ }).click();
   assert.equal(await page.locator("#syllabus-1").getAttribute("open"), "");
   await page.getByRole("link", { name: /Paper 1 ·/ }).click();
   await page.getByRole("button", { name: "Start timed paper" }).waitFor();
+  assert.equal(await answersControl.count(), 0);
+  const blankMcq = await save(candidateLabel, "expassway-exam-practice-0625-mock-1-paper-1-questions.pdf");
+  assert.match(blankMcq.text, /45 min/);
+  assert.match(blankMcq.text, /Question 40 for the MCQ fixture\./);
+  assert.doesNotMatch(blankMcq.text, /Worked MCQ explanation/);
   assert.equal(await page.locator(".mock-questions").isVisible(), false);
   await page.emulateMedia({ media: "print" });
   await page.locator("#mock-q40").waitFor();
@@ -112,6 +173,7 @@ try {
   assert.equal(await page.locator("#mock-q1 input").first().isVisible(), false);
   await page.emulateMedia({ media: "screen" });
   await start();
+  assert.equal(await answersControl.count(), 0);
   assert.match(await page.locator("#mockClock").textContent(), /^(45:00|44:5\d)$/);
   assert.equal(await page.locator(".mock-question").count(), 40);
   assert.equal(await page.getByRole("radio").count(), 160);
@@ -128,6 +190,10 @@ try {
   await page.getByText("Score 1 / 40", { exact: true }).waitFor();
   assert.deepEqual(submissions[0].choices, [0, 1, ...Array(38).fill(null)]);
   assert.equal(await page.locator(".mock-marking:visible").count(), 40);
+  const markedMcq = await save("Save PDF: Answers and marking points", "expassway-exam-practice-0625-mock-1-paper-1-answers.pdf");
+  assert.match(markedMcq.text, /40\. A\. One/);
+  assert.match(markedMcq.text, /Worked MCQ explanation\./);
+  assert.doesNotMatch(markedMcq.text, /Question 40 for the MCQ fixture/);
   await page.emulateMedia({ media: "print" });
   assert.equal(await page.locator(".mock-marking").first().isVisible(), false);
   assert.equal(await page.locator("#mock-q1 .practice-choice-option").first().evaluate((el) => getComputedStyle(el).backgroundColor), "rgb(255, 255, 255)");
@@ -138,6 +204,15 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   await page.getByRole("link", { name: /Paper 6 ·/ }).click();
   await page.getByRole("button", { name: "Start timed paper" }).waitFor();
+  assert.equal(await answersControl.count(), 0);
+  const blankPractical = await save(candidateLabel, "expassway-exam-practice-0625-mock-1-paper-6-questions.pdf");
+  assert.match(blankPractical.text, /Plot temperature against time\./);
+  assert.match(blankPractical.text, /Temperature \/ °C/);
+  assert.match(blankPractical.text, /Question 4 for the practical fixture\./);
+  assert.doesNotMatch(blankPractical.text, /Worked answer/);
+  assert.ok(blankPractical.operators.includes(OPS.paintImageXObject), "The candidate PDF includes the question figure.");
+  assert.ok(blankPractical.operators.filter((operation) => operation === OPS.constructPath).length >= 57,
+    "The candidate PDF includes a vector graph grid and ruled answer spaces.");
   await page.emulateMedia({ media: "print" });
   const blankGraph = page.locator(".mock-plot");
   assert.equal(await blankGraph.isVisible(), true);
@@ -145,16 +220,7 @@ try {
   assert.match(await blankGraph.evaluate((el) => getComputedStyle(el, "::before").backgroundImage), /linear-gradient/);
   assert.equal(await page.locator(".mock-answer").first().evaluate((el) => getComputedStyle(el, "::after").content), '""');
   assert.equal(await page.locator(".mock-answer textarea").first().isVisible(), false);
-  const pdfBytes = await page.pdf({ preferCSSPageSize: true });
-  const pdfLoad = getDocument({ data: new Uint8Array(pdfBytes) });
-  const pdf = await pdfLoad.promise;
-  let printedText = "";
-  for (let number = 1; number <= pdf.numPages; number++) {
-    const printPage = await pdf.getPage(number);
-    const { items } = await printPage.getTextContent();
-    printedText += items.map((item) => "str" in item ? item.str : "").join(" ") + "\n";
-  }
-  await pdfLoad.destroy();
+  const { text: printedText } = await readPdf(await page.pdf({ preferCSSPageSize: true }));
   assert.match(printedText, /Question 1 for the practical fixture\./);
   assert.match(printedText, /Question 4 for the practical fixture\./);
   assert.doesNotMatch(printedText, /Start timed paper|Clear graph|Worked answer/);
@@ -187,17 +253,30 @@ try {
   assert.equal(await inkPixels(), 0);
   await page.clock.fastForward(60 * 60_000);
   await page.getByText("Self-assessed score 0 / 40").waitFor();
+  const markedPractical = await save("Save PDF: Answers and marking points", "expassway-exam-practice-0625-mock-1-paper-6-answers.pdf");
+  assert.match(markedPractical.text, /Worked answer for the practical fixture\./);
+  assert.match(markedPractical.text, /Award mark 12 for this point\./);
   await page.getByRole("checkbox", { name: "Award mark 1 for this point." }).first().check();
   await page.getByText("Self-assessed score 1 / 40").waitFor();
   assert.deepEqual(submissions[1], { path: `${bankUrl}/mocks/6/submit`, choices: [] });
 
   await openCourse();
-  await page.getByText("Practice by topic", { exact: true }).click();
   await page.getByRole("link", { name: /Mechanics topic paper/ }).click();
   await page.getByRole("heading", { name: "Revision notes" }).waitFor();
   await page.getByText("Worked example", { exact: true }).waitFor();
   await page.getByText("Watch for", { exact: true }).waitFor();
   assert.equal(await page.locator(".mock-questions").isVisible(), false);
+  const topicNotes = await save(notesLabel, "expassway-exam-practice-0625-topic-theory-revision-notes.pdf");
+  assert.match(topicNotes.text, /Worked example Calculate an example\./);
+  assert.doesNotMatch(topicNotes.text, /Experimental skills paper/);
+  const topicQuestions = await save(candidateLabel, "expassway-exam-practice-0625-topic-theory-questions.pdf");
+  assert.match(topicQuestions.text, /Section A · Multiple choice/);
+  assert.match(topicQuestions.text, /Section B · Structured questions/);
+  assert.match(topicQuestions.text, /Question 45 \[1 mark\]/);
+  assert.doesNotMatch(topicQuestions.text, /Topic MCQ explanation|Worked answer/);
+  const topicAnswers = await save("Save PDF: Answers and marking points", "expassway-exam-practice-0625-topic-theory-answers.pdf");
+  assert.match(topicAnswers.text, /40\. A\. One/);
+  assert.match(topicAnswers.text, /45\. 1 mark/);
   await page.getByRole("button", { name: "Start paper" }).click();
   assert.equal(await page.locator(".mock-question:visible").count(), 45);
   assert.equal(await page.getByRole("radio").count(), 160);
@@ -226,15 +305,23 @@ try {
   await submit();
   await page.getByText("Score 0 / 40", { exact: true }).waitFor();
   assert.equal(submissions[2].set, "2");
+  const secondMockAnswers = await save("Save PDF: Answers and marking points", "expassway-exam-practice-0625-mock-2-paper-1-answers.pdf");
+  assert.match(secondMockAnswers.text, /Mock 2/);
 
   await page.goto(entry.replace("0625", "9618"));
   const computerTopics = page.locator("#practiceByTopic");
   await computerTopics.waitFor();
-  assert.equal(await computerTopics.getAttribute("open"), null);
-  await computerTopics.locator("summary").click();
+  assert.equal(await computerTopics.getAttribute("open"), "");
   await computerTopics.getByRole("button", { name: "Check answer" }).waitFor();
+  const computerAnswers = await save("Save PDF: All practice answers", "expassway-exam-practice-9618-answers.pdf");
+  assert.match(computerAnswers.text, /Computer Science/);
+  assert.match(computerAnswers.text, /1\. A\. One/);
+  await page.goto(entry);
+  await page.getByRole("button", { name: "Switch to Chinese" }).click();
+  const chineseNotes = await save("保存 PDF：全部复习笔记", "expassway-exam-practice-0625-revision-notes.pdf", "保存 PDF");
+  assert.ok(chineseNotes.operators.includes(OPS.paintImageXObject), "Chinese PDF text is rendered as images by the shared exporter.");
   assert.deepEqual(errors, []);
-  console.log("Practice browser smoke passed (desktop and mobile, mock sets, mixed topic papers, practical graph, marking and print layout).");
+  console.log("Practice browser smoke passed (desktop and mobile, mock sets, topic papers, marking, downloads and print layout).");
 } finally {
   await browser.close();
 }
