@@ -32,6 +32,12 @@ const note = {
 const createWritten = (id, stem, graph = false) => ({ id, type: "structured", stem: copy(stem), parts: [{
   id: "a", prompt: copy("Explain the measurement."), answer: copy("Worked answer for this topic."), criteria: [copy("Award the stated mark.")], graph,
 }] });
+const computerQuestion = {
+  id: "computer-topic-written", type: "structured", stem: copy("Write a query to read the title field."), parts: [{
+    id: "a", prompt: copy("Use the Books table."), language: "sql", answer: copy("SELECT Title FROM Books;"),
+    criteria: [copy("Selects Title."), copy("Reads from Books.")],
+  }],
+};
 const topics = [
   ...legacyTopics,
   { id: "topic-theory", sectionCode: "1", title: copy("Mechanics topic paper"), note, paperType: "theory", questions: [
@@ -59,7 +65,7 @@ const practical = {
     parts: [{ id: "a", prompt: copy(index === 0 ? "Plot temperature against time." : "Explain the result."), marks, graph: index === 0 }],
   })),
 };
-const marking = practical.questions.map(({ id, parts }) => ({ id, parts: parts.map((part) => ({
+const practicalMarking = practical.questions.map(({ id, parts }) => ({ id, parts: parts.map((part) => ({
   id: part.id, answer: copy("Worked answer for the practical fixture."),
   criteria: Array.from({ length: part.marks }, (_, index) => copy(`Award mark ${index + 1} for this point.`)),
 })) }));
@@ -79,6 +85,7 @@ const errors = [];
 const submissions = [];
 const answerRequests = [];
 let bankRequests = 0;
+let failNextMarking = false;
 
 async function readPdf(bytes) {
   const loading = getDocument({
@@ -112,7 +119,10 @@ try {
       bankRequests++;
       return respond({ subject, mockPapers: [...mockPapers, ...secondMock, ...thirdMock], topics, status: "published" });
     }
-    if (path === "/api/original-practice/9618") return respond({ subject: computerScience, topics: legacyTopics.slice(0, 1), status: "published" });
+    if (path === "/api/original-practice/9618") return respond({
+      subject: computerScience, topics: [{ ...legacyTopics[0], questions: [...legacyTopics[0].questions, computerQuestion] }],
+      status: "published",
+    });
     if (path === "/api/auth/me") return respond({ id: "learner", role: "student" });
     if (path === "/api/meta/cambridge-transition") return respond({ legacyPapersAvailable: false });
     if (path === "/api/discussions") return respond([]);
@@ -128,12 +138,16 @@ try {
       assert.equal(route.request().method(), "GET");
       assert.equal(route.request().postData(), null);
       answerRequests.push(path + url.search);
-      return respond({ marking: path.includes("/6/") ? marking : mcqMarking });
+      if (failNextMarking) {
+        failNextMarking = false;
+        return route.fulfill({ json: { data: {} } });
+      }
+      return respond({ marking: path.includes("/6/") ? practicalMarking : mcqMarking });
     }
     if (path.endsWith("/submit")) {
       const { choices } = route.request().postDataJSON();
       submissions.push({ path, choices, ...(url.searchParams.has("set") ? { set: url.searchParams.get("set") } : {}) });
-      if (path === `${bankUrl}/mocks/6/submit`) return respond({ mode: "self-assessment", marking });
+      if (path === `${bankUrl}/mocks/6/submit`) return respond({ mode: "self-assessment", marking: practicalMarking });
       const results = mcqMarking.map((item, index) => ({ ...item, earned: choices[index] === item.correctIndex ? 1 : 0 }));
       return respond({ mode: "automatic", score: results.reduce((sum, item) => sum + item.earned, 0), marking: results });
     }
@@ -183,6 +197,8 @@ try {
   const answersControl = page.getByRole("button", { name: answerLabel, exact: true });
   const questionsControl = page.getByRole("button", { name: candidateLabel, exact: true });
   const notesLabel = "Save PDF: Revision notes";
+  const marking = page.locator(".mock-marking-preview");
+  const viewMarking = marking.getByText("View marking", { exact: true });
   async function checkDownloadPair() {
     assert.equal(await answersControl.isEnabled(), true);
     assert.equal(await questionsControl.isEnabled(), true);
@@ -220,6 +236,14 @@ try {
   assert.equal(await startToolbar.evaluate((el) => getComputedStyle(el).backgroundColor), "rgba(0, 0, 0, 0)");
   await capture("mock-standalone-before-start.png");
   assert.equal(answerRequests.length, 0, "Loading a mock does not prefetch its marking.");
+  assert.equal(await marking.getAttribute("open"), null);
+  await viewMarking.focus();
+  await viewMarking.press("Enter");
+  await marking.getByText("Correct answer · A. One", { exact: true }).last().waitFor();
+  assert.equal(await marking.getByText("Worked MCQ explanation.", { exact: true }).count(), 40);
+  assert.equal(await page.locator(".mock-marking:visible").count(), 0);
+  await viewMarking.click();
+  assert.equal(await marking.getAttribute("open"), null);
   const unstartedAnswers = await save(answerLabel, "expassway-exam-practice-0625-mock-1-paper-1-answers.pdf");
   assert.match(unstartedAnswers.text, /40\. A\. One/);
   assert.match(unstartedAnswers.text, /Worked MCQ explanation\./);
@@ -249,6 +273,9 @@ try {
   assert.ok(toolbar.y >= 0 && toolbar.y <= 1 && navigation.y + navigation.height <= 0, "The timer remains at the top of the viewport while answering.");
   await page.locator("#mock-q1").getByRole("radio", { name: "A. One" }).check();
   await page.locator("#mock-q2").getByRole("radio", { name: "B. Two" }).check();
+  await viewMarking.click();
+  await marking.getByText("Worked MCQ explanation.", { exact: true }).first().waitFor();
+  assert.equal(await page.locator(".mock-marking:visible").count(), 0);
   const activeAnswers = await save(answerLabel, "expassway-exam-practice-0625-mock-1-paper-1-answers.pdf");
   assert.match(activeAnswers.text, /Worked MCQ explanation\./);
   assert.equal(submissions.length, 0);
@@ -276,6 +303,14 @@ try {
   await page.getByRole("link", { name: /Paper 6 ·/ }).click();
   await page.getByRole("button", { name: "Start timed paper" }).waitFor();
   await checkDownloadPair();
+  failNextMarking = true;
+  await viewMarking.click();
+  await marking.getByText("Could not load marking.", { exact: true }).waitFor();
+  await marking.getByRole("button", { name: "Retry loading marking" }).click();
+  await marking.getByText("Award mark 12 for this point.", { exact: true }).waitFor();
+  assert.equal(await viewMarking.evaluate((summary) => summary === document.activeElement), true);
+  assert.equal(await marking.getByText("Worked answer for the practical fixture.", { exact: true }).count(), 4);
+  assert.equal(await marking.getByRole("checkbox").count(), 0, "The marking preview is read-only.");
   const blankPractical = await save(candidateLabel, "expassway-exam-practice-0625-mock-1-paper-6-questions.pdf");
   assert.match(blankPractical.text, /Plot temperature against time\./);
   assert.match(blankPractical.text, /Temperature \/ °C/);
@@ -285,6 +320,7 @@ try {
   assert.ok(blankPractical.operators.filter((operation) => operation === OPS.constructPath).length >= 57,
     "The candidate PDF includes a vector graph grid and ruled answer spaces.");
   await page.emulateMedia({ media: "print" });
+  assert.equal(await marking.isVisible(), false);
   const blankGraph = page.locator(".mock-plot");
   assert.equal(await blankGraph.isVisible(), true);
   assert.equal(await blankGraph.locator("canvas").isVisible(), false);
@@ -296,6 +332,7 @@ try {
   assert.match(printedText, /Question 4 for the practical fixture\./);
   assert.doesNotMatch(printedText, /Start timed paper|Clear graph|Worked answer|Save answers PDF/);
   await page.emulateMedia({ media: "screen" });
+  await viewMarking.click();
   await start();
   const canvas = page.getByLabel("Plotting grid");
   await canvas.scrollIntoViewIfNeeded();
@@ -337,6 +374,11 @@ try {
   await page.getByText("Worked example", { exact: true }).waitFor();
   await page.getByText("Watch for", { exact: true }).waitFor();
   assert.equal(await page.locator(".mock-questions").isVisible(), false);
+  const requestsBeforeTopicMarking = answerRequests.length;
+  await viewMarking.click();
+  await marking.getByText("Award the stated mark.", { exact: true }).last().waitFor();
+  assert.equal(answerRequests.length, requestsBeforeTopicMarking, "Topic marking uses the locally available answer data.");
+  await viewMarking.click();
   const topicNotes = await save(notesLabel, "expassway-exam-practice-0625-topic-theory-revision-notes.pdf");
   assert.match(topicNotes.text, /Worked example Calculate an example\./);
   assert.doesNotMatch(topicNotes.text, /Experimental skills paper/);
@@ -387,6 +429,29 @@ try {
   await computerTopics.waitFor();
   assert.equal(await computerTopics.getAttribute("open"), "");
   await computerTopics.getByRole("button", { name: "Check answer" }).waitFor();
+  const computerMcq = computerTopics.locator(".original-question").first();
+  const mcqPreviewButton = computerMcq.getByRole("button", { name: "View marking" });
+  await mcqPreviewButton.press("Enter");
+  assert.equal(await mcqPreviewButton.getAttribute("aria-expanded"), "true");
+  assert.equal(await computerMcq.getByRole("heading", { name: "Correct answer: A. One" }).isVisible(), true);
+  assert.equal(await computerMcq.getByRole("radio", { checked: true }).count(), 0);
+  await computerMcq.getByRole("radio", { name: "A. One" }).check();
+  await computerMcq.getByRole("button", { name: "Check answer" }).click();
+  assert.equal(await mcqPreviewButton.getAttribute("aria-expanded"), "false");
+  assert.equal(await computerMcq.getByRole("heading", { name: "Correct · 1 / 1" }).isVisible(), true);
+  const computerWritten = computerTopics.locator("#computer-topic-written");
+  const writtenPreviewButton = computerWritten.getByRole("button", { name: "View marking" });
+  await writtenPreviewButton.click();
+  assert.equal(await writtenPreviewButton.getAttribute("aria-expanded"), "true");
+  assert.equal(await computerWritten.getByRole("textbox").inputValue(), "");
+  assert.equal(await computerWritten.locator("pre").textContent(), "SELECT Title FROM Books;");
+  assert.equal(await computerWritten.getByText("Selects Title.", { exact: true }).isVisible(), true);
+  assert.equal(await computerWritten.getByRole("checkbox").count(), 0);
+  await computerWritten.getByRole("textbox").fill("SELECT Title FROM Books;");
+  await computerWritten.getByRole("button", { name: "Show answer and marks" }).click();
+  assert.equal(await writtenPreviewButton.getAttribute("aria-expanded"), "false");
+  await computerWritten.getByRole("checkbox", { name: "Selects Title." }).check();
+  assert.equal(await computerWritten.getByText("Self-assessed score: 1 / 2", { exact: true }).isVisible(), true);
   const computerAnswers = await save("Save PDF: All practice answers", "expassway-exam-practice-9618-answers.pdf");
   assert.match(computerAnswers.text, /Computer Science/);
   assert.match(computerAnswers.text, /1\. A\. One/);
@@ -399,6 +464,7 @@ try {
   await chineseAnswers.waitFor();
   assert.equal(await chineseAnswers.isEnabled(), true);
   await page.getByRole("button", { name: "保存试题 PDF", exact: true }).waitFor();
+  await marking.getByText("查看评分标准", { exact: true }).waitFor();
   assert.equal(await page.getByRole("link", { name: "ExPassWay", exact: true }).isVisible(), true);
 
   const previousRequests = bankRequests;
@@ -433,6 +499,9 @@ try {
   assert.match(inlinePreStartAnswers.text, /Worked MCQ explanation/);
   assert.equal(answerRequests.at(-1), `${bankUrl}/mocks/1/answers?set=2`);
   assert.equal(submissions.length, submissionCountBeforeInlineDownload);
+  await viewMarking.click();
+  await marking.getByText("Worked MCQ explanation.", { exact: true }).first().waitFor();
+  await viewMarking.click();
   assert.equal(await page.getByRole("button", { name: "Start timed paper" }).isVisible(), true);
   await page.emulateMedia({ media: "print" });
   assert.equal(await page.locator(".subject-hero").isVisible(), false);
@@ -470,9 +539,10 @@ try {
   assert.equal(bankRequests, previousRequests + 1, "Tab switches and practice routes reuse the original practice bank.");
   assert.deepEqual(answerRequests, [
     `${bankUrl}/mocks/1/answers`,
-    `${bankUrl}/mocks/1/answers`,
+    `${bankUrl}/mocks/6/answers`,
+    `${bankUrl}/mocks/6/answers`,
     `${bankUrl}/mocks/1/answers?set=2`,
-  ], "Only explicit mock answer downloads fetch the answer endpoint, and scored papers can export their marking response.");
+  ], "Mock marking and PDF downloads reuse a successful answer request per paper view.");
   assert.deepEqual(errors, []);
   console.log("Practice browser smoke passed (standalone and subject, navigation, attempt state, marking, downloads and print).");
 } finally {

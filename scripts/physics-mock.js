@@ -76,16 +76,60 @@ export function renderPhysicsPaper({
   heading.append(node("p", "", instructions));
   const downloads = node("div", "original-pdf-actions mock-pdf-actions");
   const scope = { title, fileId };
+  let markingRequest;
+  function readMarking() {
+    if (markSheet) return markSheet;
+    if (!markingRequest) {
+      markingRequest = Promise.resolve().then(loadAnswers).then((result) => {
+        if (!Array.isArray(result?.marking)) throw new Error("The marking sheet is unavailable.");
+        return result;
+      }).catch((error) => {
+        markingRequest = undefined;
+        throw error;
+      });
+    }
+    return markingRequest;
+  }
   downloads.append(
     pdfControl(say("Question paper", "试题卷"), () => saveQuestionsPdf(scope, paper, instructions, questionText, timed), {
       buttonText: say("Save question PDF", "保存试题 PDF"), buttonClass: "btn-primary",
     }),
     pdfControl(say("Answers and marking points", "答案与给分点"), async () => {
-      const result = markSheet ?? (loadAnswers && await loadAnswers());
+      const result = await readMarking();
       if (!signal?.aborted) saveAnswersPdf(scope, paper, result, questionText);
     }, { buttonText: say("Save answers PDF", "保存答案 PDF") }),
   );
   heading.append(downloads);
+  const markingPreview = node("details", "mock-marking-preview");
+  const previewBody = node("div", "mock-preview-body");
+  const previewStatus = node("p", "practice-muted");
+  previewStatus.setAttribute("role", "status");
+  const retry = button(say("Retry loading marking", "重新加载评分标准"), "btn-secondary");
+  retry.hidden = true;
+  markingPreview.append(node("summary", "", say("View marking", "查看评分标准")), previewStatus, retry, previewBody);
+  let previewLoading = false;
+  async function showMarking() {
+    if (!markingPreview.open || previewLoading || previewBody.childElementCount) return;
+    previewLoading = true;
+    previewStatus.textContent = say("Loading marking…", "正在加载评分标准…");
+    try {
+      const { marking } = await readMarking();
+      if (signal?.aborted) return;
+      renderMarkingPreview(marking);
+      previewStatus.textContent = "";
+      if (document.activeElement === retry) markingPreview.querySelector("summary").focus();
+      retry.hidden = true;
+    } catch {
+      if (signal?.aborted) return;
+      previewStatus.textContent = say("Could not load marking.", "无法加载评分标准。");
+      retry.hidden = false;
+    } finally {
+      previewLoading = false;
+    }
+  }
+  markingPreview.addEventListener("toggle", showMarking);
+  retry.addEventListener("click", showMarking);
+  heading.append(markingPreview);
   sheet.append(heading);
   if (studyNote) sheet.append(studyNote);
   const questions = node("div", "mock-questions");
@@ -191,6 +235,32 @@ export function renderPhysicsPaper({
     if (attempt.finished) clock.textContent = say("Submitted", "已交卷");
     questions.hidden = !active;
     for (const field of fields) field.disabled = !active || attempt.finished;
+  }
+
+  function renderMarkingPreview(marking) {
+    const answers = new Map(marking.map((item) => [item.id, item]));
+    const cards = paper.questions.map((question, index) => {
+      const item = answers.get(question.id);
+      if (!item) throw new Error("The marking sheet is incomplete.");
+      const card = node("section", "mock-preview-question");
+      card.append(node("h3", "", say(`Question ${index + 1}`, `第 ${index + 1} 题`)));
+      if (Number.isInteger(item.correctIndex)) {
+        const option = String.fromCharCode(65 + item.correctIndex);
+        const answer = questionText(question.options[item.correctIndex]);
+        card.append(node("strong", "", say(`Correct answer · ${option}. ${answer}`, `正确答案 · ${option}. ${answer}`)),
+          node("p", "practice-content-text", questionText(item.explanation)));
+      } else {
+        for (const part of item.parts) {
+          const markingPoints = node("ul");
+          markingPoints.append(...part.criteria.map((point) => node("li", "", questionText(point))));
+          const marks = labels.get(`${item.id}/${part.id}`).marks;
+          card.append(node("h4", "", `(${part.id}) [${marks}]`),
+            node("p", "practice-content-text", questionText(part.answer)), markingPoints);
+        }
+      }
+      return card;
+    });
+    previewBody.append(...cards);
   }
 
   function gradeView(data) {

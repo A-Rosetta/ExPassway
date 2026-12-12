@@ -194,12 +194,13 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
       const result = correct
         ? say("Correct · 1 / 1", "正确 · 1 / 1")
         : say(`Correct answer: ${answer} · 0 / 1`, `正确答案为 ${answer} · 0 / 1`);
-      reveal.replaceChildren(
-        node("h4", "", result),
-        node("p", "practice-grade-feedback", localized(question.explanation)),
-      );
+      renderMcqMarking(reveal, question, result);
       reveal.hidden = false;
     });
+  }
+
+  function renderMcqMarking(target, question, result) {
+    target.replaceChildren(node("h4", "", result), node("p", "practice-grade-feedback", localized(question.explanation)));
   }
 
   function renderStructured(form, question, reveal) {
@@ -226,30 +227,40 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
         const earned = markInputs.filter((input) => input.checked).length;
         score.textContent = say(`Self-assessed score: ${earned} / ${totalMarks(question)}`, `自评得分 ${earned} / ${totalMarks(question)}`);
       };
-      question.parts.forEach((part) => {
-        const section = node("section", "practice-part-feedback");
-        section.append(node("h4", "", `(${part.id}) ${markLabel(part.criteria.length)}`));
-        const answer = localized(part.answer);
-        section.append(part.language
-          ? node("pre", "practice-content-code", answer)
-          : node("p", "practice-grade-feedback", answer));
-        const fields = node("fieldset", "original-rubric");
-        fields.append(node("legend", "", say("Marking points", "给分点")));
-        for (const point of part.criteria) {
-          const label = node("label");
-          const checkbox = node("input");
-          checkbox.type = "checkbox";
-          checkbox.addEventListener("change", updateScore);
-          markInputs.push(checkbox);
-          label.append(checkbox, localized(point));
-          fields.append(label);
-        }
-        section.append(fields);
-        reveal.append(section);
+      renderStructuredMarking(reveal, question, (point) => {
+        const label = node("label");
+        const checkbox = node("input");
+        checkbox.type = "checkbox";
+        checkbox.addEventListener("change", updateScore);
+        markInputs.push(checkbox);
+        label.append(checkbox, point);
+        return label;
       });
       updateScore();
       reveal.hidden = false;
     });
+  }
+
+  function renderStructuredMarking(target, question, makeCheckbox) {
+    for (const part of question.parts) {
+      const section = node("section", "practice-part-feedback");
+      section.append(node("h4", "", `(${part.id}) ${markLabel(part.criteria.length)}`));
+      const answer = localized(part.answer);
+      section.append(part.language
+        ? node("pre", "practice-content-code", answer)
+        : node("p", "practice-grade-feedback", answer));
+      const points = part.criteria.map(localized);
+      if (makeCheckbox) {
+        const fields = node("fieldset", "original-rubric");
+        fields.append(node("legend", "", say("Marking points", "给分点")), ...points.map(makeCheckbox));
+        section.append(fields);
+      } else {
+        const list = node("ul");
+        list.append(...points.map((point) => node("li", "", point)));
+        section.append(node("h5", "", say("Marking points", "给分点")), list);
+      }
+      target.append(section);
+    }
   }
 
   function renderQuestion(question, index, topic) {
@@ -277,7 +288,29 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
     const submit = node("button", "btn-primary", question.type === "mcq"
       ? say("Check answer", "检查答案") : say("Show answer and marks", "查看答案和给分点"));
     submit.type = "submit";
-    actions.append(submit);
+    const preview = node("div", "practice-grade-result");
+    preview.id = `marking-${question.id}`;
+    preview.hidden = true;
+    const viewMarking = node("button", "btn-secondary", say("View marking", "查看评分标准"));
+    viewMarking.type = "button";
+    viewMarking.setAttribute("aria-controls", preview.id);
+    function showPreview(show) {
+      preview.hidden = !show;
+      viewMarking.setAttribute("aria-expanded", String(show));
+      if (!show || preview.childElementCount) return;
+      if (question.type === "mcq") {
+        const letter = String.fromCharCode(65 + question.correctIndex);
+        const answer = `${letter}. ${localized(question.options[question.correctIndex])}`;
+        renderMcqMarking(preview, question, say(`Correct answer: ${answer}`, `正确答案为 ${answer}`));
+      } else {
+        preview.append(node("h4", "", say("Model answers", "参考答案")));
+        renderStructuredMarking(preview, question);
+      }
+    }
+    showPreview(false);
+    viewMarking.addEventListener("click", () => showPreview(preview.hidden));
+    form.addEventListener("submit", () => showPreview(false));
+    actions.append(submit, viewMarking);
     if (topic.note) {
       const note = node("a", "btn-secondary", say("Review notes", "查看复习笔记"));
       note.href = `#note-${topic.id}`;
@@ -289,7 +322,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
       item.append(node("p", "original-review-meta", `${question.id} · ${difficulty} · ${editorialLabel(question)}`));
     }
     form.append(actions);
-    item.append(form, reveal);
+    item.append(form, preview, reveal);
     return item;
   }
 
@@ -425,15 +458,21 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
       .map((question) => question.type === "mcq" ? question : {
         ...question, marks: totalMarks(question), parts: question.parts.map((part) => ({ ...part, marks: part.criteria.length })),
       });
+    function topicMarking() {
+      return questions.map(({ id, type, correctIndex, explanation, parts }) => type === "mcq"
+        ? { id, correctIndex, explanation }
+        : { id, parts });
+    }
     function submitPaper(choices) {
       let index = 0;
-      const marking = questions.map(({ id, type, correctIndex, explanation, parts }) => type === "mcq"
-        ? { id, correctIndex, explanation, earned: choices[index++] === correctIndex ? 1 : 0 }
-        : { id, parts });
+      const marking = topicMarking().map((entry) => Number.isInteger(entry.correctIndex)
+        ? { ...entry, earned: choices[index++] === entry.correctIndex ? 1 : 0 }
+        : entry);
       return { mode: "self-assessment", score: marking.reduce((marks, row) => marks + (row.earned ?? 0), 0), marking };
     }
     renderPhysicsPaper({
       ...view, questionText: localized, submitPaper, title: localized(topic.title),
+      loadAnswers: () => ({ marking: topicMarking() }),
       paper: { id: topic.id, type: topic.paperType === "theory" ? "mixed" : "structured", questions,
         marks: questions.reduce((total, question) => total + question.marks, 0), questionCount: questions.length },
       studyNote: topic.note && renderNote(topic, onSaveNote),
