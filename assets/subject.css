@@ -27,7 +27,7 @@
 .subject-resource-count { margin-left: auto; color: var(--text-muted, #687386); font-size: .82rem; white-space: nowrap; }
 .subject-resource-summary:focus-visible { outline: 3px solid var(--accent-teal); outline-offset: 4px; border-radius: 12px; }
 .subject-resource-content { padding: 0 20px 20px; }
-.subject-toolbar { display: flex; justify-content: flex-end; gap: 10px; margin: 16px 0 4px; }
+.subject-toolbar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin: 16px 0 4px; }
 .subject-toolbar .is-disabled { opacity: .55; cursor: default; pointer-events: none; }
 .subject-components { padding-top: 22px; }
 .subject-components h2 { margin: 0 0 12px; }

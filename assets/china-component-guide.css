@@ -6,7 +6,6 @@
   background: transparent;
   color: var(--text);
 }
-.subject-component-guide-toolbar { justify-content: flex-start; margin-bottom: 0; }
 .china-component-dialog::backdrop { background: rgb(15 23 42 / 52%); }
 .china-component-dialog__shell {
   max-height: 88vh;
@@ -57,5 +56,7 @@
 @media (max-width: 700px) {
   .china-component-dialog__shell { padding: 18px; }
   .china-component-controls { grid-template-columns: 1fr; }
+  .china-component-table:not(.china-component-threshold-table) :is(th, td) { padding: 8px 6px; }
+  .china-component-table:not(.china-component-threshold-table) :is(th, td):is(:nth-child(2), :nth-child(4)) { white-space: normal; }
   .china-component-thresholds { margin-top: 18px; padding-top: 16px; }
 }

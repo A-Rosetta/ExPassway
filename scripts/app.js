@@ -99,10 +99,6 @@
   }
 
   function selectSubject(subject) {
-    if (subject.code === "0625") {
-      location.href = "pages/original-practice.html?subject=0625";
-      return;
-    }
     if (!readAuthToken()) {
       location.href = "pages/login.html";
       return;
@@ -114,11 +110,7 @@
       subjectCode: subject.code,
       paper: subject.capabilities?.structured ? "Structured" : "MCQ",
     }));
-    location.href = !legacyPapersAvailable || subject.capabilities?.resources
-      ? `pages/subject.html?subject=${encodeURIComponent(subject.code)}`
-      : ["0610", "0620", "0625", "0654", "0455"].includes(subject.code)
-      ? `pages/biology.html?subject=${encodeURIComponent(subject.code)}`
-      : "pages/generate.html";
+    location.href = `pages/subject.html?subject=${encodeURIComponent(subject.code)}`;
   }
 
   function getQualificationSubjects() {
@@ -129,8 +121,6 @@
     const label = getEl("qualificationToggleLabel");
     const toggle = getEl("qualificationToggle");
     const eyebrow = document.querySelector(".home-eyebrow");
-    const original = getEl("homeOriginalPractice");
-    if (original) original.href = `pages/original-practice.html?subject=${homeQualification === "IGCSE" ? "0625" : "9618"}`;
     if (label) label.textContent = homeQualification === "IGCSE" ? "IGCSE" : "A Level";
     if (eyebrow) {
       eyebrow.textContent = !legacyPapersAvailable && homeQualification === "IGCSE"
@@ -258,7 +248,7 @@
       }
       const action = document.createElement("span");
       action.className = "course-card__action";
-      action.textContent = t(!legacyPapersAvailable || subject.capabilities?.resources ? "subjectOpenHub" : "openSubjectPicker");
+      action.textContent = t("subjectOpenHub");
       action.setAttribute("aria-hidden", "true");
       details.append(title, qualification, ...(!legacyPapersAvailable ? [] : [stats]), action);
       course.append(book, details);

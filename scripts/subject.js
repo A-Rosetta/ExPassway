@@ -1,10 +1,12 @@
 import { subjectHubDefinition } from "../shared/subject-catalogue.js";
+import { cambridgeSubjectResources } from "../shared/cambridge-subject-resources.js";
 
 const { getLanguage, setLanguage, t, applyPage } = window.ALevelI18n;
 const requestedCode = new URLSearchParams(location.search).get("subject") || "9618";
 const requestedView = new URLSearchParams(location.search).get("view") || "";
 const requestedPaper = new URLSearchParams(location.search).get("paper") || "";
 const subjectCode = /^\d{4}$/.test(requestedCode) ? requestedCode : "9618";
+const officialResources = cambridgeSubjectResources(subjectCode);
 const token = localStorage.getItem("alevel.authToken") || "";
 const api = window.ALevelApi;
 const el = (id) => document.getElementById(id);
@@ -16,11 +18,16 @@ const make = (tag, className, text) => {
   return element;
 };
 const state = {
-  subject: { code: subjectCode, board: "CIE", qualification: "AS & A Level", ...(subjectHubDefinition(subjectCode) || { name: "Subject", nameZh: "科目" }) },
+  subject: {
+    code: subjectCode,
+    board: "CIE",
+    qualification: officialResources?.qualification || "AS & A Level",
+    ...(subjectHubDefinition(subjectCode) || officialResources?.igcseNames || { name: "Subject", nameZh: "科目" }),
+  },
   components: [], resources: [], syllabus: [], syllabusResources: [], textbooks: [], papers: [], questions: [], counts: {}, readiness: {},
   filters: { year: "", season: "", paperNumber: "" }, status: "", statusVars: {}, failed: false,
   legacyPapersAvailable: true,
-  openSessions: new Set(), openResourceSections: new Set(),
+  openSessions: new Set(), openResourceSections: new Set(["syllabus"]),
 };
 const localized = (item, fallback = "") => getLanguage() === "zh-CN"
   ? item?.titleZh || item?.nameZh || item?.title || item?.name || fallback
@@ -71,29 +78,43 @@ async function resourceDownload(resource, button, preview = false) {
   } catch (error) { if (!unauthorized(error)) status("subjectDownloadFailed", { message: error.message }, true); }
   finally { button.disabled = false; button.textContent = label; }
 }
-function renderResources(kind, targetId, titleKey, bodyKey, resources = state[kind]) {
-  const target = el(targetId); if (!resources.length) return empty(target, titleKey, bodyKey);
-  target.replaceChildren(...resources.map((resource) => {
-    const card = make("article", "book-card"); card.appendChild(make("h3", "", localized(resource)));
-    const years = [resource.examYearStart, resource.examYearEnd].filter(Boolean);
-    if (resource.version || years.length) {
-      const details = [resource.version, [...new Set(years)].join("–")].filter(Boolean);
-      card.appendChild(make("p", "book-meta", details.join(" · ")));
-    }
-    if (resource.metadata?.linkOnly) {
-      const metadata = resource.metadata;
-      const authors = Array.isArray(metadata.authors) ? metadata.authors.join(", ") : metadata.authors;
-      if (authors) card.appendChild(make("p", "book-meta", authors));
-      if (metadata.isbn) card.appendChild(make("p", "book-meta", `ISBN ${metadata.isbn}`));
-      if (metadata.compatibilityNote) card.appendChild(make("p", "subject-muted", metadata.compatibilityNote));
-      card.appendChild(make("p", "subject-muted", t("subjectTextbookAccess")));
-    }
-    addResourceActions(card, resource);
-    const entries = resource.metadata?.directory || resource.chapters || resource.metadata?.sections;
-    if (entries?.length) { const tree = make("div", "tree resource-directory"); tree.appendChild(make("h4", "", t("subjectDirectory"))); directory(tree, entries); card.appendChild(tree); }
-    else if (!resource.metadata?.linkOnly) card.appendChild(make("p", "subject-muted", t("subjectDirectoryPending")));
-    return card;
-  }));
+function resourceCard(resource) {
+  const card = make("article", "book-card"); card.appendChild(make("h3", "", localized(resource)));
+  const years = [resource.examYearStart, resource.examYearEnd].filter(Boolean);
+  if (resource.version || years.length) {
+    const details = [resource.version, [...new Set(years)].join("–")].filter(Boolean);
+    card.appendChild(make("p", "book-meta", details.join(" · ")));
+  }
+  if (resource.kind === "textbook" && resource.metadata?.linkOnly) {
+    const metadata = resource.metadata;
+    const authors = Array.isArray(metadata.authors) ? metadata.authors.join(", ") : metadata.authors;
+    if (authors) card.appendChild(make("p", "book-meta", authors));
+    if (metadata.publisher) card.appendChild(make("p", "book-meta", metadata.publisher));
+    if (metadata.isbn) card.appendChild(make("p", "book-meta", `ISBN ${metadata.isbn}`));
+    if (metadata.compatibilityNote) card.appendChild(make("p", "subject-muted", metadata.compatibilityNote));
+    card.appendChild(make("p", "subject-muted", t("subjectTextbookAccess")));
+  }
+  const actions = make("div", "paper-actions");
+  addResourceActions(actions, resource);
+  if (actions.childElementCount) card.appendChild(actions);
+  const entries = resource.metadata?.directory || resource.chapters || resource.metadata?.sections;
+  if (entries?.length) { const tree = make("div", "tree resource-directory"); tree.appendChild(make("h4", "", t("subjectDirectory"))); directory(tree, entries); card.appendChild(tree); }
+  else if (!resource.metadata?.linkOnly) card.appendChild(make("p", "subject-muted", t("subjectDirectoryPending")));
+  return card;
+}
+function renderResources(target, resources, titleKey, bodyKey) {
+  if (resources.length) target.replaceChildren(...resources.map(resourceCard));
+  else empty(target, titleKey, bodyKey);
+}
+function officialResource(kind, titleKey, url, documents = []) {
+  // These links navigate directly to material published by Cambridge International.
+  return {
+    kind, title: "Cambridge International",
+    metadata: {
+      linkOnly: true,
+      externalLinks: [...documents, { title: t(titleKey), url }],
+    },
+  };
 }
 function renderComponents() {
   const target = el("subjectComponents"); target.replaceChildren(); if (!state.components.length) return;
@@ -110,7 +131,9 @@ function renderReadiness() {
   if (state.legacyPapersAvailable) sections.push(["papers", "subjectPapers"]);
   el("subjectReadiness").replaceChildren(...sections.map(([key, label]) => {
     const entries = key === "syllabus" ? state.syllabusResources : state[key];
-    const count = Number(state.counts[key] ?? entries.length) || 0; const item = make("div", `readiness-item${count ? " is-ready" : ""}`);
+    const localCount = Number(state.counts[key] ?? entries.length) || 0;
+    const count = localCount + (officialResources && key !== "papers" ? 1 : 0);
+    const item = make("div", `readiness-item${count ? " is-ready" : ""}`);
     item.append(make("strong", "", count), make("span", "", t(label))); return item;
   }));
 }
@@ -307,27 +330,54 @@ function renderSyllabus() {
   target.querySelectorAll(".subject-resource-section").forEach((section) => {
     if (section.open) state.openResourceSections.add(section.dataset.resourceSection); else state.openResourceSections.delete(section.dataset.resourceSection);
   });
-  target.replaceChildren(resourceSection("syllabus", "subjectSyllabus", state.syllabusResources.length, "subjectSyllabusResources"));
-  renderResources("syllabusResources", "subjectSyllabusResources", "subjectSyllabusEmptyTitle", "subjectSyllabusEmptyBody");
-  const { additional } = examSessions();
+  const resources = [...state.syllabusResources];
+  if (officialResources) {
+    const editions = officialResources.syllabuses.map(({ years, url }) => ({ title: `${years} (PDF)`, url }));
+    resources.unshift(officialResource("syllabus", "subjectOfficialSyllabuses", officialResources.syllabusPage, editions));
+  }
+  target.replaceChildren(resourceSection("syllabus", "subjectSyllabus", resources.length, "subjectSyllabusResources"));
+  renderResources(el("subjectSyllabusResources"), resources, "subjectSyllabusEmptyTitle", "subjectSyllabusEmptyBody");
+  const additional = examSessions().additional.filter((resource) => resourceCategory(resource) !== "gt");
   if (additional.length) {
     target.appendChild(resourceSection("additional", "subjectAdditionalResources", additional.length, "subjectAdditionalResources"));
-    renderResources(null, "subjectAdditionalResources", "", "", additional);
+    renderResources(el("subjectAdditionalResources"), additional);
   }
+}
+function renderTextbooks() {
+  const resources = [...state.textbooks];
+  if (officialResources) {
+    const { textbook, textbooksPage } = officialResources;
+    const publisherLink = { title: t("subjectTextbookPublisher"), url: textbook.url };
+    const reference = officialResource("textbook", "subjectOfficialTextbooks", textbooksPage, [publisherLink]);
+    reference.title = textbook.title;
+    reference.version = t("subjectTextbookFirstExam", { year: textbook.firstExam });
+    reference.metadata.publisher = textbook.publisher;
+    resources.unshift(reference);
+  }
+  const results = make("div", "book-list");
+  renderResources(results, resources, "subjectTextbooksEmptyTitle", "subjectTextbooksEmptyBody");
+  el("textbooksView").replaceChildren(results);
 }
 function renderThresholdDirectory() {
   const target = el("thresholdsView");
-  const thresholds = examSessions().sessions.flatMap((session) => session.resources
+  const { sessions, additional } = examSessions();
+  const thresholds = sessions.flatMap((session) => session.resources
     .filter((resource) => resourceCategory(resource) === "gt")
-    .map((resource) => ({ resource, session })));
-  if (!thresholds.length) return empty(target, "subjectThresholdsEmptyTitle", "subjectThresholdsEmptyBody");
+    .map((resource) => ({ resource, session })))
+    .concat(additional.filter((resource) => resourceCategory(resource) === "gt").map((resource) => ({ resource, session: null })));
+  if (!thresholds.length && !officialResources) return empty(target, "subjectThresholdsEmptyTitle", "subjectThresholdsEmptyBody");
   const cards = thresholds.map(({ resource, session }) => {
     const card = make("article", "book-card");
-    card.append(make("h3", "", localized(resource)), make("p", "book-meta", `${seasonLabel(session.season)} ${session.year} · ${subjectCode}`));
+    card.appendChild(make("h3", "", localized(resource)));
+    if (session) card.appendChild(make("p", "book-meta", `${seasonLabel(session.season)} ${session.year} · ${subjectCode}`));
     addResourceActions(card, resource);
     renderThresholds(card, resource);
     return card;
   });
+  if (officialResources) {
+    const papers = officialResources.juneThresholds.map(({ year, url }) => ({ title: `${seasonLabel("s")} ${year} (PDF)`, url }));
+    cards.unshift(resourceCard(officialResource("gt", "subjectOfficialThresholds", officialResources.thresholdPage, papers)));
+  }
   const results = make("div", "book-list"); results.append(...cards);
   target.replaceChildren(make("h2", "", t("subjectGradeThresholds")), results);
 }
@@ -344,7 +394,7 @@ function renderAll() {
   if (builderReady) builder.href = `./paper-builder.html?subject=${encodeURIComponent(subjectCode)}`; else builder.removeAttribute("href");
   builder.title = t(builderReady ? "subjectBuilder" : "subjectBuilderPending"); el("subjectLanguage").textContent = getLanguage() === "en" ? "中文" : "EN";
   el("papersTab").hidden = !state.legacyPapersAvailable;
-  renderReadiness(); renderComponents(); renderSyllabus(); renderResources("textbooks", "textbooksView", "subjectTextbooksEmptyTitle", "subjectTextbooksEmptyBody"); renderThresholdDirectory();
+  renderReadiness(); renderComponents(); renderSyllabus(); renderTextbooks(); renderThresholdDirectory();
   if (state.legacyPapersAvailable) renderPapers();
   else el("papersView").replaceChildren();
   status(state.status, state.statusVars, state.failed);
@@ -355,9 +405,7 @@ function setup() {
     tab.addEventListener("click", () => { document.querySelectorAll(".subject-tab").forEach((item) => { item.classList.toggle("is-active", item === tab); item.setAttribute("aria-selected", String(item === tab)); item.tabIndex = item === tab ? 0 : -1; }); document.querySelectorAll(".subject-view").forEach((panel) => { panel.hidden = panel.id !== `${tab.dataset.view}View`; }); });
     tab.addEventListener("keydown", (event) => { if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return; event.preventDefault(); const tabs = [...document.querySelectorAll(".subject-tab:not([hidden])")]; const current = tabs.indexOf(tab); const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (current + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length; tabs[next].click(); tabs[next].focus(); });
   });
-  const original = el("subjectOriginalPractice");
-  original.hidden = !["0625", "9618"].includes(subjectCode);
-  if (!original.hidden) original.href = `./original-practice.html?subject=${subjectCode}`;
+  el("openChinaComponentGuide").dataset.subjectCode = subjectCode;
   el("subjectLanguage").addEventListener("click", () => { setLanguage(getLanguage() === "en" ? "zh-CN" : "en"); renderAll(); });
   el("closeQuestion").addEventListener("click", () => el("questionDialog").close()); el("questionDialog").addEventListener("click", (event) => { if (event.target === event.currentTarget) event.currentTarget.close(); });
 }
@@ -387,6 +435,6 @@ async function init() {
     const sourceCard = [...document.querySelectorAll(".paper-card")].find((card) => card.dataset.paperSlug === requestedPaper);
     sourceCard?.scrollIntoView({ block: "center" });
   }
-  if (requestedView === "thresholds") el("thresholdsTab").click();
+  if (["thresholds", "textbooks"].includes(requestedView)) el(`${requestedView}Tab`).click();
 }
 init();

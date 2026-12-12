@@ -3,7 +3,7 @@ import {
   chinaSubjects,
   getChinaComponentSession,
   groupChinaRows,
-} from "./china-components.js";
+} from "./china-components.js?v=20261212-2";
 
 const subjects = chinaSubjects();
 const isZh = () => window.ALevelI18n?.getLanguage?.() === "zh-CN";
@@ -26,15 +26,11 @@ function makeDialog() {
   dialog.setAttribute("aria-labelledby", "chinaComponentDialogTitle");
   const shell = create("div", "china-component-dialog__shell");
   const header = create("header", "china-component-dialog__header");
-  const heading = create("div");
-  heading.append(
-    create("p", "home-eyebrow", text("REGISTRATION REFERENCE", "报名参考")),
-    create("h2", "", text("China component quick lookup", "中国卷别快查")),
-  );
-  heading.querySelector("h2").id = "chinaComponentDialogTitle";
+  const heading = create("h2");
+  heading.id = "chinaComponentDialogTitle";
   const close = create("button", "profile-dialog__close", "×");
   close.type = "button";
-  close.setAttribute("aria-label", text("Close component lookup", "关闭卷别快查"));
+  close.id = "closeChinaComponentGuide";
   close.addEventListener("click", () => dialog.close());
   header.append(heading, close);
 
@@ -139,7 +135,7 @@ function renderTable(session) {
     const tr = document.createElement("tr");
     [
       `Paper ${row.paper}`,
-      row.level,
+      isZh() ? row.levelZh || row.level : row.level,
       row.component,
       isZh() ? row.titleZh : row.title,
     ].forEach((value) => tr.appendChild(create("td", "", value)));
@@ -299,15 +295,11 @@ function renderSources() {
 }
 
 function render() {
-  document.querySelectorAll("#openChinaComponentGuide").forEach((button) => {
-    button.textContent = text("China components", "中国卷别快查");
-  });
   const subjectSelect = document.getElementById("chinaComponentSubject");
   const yearSelect = document.getElementById("chinaComponentYear");
   const seasonSelect = document.getElementById("chinaComponentSeason");
-  if (!subjectSelect) return;
   subjectSelect.replaceChildren(...subjects.map((subject) => {
-    const option = create("option", "", `${subject.code} · ${isZh() ? subject.nameZh : subject.name}`);
+    const option = create("option", "", `${subject.code} · ${isZh() ? subject.nameZh : subject.name} · ${subject.qualification}`);
     option.value = subject.code;
     return option;
   }));
@@ -318,9 +310,11 @@ function render() {
 
   const subject = subjects.find((entry) => entry.code === state.code) || subjects[0];
   const session = getChinaComponentSession(state.code, state.year, state.season);
+  document.getElementById("chinaComponentDialogTitle").textContent = text("China component quick lookup", "中国卷别快查");
+  document.getElementById("closeChinaComponentGuide").setAttribute("aria-label", text("Close component lookup", "关闭卷别快查"));
   document.getElementById("chinaComponentDialogIntro").textContent = text(
-    "China mainland entry components for Cambridge International AS & A Level. Confirm the component assigned by your centre before registering.",
-    "剑桥国际 AS & A Level 中国大陆报名组件。正式报名之前，请以考点分配的组件为准。",
+    "Mainland China entry components for Cambridge IGCSE and Cambridge International AS & A Level. Confirm your components with your exam centre before registering.",
+    "查询剑桥 IGCSE 和国际 AS & A Level 的中国大陆卷别。正式报名之前，请向考点确认所报组件。",
   );
   document.querySelector("#chinaComponentSubject").previousElementSibling.textContent = text("Subject", "科目");
   document.querySelector("#chinaComponentYear").previousElementSibling.textContent = text("Year", "年份");
@@ -333,14 +327,13 @@ function render() {
     "China component grade thresholds",
     "中国组件等级分数线",
   );
-  const status = document.getElementById("chinaComponentStatus");
-  status.textContent = session
-    ? `${subject.code} · ${isZh() ? subject.nameZh : subject.name} · ${state.year} ${state.season} · ${session.zone}`
-    : text("This season is outside the verified May/June reference.", "该季节不在已核实的 May/June 参考范围内。");
+  document.getElementById("chinaComponentStatus").textContent = [
+    subject.code, isZh() ? subject.nameZh : subject.name, `${state.year} ${state.season}`, session?.zone,
+  ].filter(Boolean).join(" · ");
   renderTable(session);
   document.getElementById("chinaComponentNote").textContent = session
     ? (isZh() ? session.noticeZh : session.notice)
-    : text("Only the displayed May/June mappings are verified in this quick lookup.", "本快查仅核实并显示 May/June 映射。");
+    : "";
   renderSources();
   loadThresholds(state.code, state.year, state.season);
 }
@@ -358,8 +351,7 @@ function setup() {
       dialog.showModal();
     });
   });
-  window.addEventListener("alevel:languagechange", render);
-  render();
+  window.addEventListener("alevel:languagechange", () => { if (dialog.open) render(); });
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup, { once: true });
