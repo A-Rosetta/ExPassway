@@ -4,17 +4,79 @@ import {
   ORIGINAL_PRACTICE_MAX_BYTES,
   originalPracticeSubjects,
 } from "../shared/original-practice-content.js";
+import { PHYSICS_MOCK_COMPONENTS, originalQuestionMarks } from "../shared/physics-0625-blueprint.js";
 
 function uncached(response) {
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
 
-async function loadTopics(bucket, code) {
+async function loadBank(bucket, code) {
   const object = await bucket?.get(`editorial/original-practice/${code}.json`);
   if (!object) return null;
   if (object.size > ORIGINAL_PRACTICE_MAX_BYTES) throw new Error("Editorial bank exceeds size limit.");
-  return normalizeOriginalPracticeBank(await object.json(), code).topics;
+  return normalizeOriginalPracticeBank(await object.json(), code);
+}
+
+function publicMockPapers(bank, review) {
+  return (bank?.mockPapers || []).filter((paper) => review || (paper.approved && paper.questions.every((question) => question.approved)))
+    .sort((left, right) => left.number - right.number);
+}
+
+function mockSummary(paper) {
+  return { ...PHYSICS_MOCK_COMPONENTS[paper.number], id: paper.id, questionCount: paper.questions.length,
+    ...(paper.supervisor && { hasSupervisorGuide: true }) };
+}
+
+function candidateQuestion({ id, type, stem, options, parts, figure, table, topic }) {
+  return {
+    id, type, stem, marks: originalQuestionMarks({ type, marks: 1, parts }), topic,
+    ...(options && { options }),
+    ...(parts && { parts: parts.map(({ id, prompt, criteria, graph }) => ({ id, prompt, marks: criteria.length, ...(graph && { graph }) })) }),
+    ...(figure && { figure }),
+    ...(table && { table }),
+  };
+}
+
+async function submissionChoices(request, paper) {
+  if (paper.questions[0].type !== "mcq") return [];
+  const reader = request.body?.getReader();
+  if (!reader) throw new AuthError(400, "Submit the answer sheet.", "INVALID_ANSWERS");
+  const decoder = new TextDecoder();
+  let input = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      input += decoder.decode(value, { stream: true });
+      if (input.length > 1024) throw new Error("Answer sheet too large");
+    }
+    const { choices } = JSON.parse(input + decoder.decode());
+    if (!Array.isArray(choices) || choices.length !== paper.questions.length
+      || choices.some((choice) => choice !== null && (!Number.isInteger(choice) || choice < 0 || choice > 3))) throw new Error("Invalid answers");
+    return choices;
+  } catch {
+    throw new AuthError(400, "Submit one valid choice or a blank for each question.", "INVALID_ANSWERS");
+  } finally {
+    void reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+}
+
+async function mockResult(request, paper) {
+  const choices = await submissionChoices(request, paper);
+  const marking = paper.questions.map((question, index) => {
+    if (question.type === "mcq") {
+      const { id, correctIndex, explanation, topic } = question;
+      return { id, correctIndex, explanation, topic, earned: Number(correctIndex === choices[index]) };
+    }
+    return { id: question.id, parts: question.parts.map(({ id, answer, criteria }) => ({ id, answer, criteria })) };
+  });
+  return {
+    mode: choices.length ? "automatic" : "self-assessment",
+    score: choices.length ? marking.reduce((total, item) => total + item.earned, 0) : null,
+    marking,
+  };
 }
 
 function selectContent(subject, topics, review) {
@@ -33,11 +95,12 @@ function selectContent(subject, topics, review) {
 export async function handleOriginalPracticeRequest(request, env) {
   const { method } = request;
   const url = new URL(request.url);
-  const code = /^\/api\/original-practice\/(\d{4})\/?$/.exec(url.pathname)?.[1];
+  const match = /^\/api\/original-practice\/(\d{4})(?:\/mocks\/([1-6])(?:\/(submit|setup))?)?\/?$/.exec(url.pathname);
+  const [, code, number, action] = match || [];
   const subject = originalPracticeSubjects[code];
-  if (!subject) return uncached(failure(404, "ORIGINAL_SUBJECT_NOT_FOUND", "Subject not found.", method));
-  if (method !== "GET" && method !== "HEAD") {
-    return uncached(failure(405, "METHOD_NOT_ALLOWED", "Use GET to load original practice.", method));
+  if (!subject || (number && code !== "0625")) return uncached(failure(404, "ORIGINAL_SUBJECT_NOT_FOUND", "Subject not found.", method));
+  if (action === "submit" ? method !== "POST" : method !== "GET" && method !== "HEAD") {
+    return uncached(failure(405, "METHOD_NOT_ALLOWED", "Unsupported practice request.", method));
   }
   const review = url.searchParams.get("review") === "1";
   try {
@@ -47,8 +110,21 @@ export async function handleOriginalPracticeRequest(request, env) {
         throw new AuthError(403, "Editorial preview requires admin access.", "FORBIDDEN");
       }
     }
-    const topics = await loadTopics(env.PRIVATE_IMPORTS_BUCKET, code);
-    return uncached(success(selectContent(subject, topics, review), method));
+    const bank = await loadBank(env.PRIVATE_IMPORTS_BUCKET, code);
+    const papers = publicMockPapers(bank, review);
+    if (number) {
+      const paper = papers.find((candidate) => candidate.number === Number(number));
+      if (!paper) return uncached(failure(404, "ORIGINAL_MOCK_NOT_FOUND", "Mock paper not available.", method));
+      if (action === "submit") return uncached(success(await mockResult(request, paper), method));
+      if (action === "setup") {
+        return uncached(paper.supervisor ? success({ supervisor: paper.supervisor }, method)
+          : failure(404, "ORIGINAL_MOCK_SETUP_NOT_FOUND", "Teacher setup is unavailable.", method));
+      }
+      return uncached(success({ ...mockSummary(paper), instructions: paper.instructions,
+        questions: paper.questions.map(candidateQuestion) }, method));
+    }
+    return uncached(success({ ...selectContent(subject, bank?.topics ?? null, review),
+      ...(papers.length > 0 && { mockPapers: papers.map(mockSummary) }) }, method));
   } catch (error) {
     if (error instanceof AuthError) {
       return uncached(failure(error.status, error.code, error.message, method));

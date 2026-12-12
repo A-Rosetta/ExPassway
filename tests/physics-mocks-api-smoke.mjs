@@ -1,0 +1,179 @@
+import assert from "node:assert/strict";
+import { handleOriginalPracticeRequest } from "../cloudflare/original-practice-api.js";
+import { normalizeOriginalPracticeBank } from "../shared/original-practice-content.js";
+import { PHYSICS_MOCK_COMPONENTS } from "../shared/physics-0625-blueprint.js";
+
+const copy = (value) => ({ en: value, zh: value });
+const source = copy("Synthetic smoke-test fixture");
+const explanation = copy("MOCK_GRADING_ONLY explanation");
+const answer = copy("MOCK_GRADING_ONLY answer");
+const criterion = copy("MOCK_GRADING_ONLY criterion");
+
+function question(code, suffix) {
+  return {
+    id: `original-${code}-${suffix}`,
+    approved: true,
+    difficulty: "introductory",
+    source,
+    stem: copy(`Candidate stem ${suffix}`),
+  };
+}
+
+function mockPaper(number, questionCount, type) {
+  const questions = Array.from({ length: questionCount }, (_, index) => ({
+    ...question("0625", `smoke-${number}-${index + 1}`),
+    type,
+    topic: "1.2",
+    ...(type === "mcq" ? {
+      marks: 1,
+      options: ["First", "Second", "Third", "Fourth"],
+      correctIndex: index % 4,
+      explanation,
+    } : {
+      parts: [
+        { id: "a", prompt: copy("Candidate calculation"), answer, criteria: Array(12).fill(criterion) },
+        { id: "b", prompt: copy("Candidate graph"), answer, criteria: Array(8).fill(criterion), graph: true },
+      ],
+    }),
+  }));
+  return { id: `smoke-paper-${number}`, number, approved: true, source, questions };
+}
+
+const physicsBank = {
+  schemaVersion: 1,
+  code: "0625",
+  version: "2026-2028-v1",
+  topics: [],
+  mockPapers: [
+    mockPaper(6, 2, "structured"), mockPaper(5, 2, "structured"),
+    mockPaper(4, 4, "structured"), mockPaper(3, 4, "structured"),
+    mockPaper(2, 40, "mcq"), mockPaper(1, 40, "mcq"),
+  ],
+};
+const paper = (bank, number) => bank.mockPapers.find((item) => item.number === number);
+paper(physicsBank, 4).approved = false;
+paper(physicsBank, 2).questions[39].approved = false;
+
+const computingQuestion = {
+  ...question("9618", "smoke-structured"),
+  type: "structured",
+  parts: [{ id: "a", prompt: copy("Candidate prompt"), answer: copy("Computing answer"), criteria: [copy("Computing criterion")] }],
+};
+const computingBank = {
+  schemaVersion: 1,
+  code: "9618",
+  version: "2027-2029-v1",
+  topics: [{ id: "smoke-topic", sectionCode: "1.2", title: copy("Computing topic"), questions: [computingQuestion] }],
+};
+
+const storage = new Map([
+  ["editorial/original-practice/0625.json", physicsBank],
+  ["editorial/original-practice/9618.json", computingBank],
+]);
+
+async function request(path, options = {}) {
+  const response = await handleOriginalPracticeRequest(new Request(`https://expassway.test/api/original-practice/${path}`, options), {
+    PRIVATE_IMPORTS_BUCKET: {
+      get(key) {
+        const bank = storage.get(key);
+        if (!bank) return null;
+        const json = JSON.stringify(bank);
+        return { size: Buffer.byteLength(json), json: async () => JSON.parse(json) };
+      },
+    },
+  });
+  assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+  return { status: response.status, ...(await response.json()) };
+}
+
+function assertCandidatePayload(data) {
+  assert.doesNotMatch(JSON.stringify(data), /MOCK_GRADING_ONLY|"(?:correctIndex|answer|criteria|rubric|explanation|marking)"\s*:/);
+}
+
+assert.deepEqual(Object.values(PHYSICS_MOCK_COMPONENTS).map(({ number, minutes, marks }) => [number, minutes, marks]), [
+  [1, 45, 40], [2, 45, 40], [3, 75, 80], [4, 75, 80], [5, 75, 40], [6, 60, 40],
+]);
+assert.equal(normalizeOriginalPracticeBank(physicsBank, "0625").mockPapers.length, 6);
+
+const shortMcq = structuredClone(physicsBank);
+paper(shortMcq, 1).questions.pop();
+assert.throws(() => normalizeOriginalPracticeBank(shortMcq, "0625"), /mockPapers\[5\]\.marks/);
+const shortTheory = structuredClone(physicsBank);
+paper(shortTheory, 3).questions[0].parts[0].criteria.pop();
+assert.throws(() => normalizeOriginalPracticeBank(shortTheory, "0625"), /mockPapers\[3\]\.marks/);
+
+storage.set("editorial/original-practice/0625.json", shortMcq);
+const invalidBank = await request("0625");
+assert.equal(invalidBank.status, 503);
+assert.equal(invalidBank.error.code, "ORIGINAL_PRACTICE_UNAVAILABLE");
+assertCandidatePayload(invalidBank);
+storage.set("editorial/original-practice/0625.json", physicsBank);
+
+const listing = await request("0625");
+assert.equal(listing.status, 200);
+assert.deepEqual(listing.data.mockPapers.map(({ number, questionCount }) => [number, questionCount]), [[1, 40], [3, 4], [5, 2], [6, 2]]);
+assertCandidatePayload(listing);
+for (const number of [2, 4]) {
+  const hiddenPaper = await request(`0625/mocks/${number}`);
+  assert.equal(hiddenPaper.status, 404);
+  assert.equal(hiddenPaper.error.code, "ORIGINAL_MOCK_NOT_FOUND");
+  assert.equal((await request(`0625/mocks/${number}/submit`, { method: "POST" })).status, 404);
+}
+
+const mcq = await request("0625/mocks/1");
+assert.equal(mcq.status, 200);
+assert.equal(mcq.data.questions.length, 40);
+assert.deepEqual(mcq.data.questions[0].options, ["First", "Second", "Third", "Fourth"]);
+assert.equal(mcq.data.questions[0].marks, 1);
+assertCandidatePayload(mcq);
+
+const theory = await request("0625/mocks/3");
+assert.equal(theory.status, 200);
+assert.equal(theory.data.questions[0].marks, 20);
+assert.deepEqual(theory.data.questions[0].parts, [
+  { id: "a", prompt: copy("Candidate calculation"), marks: 12 },
+  { id: "b", prompt: copy("Candidate graph"), marks: 8, graph: true },
+]);
+assertCandidatePayload(theory);
+assert.equal((await request("0625/mocks/1/submit")).status, 405);
+
+const choices = Array.from({ length: 40 }, (_, index) => index % 4);
+for (const body of [undefined, "not JSON", JSON.stringify({ choices: choices.slice(0, -1) }),
+  JSON.stringify({ choices: [4, ...choices.slice(1)] }), JSON.stringify({ choices: ["0", ...choices.slice(1)] })]) {
+  const malformed = await request("0625/mocks/1/submit", { method: "POST", body });
+  assert.equal(malformed.status, 400);
+  assert.equal(malformed.error.code, "INVALID_ANSWERS");
+  assertCandidatePayload(malformed);
+}
+
+choices[0] = 1;
+choices[1] = null;
+const scored = await request("0625/mocks/1/submit", { method: "POST", body: JSON.stringify({ choices }) });
+assert.equal(scored.status, 200);
+assert.equal(scored.data.mode, "automatic");
+assert.equal(scored.data.score, 38);
+assert.equal(scored.data.marking.length, 40);
+assert.deepEqual(scored.data.marking.slice(0, 3).map(({ correctIndex, earned }) => [correctIndex, earned]), [[0, 0], [1, 0], [2, 1]]);
+assert.deepEqual(scored.data.marking[0].explanation, explanation);
+
+const rubric = await request("0625/mocks/3/submit", { method: "POST" });
+assert.equal(rubric.status, 200);
+assert.equal(rubric.data.mode, "self-assessment");
+assert.equal(rubric.data.score, null);
+assert.equal(rubric.data.marking.length, theory.data.questions.length);
+assert.deepEqual(rubric.data.marking[0], {
+  id: theory.data.questions[0].id,
+  parts: [{ id: "a", answer, criteria: Array(12).fill(criterion) }, { id: "b", answer, criteria: Array(8).fill(criterion) }],
+});
+
+const computing = await request("9618");
+assert.equal(computing.status, 200);
+assert.equal(computing.data.subject.code, "9618");
+assert.equal(computing.data.available, true);
+assert.deepEqual(computing.data.topics[0].questions, [computingQuestion]);
+assert.equal(Object.hasOwn(computing.data, "mockPapers"), false);
+const computingMock = await request("9618/mocks/1");
+assert.equal(computingMock.status, 404);
+assert.equal(computingMock.error.code, "ORIGINAL_SUBJECT_NOT_FOUND");
+
+console.log("Physics mock validation, candidate privacy, scoring, rubric and 9618 compatibility smoke passed.");

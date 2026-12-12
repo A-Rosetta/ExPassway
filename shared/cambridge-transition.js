@@ -31,7 +31,7 @@ export function cambridgeTransition(env = {}, now = Date.now()) {
       grants = {};
     }
   }
-  const open = now < deadline;
+  const open = env.CAMBRIDGE_PAPERS_HIDDEN !== "true" && now < deadline;
   const paperGranted = (slug, use) => open && (grants === null || (paperSlugPattern.test(slug)
     && scopedExpiry(grants.papers?.[slug]?.[use], deadline) > now));
   const anyPaperGranted = (slug) => supportedPaperUses.some((use) => paperGranted(slug, use));

@@ -39,6 +39,8 @@ assert.equal(cambridgeTransition(env, deadline - 1).open, true);
 assert.equal(cambridgeTransition(env, deadline).open, false);
 assert.equal(cambridgeTransition({ CAMBRIDGE_RETIREMENT_AT: "2030-01-01T00:00:00Z" }, deadline).open, false);
 assert.equal(cambridgeTransition({ CAMBRIDGE_RETIREMENT_AT: "invalid" }, deadline - 1).open, false);
+assert.equal(cambridgeTransition({ CAMBRIDGE_PAPERS_HIDDEN: "true" }, deadline - 1).open, false);
+assert.equal(cambridgeTransition({ CAMBRIDGE_PAPERS_HIDDEN: "false" }, deadline - 1).open, true);
 assert.equal(cambridgeTransition({ CAMBRIDGE_TRANSITION_ALLOWLIST: "{" }, deadline - 1).unrestricted, false);
 
 const paper = "0625_s23_qp_21";

@@ -1,3 +1,5 @@
+import { PHYSICS_MOCK_COMPONENTS, originalQuestionMarks } from "./physics-0625-blueprint.js";
+
 export const originalPracticeSubjects = Object.freeze({
   "0625": {
     code: "0625", qualification: "IGCSE", name: { en: "Physics", zh: "物理" },
@@ -89,6 +91,7 @@ function question(value, path, subject, questionIds) {
     ...publication(entry, path),
     difficulty: entry.difficulty,
     stem: localized(entry.stem, `${path}.stem`),
+    ...(entry.figure != null ? { figure: figure(entry.figure, `${path}.figure`) } : {}),
   };
   if (entry.type === "mcq") {
     if (entry.marks !== 1 || !Number.isInteger(entry.correctIndex) || entry.correctIndex < 0 || entry.correctIndex > 3) invalid(path);
@@ -100,7 +103,6 @@ function question(value, path, subject, questionIds) {
         typeof value === "string" ? string(value, optionPath) : localized(value, optionPath), 4),
       correctIndex: entry.correctIndex,
       explanation: localized(entry.explanation, `${path}.explanation`),
-      ...(entry.figure != null ? { figure: figure(entry.figure, `${path}.figure`) } : {}),
     };
   }
   if (entry.type !== "structured") invalid(`${path}.type`);
@@ -115,6 +117,7 @@ function question(value, path, subject, questionIds) {
       answer: localized(fields.answer, `${partPath}.answer`),
       criteria: list(fields.criteria, `${partPath}.criteria`, 20, localized, 1),
       ...(language ? { language } : {}),
+      ...(fields.graph === true ? { graph: true } : {}),
     };
   }, 1);
   return {
@@ -123,6 +126,28 @@ function question(value, path, subject, questionIds) {
     parts,
     ...(entry.table != null ? { table: table(entry.table, `${path}.table`) } : {}),
     ...(entry.code != null ? { code: string(entry.code, `${path}.code`) } : {}),
+  };
+}
+
+function mockPaper(value, path, questionIds) {
+  const entry = object(value, path);
+  const component = PHYSICS_MOCK_COMPONENTS[entry.number];
+  if (!Number.isInteger(entry.number) || !component) invalid(`${path}.number`);
+  const questions = list(entry.questions, `${path}.questions`, 40, (value, questionPath) => {
+    const item = question(value, questionPath, "0625", questionIds);
+    const topic = string(value.topic, `${questionPath}.topic`, 28);
+    if (item.type !== component.type || !/^(?:[1-6](?:\.\d+)*|lab-[a-z]+)$/.test(topic)) invalid(questionPath);
+    return { ...item, topic };
+  }, 1);
+  if ((component.type === "mcq" && questions.length !== 40)
+    || questions.reduce((marks, item) => marks + originalQuestionMarks(item), 0) !== component.marks) invalid(`${path}.marks`);
+  return {
+    number: entry.number,
+    id: id(entry.id, `${path}.id`, new Set()),
+    ...publication(entry, path),
+    questions,
+    ...(entry.instructions ? { instructions: string(entry.instructions, `${path}.instructions`) } : {}),
+    ...(entry.supervisor ? { supervisor: string(entry.supervisor, `${path}.supervisor`, 9000) } : {}),
   };
 }
 
@@ -147,5 +172,10 @@ export function normalizeOriginalPracticeBank(raw, subjectCode) {
         question(value, questionPath, subjectCode, questionIds)),
     };
   });
-  return { schemaVersion: 1, code: subject.code, version: subject.version, topics };
+  if (bank.mockPapers == null) return { schemaVersion: 1, code: subject.code, version: subject.version, topics };
+  if (subject.code !== "0625") invalid("mockPapers subject");
+  const mockPapers = list(bank.mockPapers, "mockPapers", 6, (entry, path) => mockPaper(entry, path, questionIds));
+  if (new Set(mockPapers.map(({ number }) => number)).size !== mockPapers.length
+    || new Set(mockPapers.map(({ id }) => id)).size !== mockPapers.length) invalid("mockPapers identities");
+  return { schemaVersion: 1, code: subject.code, version: subject.version, topics, mockPapers };
 }

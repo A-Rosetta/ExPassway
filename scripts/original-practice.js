@@ -1,4 +1,6 @@
 import { createQuestionPaperPdf } from "./paper-export.js";
+import { PHYSICS_TOPIC_GROUPS } from "../shared/physics-0625-blueprint.js";
+import { renderPhysicsMock } from "./physics-mock.js";
 
 const params = new URLSearchParams(location.search);
 const code = params.get("subject") || "0625";
@@ -259,6 +261,52 @@ function renderTopic(topic, index) {
   return article;
 }
 
+function renderPhysicsCourse(topics, mockPapers) {
+  const suite = element("originalMockPapers");
+  suite.hidden = false;
+  const paperList = node("div", "mock-paper-grid");
+  for (const paper of mockPapers) {
+    const link = node("a", "mock-paper-card");
+    link.href = `?subject=0625&mock=${paper.number}${review ? "&review=1" : ""}`;
+    link.append(node("strong", "", `Paper ${paper.number} · ${localized(paper.title)}`),
+      node("span", "practice-muted", say(`${paper.minutes} min · ${paper.marks} marks`, `${paper.minutes} 分钟 · ${paper.marks} 分`)));
+    paperList.append(link);
+  }
+  suite.append(node("h2", "", say("Full mock papers", "整卷模拟")), node("p", "practice-muted", say(
+    "Core: Papers 1 and 3. Extended: Papers 2 and 4. Both routes take either Paper 5 or Paper 6. Paper 5 requires a supervised laboratory.",
+    "核心路线做 Paper 1、3，扩展路线做 Paper 2、4。两条路线都从 Paper 5 和 6 中选一卷。Paper 5 需在教师监督下使用实验室。",
+  )), paperList);
+  const index = element("originalTopics");
+  const content = element("originalContent");
+  const topicId = params.get("topic") || location.hash.slice(1);
+  index.hidden = false;
+  index.setAttribute("aria-label", say("Syllabus topics", "考纲主题"));
+  content.append(node("h2", "mock-topic-heading", say("Practice by syllabus topic", "按考纲主题练习")));
+  for (const group of PHYSICS_TOPIC_GROUPS) {
+    const entries = topics.filter((topic) => topic.sectionCode.split(".")[0] === group.code);
+    if (!entries.length) continue;
+    const count = entries.reduce((total, entry) => total + entry.questions.length, 0);
+    const label = `${group.code}. ${localized(group.title)}`;
+    const list = node("details", "mock-topic-group");
+    list.id = `syllabus-${group.code}`;
+    const title = node("summary");
+    title.append(node("strong", "", label), node("span", "practice-muted", say(`${count} questions`, `${count} 道题`)));
+    list.append(title);
+    const link = node("a", "btn-secondary", label);
+    link.href = `#${list.id}`;
+    link.addEventListener("click", () => { list.open = true; });
+    index.append(link);
+    let questionIndex = 0;
+    for (const entry of entries) {
+      list.append(renderTopic(entry, questionIndex));
+      questionIndex += entry.questions.length;
+    }
+    list.open = topicId === list.id || entries.some((entry) => entry.id === topicId);
+    content.append(list);
+  }
+  if (topicId) element(topicId)?.scrollIntoView();
+}
+
 function toPdfQuestion(question) {
   const stem = localized(question.stem);
   if (question.type === "mcq") {
@@ -361,7 +409,7 @@ async function main() {
       return;
     }
     if (!response.ok) throw new Error("Practice request failed.");
-    const { data: { subject, topics, status: bankStatus } } = await response.json();
+    const { data: { subject, topics, status: bankStatus, mockPapers = [] } } = await response.json();
     title.textContent = `${localized(subject.name)} · ${title.textContent}`;
     document.title = `${title.textContent} | ExPassWay`;
     const back = element("originalBack");
@@ -369,6 +417,17 @@ async function main() {
     back.removeAttribute("data-i18n");
     back.textContent = say("Back to subject", "返回科目页");
     element("originalMeta").textContent = `${subject.qualification} ${subject.code} · ${subject.examYears[0]}–${subject.examYears.at(-1)}`;
+    const mock = params.get("mock");
+    if (code === "0625" && mock) {
+      if (!mockPapers.some((paper) => String(paper.number) === mock)) {
+        statusText(say("This mock paper is unavailable.", "这份模拟卷暂不可用。"), true);
+        return;
+      }
+      await renderPhysicsMock({ number: mock, review, container: element("originalContent"), node, say, localized,
+        diagramUrl, renderTable, statusText, token });
+      statusText("");
+      return;
+    }
     if (topics.length === 0) {
       if (review) {
         statusText(bankStatus === "missingBank"
@@ -381,6 +440,12 @@ async function main() {
       return;
     }
     statusText(review ? say("Editorial preview. Draft material is visible only to administrators.", "教研预览。草稿仅对管理员可见。") : "");
+    if (code === "0625" && mockPapers.length) {
+      renderPhysicsCourse(topics, mockPapers);
+      exportButton.hidden = !topics.some((topic) => topic.questions.length);
+      exportButton.addEventListener("click", () => exportPdf(subject, topics));
+      return;
+    }
     const index = element("originalTopics");
     index.hidden = false;
     index.setAttribute("aria-label", say("Topics", "考点"));

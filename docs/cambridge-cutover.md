@@ -6,6 +6,7 @@
 
 - 内部保留书面许可、资产清单和批准记录。逐项核对下载、评分细则、裁图、题目数据、在线练习和导出等既有渠道。默认只保留现有发布渠道，日常新增真题入口和 GitHub 导入工作流已停用。确认旧版本发起的 GitHub Actions 运行及独立部署脚本也已停止。生产 Worker 的 `CAMBRIDGE_LEGACY_IMPORTS_ENABLED` 保持未设置。
 - 需要缩短窗口时，在 Worker 设置带时区的 `CAMBRIDGE_RETIREMENT_AT`。版本默认值封顶，线上配置无法向后延长。模拟到期只能部署到隔离预演环境。静态构建时可用同名环境变量排除已到期的裁图、题目数据和答案键。
+- 提前停止向用户提供旧真题时，可在 Worker 设置 `CAMBRIDGE_PAPERS_HIDDEN=true`。这个开关适用于所有旧真题站内入口，与已发布的原创题库无关。保留现有 R2 对象、D1 记录和 Git 文件。到期日期本身仍限制后续访问。
 - 需要进一步限定文件和用途时，把 `CAMBRIDGE_TRANSITION_ALLOWLIST` 作为 Worker secret 设置。每项值可取 `true`（使用全站截止时间）或带时区的时间戳。`papers` 的键是真题 slug，子键为 `qp`、`ms`、`questionImages`、`markSchemeImages`、`questionData`、`practice`、`export`。`static` 的键是现有同源静态绝对路径，`resources` 的键是旧资料 ID。使用清单时未列出的用途关闭，涉及多套原题的随机组卷、错题重练、批量导出和同类题搜索进入归档模式。下例仅演示格式，生产值取自书面许可。
 
 ```json

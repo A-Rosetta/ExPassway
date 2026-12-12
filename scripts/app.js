@@ -99,6 +99,10 @@
   }
 
   function selectSubject(subject) {
+    if (subject.code === "0625") {
+      location.href = "pages/original-practice.html?subject=0625";
+      return;
+    }
     if (!readAuthToken()) {
       location.href = "pages/login.html";
       return;

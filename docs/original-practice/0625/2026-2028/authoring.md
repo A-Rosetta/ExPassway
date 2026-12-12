@@ -2,6 +2,19 @@
 
 Applicable exams are 2026–2028. Keep the year range, the site's curriculum section codes and the question IDs with each question. The descriptions below are house-written learning goals and editorial criteria.
 
+The course groups questions under motion, forces and energy, thermal physics, waves, electricity and magnetism, nuclear physics, and space physics. Label questions by the smallest verified topic number. Use an independent practice pool so students can attempt a fresh mock. Include advanced questions that require interpretation of data, multiple operations, or comparisons of physical models. Keep introductory material for checking prerequisites.
+
+| Paper | Route | Format | Minutes | Marks |
+| --- | --- | --- | ---: | ---: |
+| 1 | Core | 40 four-choice questions | 45 | 40 |
+| 2 | Extended | 40 four-choice questions | 45 | 40 |
+| 3 | Core | Multipart theory | 75 | 80 |
+| 4 | Extended | Multipart theory | 75 | 80 |
+| 5 | Practical | Supervised measurements, graphing and planning | 75 | 40 |
+| 6 | Alternative to Practical | Written experimental analysis and planning | 60 | 40 |
+
+Use Papers 1 and 3 for Core or Papers 2 and 4 for Extended. Add either practical component to each route. Author the wording, contexts, data, diagrams and mark schemes independently. Assign one criterion per mark and state how to handle equivalent methods and numerical tolerances. For Paper 5 provide a separate supervisor sheet with apparatus, safety and pre-test checks. Publish approved full papers atomically with the topic bank by passing the assembled private 0625 module to the bank exporter.
+
 | Section | Learning goal | Pilot format |
 | --- | --- | --- |
 | 1.2 | Read speed–time graphs and calculate a speed change per unit time or a total distance. | One-step calculation or an application using a two-segment SVG chart. |
