@@ -56,7 +56,7 @@ try {
   const env = {
     DB: db, CONTENT_BUCKET: bucket, AUTH_SECRET, CAMBRIDGE_LEGACY_IMPORTS_ENABLED: "true",
     SUBJECT_RESOURCE_RIGHTS: JSON.stringify({
-      downloads: ["syllabus"], directories: ["syllabus", "textbook"], thresholds: ["9702/2026/s"],
+      downloads: ["syllabus"], directories: ["syllabus", "textbook"], thresholds: ["9702/2026/s", "0610/2026/s", "0654/2026/s"],
       links: [
         "https://www.cambridgeinternational.org/Images/physics-9702-june-2026-grade-threshold-table.pdf",
         "https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-advanced/cambridge-international-as-and-a-levels/grade-threshold-tables/june-2026/",
@@ -67,7 +67,10 @@ try {
     const response = await handler(new Request(`https://expassway.test${path}`, options), env);
     return { response, payload: await response.clone().json().catch(() => null) };
   };
-  await db.prepare("INSERT INTO exam_subjects(code,name,asset_key) VALUES ('9702','Physics','physics-9702')").run();
+  await db.batch([
+    db.prepare("INSERT INTO exam_subjects(code,name,asset_key,qualification) VALUES ('9702','Physics','physics-9702','AS & A Level')"),
+    db.prepare("INSERT INTO exam_subjects(code,name,asset_key) VALUES ('0654','Co-ordinated Sciences','sciences-co-ordinated-0654')"),
+  ]);
   await db.prepare(`INSERT INTO subject_resources(id,subject_code,kind,title,storage_key,content_type,metadata)
     VALUES ('private-threshold-fixture','9702','other','June 2026 thresholds','private/9702-s26.pdf','application/pdf',?)`)
     .bind(JSON.stringify({
@@ -85,6 +88,7 @@ try {
   assert.equal(chinaThresholds.payload.data.componentThresholds[0].component, "14");
   assert.equal(chinaThresholds.payload.data.componentThresholds[0].markBasis, "raw");
   assert.equal(chinaThresholds.payload.data.componentThresholds[0].grades["A*"], null);
+  assert.equal(Object.hasOwn(chinaThresholds.payload.data.componentThresholds[0].grades, "F"), false);
   assert.equal(chinaThresholds.payload.data.optionThresholds[0].option, null);
   assert.equal(chinaThresholds.payload.data.optionThresholds[0].markBasis, "weighted");
   assert.equal(chinaThresholds.payload.data.sourcePage.endsWith("june-2026/"), true);
@@ -94,6 +98,24 @@ try {
   assert.deepEqual((await call(handleReadApiRequest, "/api/catalog/subjects/9701/china-thresholds?year=2026&season=May%2FJune")).payload.data,
     { available: false, year: 2026, season: "May/June" });
   assert.equal((await call(handleReadApiRequest, "/api/catalog/subjects/9702/china-thresholds?year=2026&season=summer")).response.status, 400);
+
+  const gradeThresholdFixture = (code, optionGrades) => db.prepare(`
+    INSERT INTO subject_resources(id,subject_code,kind,title,storage_key,content_type,metadata)
+    VALUES (?,?,'other','IGCSE thresholds',?,'application/pdf',?)`)
+    .bind(`${code}-fixture-threshold`, code, `private/${code}.pdf`, JSON.stringify({
+      resourceType: "grade_threshold", year: 2026, season: "s", country: "China mainland", administrativeZone: 5,
+      chinaOptionThresholds: [{ components: ["12", "32", "62"], maxMarks: 240, option: "BY", grades: optionGrades }],
+    }));
+  await db.batch([
+    gradeThresholdFixture("0610", { C: "50", F: 30, G: 0 }),
+    gradeThresholdFixture("0654", { "A*A*": "", CC: 95, FF: 25, GG: 10 }),
+  ]);
+  const igcseThresholds = await call(handleReadApiRequest, "/api/catalog/subjects/0610/china-thresholds?year=2026&season=s");
+  assert.deepEqual(igcseThresholds.payload.data.optionThresholds[0].grades,
+    { "A*": null, A: null, B: null, C: 50, D: null, E: null, F: 30, G: 0 });
+  const doubleAwardThresholds = await call(handleReadApiRequest, "/api/catalog/subjects/0654/china-thresholds?year=2026&season=s");
+  assert.deepEqual(doubleAwardThresholds.payload.data.optionThresholds[0].grades,
+    { "A*A*": null, AA: null, BB: null, CC: 95, DD: null, EE: null, FF: 25, GG: 10 });
 
   const bearer = await token("admin");
   const headers = { Authorization: `Bearer ${bearer}` };

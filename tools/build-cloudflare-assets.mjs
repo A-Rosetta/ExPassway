@@ -96,6 +96,16 @@ await build({
 });
 
 await build({
+  entryPoints: ["scripts/china-component-guide.js"],
+  bundle: true,
+  format: "esm",
+  minify: true,
+  platform: "browser",
+  target: "es2022",
+  outfile: join(outputDirectory, "scripts/china-component-guide.bundle.js"),
+});
+
+await build({
   entryPoints: ["scripts/structured-practice.js"],
   bundle: true, format: "iife", minify: true, platform: "browser", target: "es2022",
   outfile: join(outputDirectory, "scripts/structured-practice.bundle.js"),

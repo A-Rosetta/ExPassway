@@ -23,6 +23,7 @@
 .china-component-controls label { display: grid; gap: 6px; min-width: 0; }
 .china-component-control-label { color: var(--muted, #687386); font-size: .82rem; font-weight: 700; }
 .china-component-controls select { width: 100%; min-width: 0; }
+.china-component-threshold-shortcut { margin-bottom: 12px; }
 .china-component-status { margin: 0 0 10px; color: var(--muted, #687386); font-size: .88rem; }
 .china-component-table-wrap { overflow-x: auto; }
 .china-component-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
@@ -32,7 +33,7 @@
 .china-component-empty { border: 1px dashed var(--line, #dfe3ea); padding: 26px 18px; color: var(--muted, #687386); text-align: center; }
 .china-component-note { margin: 14px 0 24px; color: var(--muted, #687386); line-height: 1.55; }
 .china-component-thresholds { border-top: 1px solid var(--line, #dfe3ea); padding-top: 20px; margin-top: 22px; }
-.china-component-thresholds > h3 { margin: 0 0 8px; font-size: 1.1rem; }
+.china-component-thresholds > h3 { margin: 0 0 8px; font-size: 1.1rem; scroll-margin-top: 18px; }
 .china-component-threshold-intro { margin: 0 0 12px; color: var(--muted, #687386); line-height: 1.5; }
 .china-component-threshold-status { margin: 0 0 12px; color: var(--muted, #687386); font-size: .88rem; }
 .china-component-threshold-status:empty { display: none; }
@@ -44,8 +45,7 @@
 .china-component-threshold-table th, .china-component-threshold-table td { padding: 9px 10px; }
 .china-component-threshold-notes { margin-top: 12px; color: var(--muted, #687386); line-height: 1.5; }
 .china-component-threshold-notes p { margin: 6px 0; }
-.china-component-threshold-sources { margin-top: 12px; }
-.china-component-threshold-sources h4 { margin: 0 0 8px; font-size: .88rem; }
+.china-component-threshold-sources { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .china-component-threshold-sources:empty { display: none; }
 .china-component-sources { border-top: 1px solid var(--line, #dfe3ea); padding-top: 16px; }
 .china-component-sources h3 { margin: 0 0 10px; font-size: 1rem; }
@@ -59,4 +59,7 @@
   .china-component-table:not(.china-component-threshold-table) :is(th, td) { padding: 8px 6px; }
   .china-component-table:not(.china-component-threshold-table) :is(th, td):is(:nth-child(2), :nth-child(4)) { white-space: normal; }
   .china-component-thresholds { margin-top: 18px; padding-top: 16px; }
+  .china-component-threshold-table { min-width: 0; }
+  .china-component-threshold-table :is(th, td) { padding: 8px 6px; }
+  .china-component-threshold-table :is(th, td):first-child { white-space: normal; }
 }
