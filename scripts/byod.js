@@ -6,16 +6,17 @@
   const messages = {
     "zh-CN": {
       title: "私有文档辅导",
-      intro: "选择一道题，获取提示、分步解析和 AI 参考答案。原始文件留在你的浏览器中。",
+      intro: "打开资料并框选一道题。原始文件留在你的浏览器中。",
       signIn: "登录", selectHeading: "选择题目", fileLabel: "PDF、PNG 或 JPEG",
       fileHelp: "PDF 最大 24 MB，PNG 或 JPEG 最大 12 MB。选区中请勿包含个人信息。",
       pageLabel: "PDF 页码", cropHelp: "拖动框选一道题，或使用裁切设置。请包含题图及解题所需的全部信息。",
       cropControls: "按百分比调整选区", left: "左边界", top: "上边界", right: "右边界", bottom: "下边界",
       applyCrop: "应用选区", full: "选择整张预览", assistHeading: "获取辅导", rightsLabel: "材料使用权限",
+      localHeading: "本地预览", localMode: "你的账号暂未开通 AI 辅导。你仍可在浏览器里预览资料和框选题目。",
       chooseRights: "请选择", ownWork: "材料由我本人创作", approvedWork: "我获得了明确许可，允许本站及其供应商使用 AI 处理材料",
       rightsHelp: "本试点仅接受上述材料，暂未开放 Cambridge 试卷、评分细则及其摘录。提交时仅发送选中的题图。",
       submit: "获取提示", clear: "清除文档和结果", hint: "提示", steps: "查看分步解析", answer: "查看 AI 参考答案",
-      checking: "正在检查试点资格…", loginRequired: "登录后检查是否获得试点资格。", unavailable: "当前账号尚无法使用私有文档辅导。",
+      checking: "正在检查访问权限…", loginRequired: "登录后即可打开文档预览。", unavailable: "暂时无法验证你的登录状态，请重新登录后再试。",
       loading: "正在本地预览…", fileType: "请选择 PDF、PNG 或 JPEG 文件。", fileSize: "文件过大，请选择较小的文档。",
       unreadableFile: "无法预览。请尝试未加密的 PDF 或清晰的图片。", invalidCrop: "请选择包含完整题目的有效区域。",
       restrictedPdf: "本地检查识别到 Cambridge 考试资料。请选择自编或明确获准用于 AI 的其他材料。",
@@ -23,7 +24,7 @@
       rate: "请等待 {seconds} 秒后再试。", cleared: "本页的文档和结果已清除。", session: "登录状态已改变，请重新打开此页。",
     },
     en: {
-      checking: "Checking access…", loginRequired: "Sign in to check your access to the pilot.", unavailable: "Private document study is currently unavailable for this account.",
+      checking: "Checking access…", loginRequired: "Sign in to preview your document.", unavailable: "Your sign-in could not be verified. Sign in again to preview your document.",
       loading: "Preparing a local preview…", fileType: "Choose a PDF, PNG or JPEG file.", fileSize: "The file is too large. Choose a smaller document.",
       unreadableFile: "This file could not be previewed. Try an unencrypted PDF or a clear image.", invalidCrop: "Select a valid area containing the complete question.",
       restrictedPdf: "The local check found Cambridge exam material. Choose other material you created or have explicit permission to process with AI.",
@@ -43,6 +44,7 @@
   const cropInputs = ["Left", "Top", "Right", "Bottom"].map(byId);
   const englishLabels = new Map(Array.from(document.querySelectorAll("[data-byod]"), (node) => [node, node.textContent]));
   let accessToken = "";
+  let canAssist = false;
   let pdfTask = null;
   let pdfDocument = null;
   let renderTask = null;
@@ -79,7 +81,17 @@
   function token() { return localStorage.getItem(AUTH_TOKEN) || ""; }
 
   function updateSubmit() {
-    byId("Submit").disabled = !documentReady || !selection || !rights.value || Boolean(assistance);
+    byId("Submit").disabled = !canAssist || !documentReady || !selection || !rights.value || Boolean(assistance);
+  }
+
+  function setAssistAccess(available) {
+    canAssist = available;
+    byId("LocalHeading").hidden = available;
+    byId("LocalMode").hidden = available;
+    for (const id of ["AssistHeading", "RightsField", "RightsHelp", "Submit"]) byId(id).hidden = !available;
+    rights.required = available;
+    rights.disabled = !available;
+    updateSubmit();
   }
 
   function clearAssistance() {
@@ -134,29 +146,35 @@
   async function checkAccess() {
     const candidate = token();
     form.hidden = true;
+    accessToken = "";
+    setAssistAccess(false);
     byId("SignIn").hidden = Boolean(candidate);
     if (!candidate) {
       setStatus("loginRequired");
       return;
     }
     setStatus("checking");
-    let available = false;
+    let status;
     try {
       const response = await fetch("/api/byod/status", {
         cache: "no-store", headers: { Authorization: `Bearer ${candidate}` }, signal: AbortSignal.timeout(8000),
       });
-      available = response.ok && (await response.json())?.data?.available === true;
-    } catch (_error) { /* Keep the uploader disabled if access cannot be confirmed. */ }
+      if (response.ok) status = (await response.json())?.data;
+    } catch (_error) { /* Keep the form hidden if sign-in cannot be confirmed. */ }
     if (candidate !== token()) return;
-    accessToken = available ? candidate : "";
-    form.hidden = !available;
-    setStatus(available ? "" : "unavailable");
+    const canPreview = status?.previewAvailable === true;
+    accessToken = canPreview ? candidate : "";
+    setAssistAccess(canPreview && status?.available === true);
+    form.hidden = !canPreview;
+    byId("SignIn").hidden = canPreview;
+    setStatus(canPreview ? "" : "unavailable");
   }
 
   function verifySession() {
     if (accessToken && accessToken === token()) return true;
     clearDocument();
     accessToken = "";
+    setAssistAccess(false);
     form.hidden = true;
     byId("SignIn").hidden = Boolean(token());
     setStatus("session");
@@ -331,7 +349,7 @@
 
   async function submit(event) {
     event.preventDefault();
-    if (!verifySession() || !documentReady || !selection || !rights.value || assistance) return;
+    if (!verifySession() || !canAssist || !documentReady || !selection || !rights.value || assistance) return;
     clearAssistance();
     const controller = new AbortController();
     assistance = controller;

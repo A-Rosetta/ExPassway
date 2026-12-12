@@ -19,6 +19,8 @@ Verify each approved entry through the subject hub after setting the secret. Che
 
 ## BYOD pilot
 
+Signed-in accounts can open BYOD to preview and select a question locally. This mode works without a processor or an invitation and makes no requests containing document data.
+
 Leave `BYOD_ENABLED` and `BYOD_PROCESSOR_APPROVED` unset until the internal owner approves the actual data processor, its retention and training terms, subprocessors, transfers, and student privacy requirements. For the invited pilot, configure both as `true`, set `BYOD_INVITED_USER_IDS` to a comma-separated list of approved account IDs, and set `BYOD_RESPONSES_URL`, `BYOD_MODEL`, and the secret `BYOD_API_KEY`. Keep account IDs and provider credentials in deployment secrets. Use only approved self-authored or expressly licensed learning material in the pilot.
 
 Local PDF text matching covers recognizable Cambridge identifiers. A scan, screenshot, or unbranded extract can lack those identifiers. Invite and train pilot participants on the supported materials and the required rights confirmation. Add Cambridge materials only after the upload and processing terms have been cleared for the planned flow.

@@ -90,6 +90,7 @@ const anonymous = await request("0625");
 const [publicTopic] = anonymous.payload.data.topics;
 assert.equal(anonymous.response.status, 200);
 assert.equal(anonymous.payload.data.available, true);
+assert.equal(anonymous.payload.data.status, "available");
 assert.equal(anonymous.payload.data.subject.code, "0625");
 assert.equal(publicTopic.note, null);
 assert.deepEqual(publicTopic.questions.map((entry) => entry.id), ["original-0625-fixture-public"]);
@@ -98,6 +99,7 @@ assert.doesNotMatch(JSON.stringify(anonymous.payload), /draft (?:note|question) 
 const review = await request("0625?review=1", { headers: authorization("editor") });
 assert.equal(review.response.status, 200);
 assert.equal(review.payload.data.review, true);
+assert.equal(review.payload.data.status, "available");
 assert.equal(review.payload.data.topics[0].questions.length, 2);
 assert.equal(review.payload.data.topics[0].note.concept.en, "draft note body");
 assert.deepEqual(objectReads, [key, key]);
@@ -105,13 +107,26 @@ assert.deepEqual(objectReads, [key, key]);
 const missing = await request("9618");
 assert.equal(missing.payload.data.subject.code, "9618");
 assert.equal(missing.payload.data.available, false);
+assert.equal(missing.payload.data.status, "pending");
 assert.deepEqual(missing.payload.data.topics, []);
 assert.equal(objectReads.at(-1), "editorial/original-practice/9618.json");
 assert.equal((await request("0625", { method: "HEAD", environment: {} })).payload, "");
 assert.deepEqual((await request("0625", { environment: {} })).payload.data.topics, []);
 
-fixture.topics[0].note.approved = true;
+const missingReview = await request("9618?review=1", { headers: authorization("editor") });
+assert.equal(missingReview.response.status, 200);
+assert.equal(missingReview.payload.data.status, "missingBank");
+assert.equal(missingReview.payload.data.available, false);
+assert.deepEqual(missingReview.payload.data.topics, []);
+
 fixture.topics[0].questions[0].approved = false;
+const pendingDrafts = await request("0625");
+assert.equal(pendingDrafts.payload.data.status, "pending");
+assert.equal(pendingDrafts.payload.data.available, false);
+assert.deepEqual(pendingDrafts.payload.data.topics, []);
+assert.equal((await request("0625?review=1", { headers: authorization("editor") })).payload.data.status, "available");
+
+fixture.topics[0].note.approved = true;
 const notesOnly = await request("0625");
 assert.equal(notesOnly.payload.data.topics[0].note.approved, true);
 assert.deepEqual(notesOnly.payload.data.topics[0].questions, []);

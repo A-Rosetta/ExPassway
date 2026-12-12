@@ -48,7 +48,7 @@ try {
       subject, resources: [syllabus, thresholds], papers: retired ? [] : [pastPaper], questions: [],
     };
     else if (pathname === "/api/meta/cambridge-transition") data = { legacyPapersAvailable: !retired };
-    else if (pathname === "/api/byod/status") data = { available: true };
+    else if (pathname === "/api/byod/status") data = { previewAvailable: true, available: false };
     else if (pathname === "/api/discussions/competition-resources") {
       data = { enabled: true, resources: [{ title: "Organizer guide", url: "https://organizer.example/guide" }] };
     } else if (pathname === "/api/discussions" && request.method() === "POST") {

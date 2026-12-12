@@ -9,6 +9,7 @@ const localized = (value) => typeof value === "string" ? value : say(value.en, v
 const element = (id) => document.getElementById(id);
 const status = element("originalStatus");
 const exportButton = element("originalExport");
+const AUTH_TOKEN_KEY = "alevel.authToken";
 
 function node(tag, className, text) {
   const el = document.createElement(tag);
@@ -21,6 +22,42 @@ function statusText(text, error = false) {
   status.textContent = text;
   status.classList.toggle("is-error", error);
   status.hidden = !text;
+}
+
+function originalPracticeToken() {
+  try {
+    return localStorage.getItem(AUTH_TOKEN_KEY);
+  } catch (_error) {
+    return null;
+  }
+}
+
+async function offerEditorialPreview() {
+  const token = originalPracticeToken();
+  if (!token) return;
+  try {
+    const response = await fetch("/api/auth/me", {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+    if (!response.ok) return;
+    const { data } = await response.json();
+    if (data?.role !== "admin" || originalPracticeToken() !== token) return;
+    const url = new URL(location.href);
+    url.searchParams.set("review", "1");
+    const link = element("originalReviewLink");
+    link.href = url.href;
+    link.textContent = say("Open editorial preview", "打开教研预览");
+    link.hidden = false;
+    window.addEventListener("storage", (event) => {
+      if ((event.key === AUTH_TOKEN_KEY || event.key === null) && originalPracticeToken() !== token) {
+        link.hidden = true;
+        link.removeAttribute("href");
+      }
+    });
+  } catch (_error) {
+    // An unverified session cannot show the preview link.
+  }
 }
 
 function markLabel(marks) {
@@ -309,8 +346,8 @@ async function main() {
   statusText(say("Loading practice…", "正在加载练习…"));
   try {
     const headers = {};
-    const token = review ? localStorage.getItem("alevel.authToken") : null;
-    if (token) headers.Authorization = `Bearer ${token}`;
+    const token = review ? originalPracticeToken() : null;
+    if (review && token) headers.Authorization = `Bearer ${token}`;
     const response = await fetch(`/api/original-practice/${encodeURIComponent(code)}${review ? "?review=1" : ""}`, {
       headers,
       cache: "no-store",
@@ -324,7 +361,7 @@ async function main() {
       return;
     }
     if (!response.ok) throw new Error("Practice request failed.");
-    const { data: { subject, topics } } = await response.json();
+    const { data: { subject, topics, status: bankStatus } } = await response.json();
     title.textContent = `${localized(subject.name)} · ${title.textContent}`;
     document.title = `${title.textContent} | ExPassWay`;
     const back = element("originalBack");
@@ -333,7 +370,14 @@ async function main() {
     back.textContent = say("Back to subject", "返回科目页");
     element("originalMeta").textContent = `${subject.qualification} ${subject.code} · ${subject.examYears[0]}–${subject.examYears.at(-1)}`;
     if (topics.length === 0) {
-      statusText(say("Practice material for this subject is being reviewed.", "该科目的原创练习正在审核中。"));
+      if (review) {
+        statusText(bankStatus === "missingBank"
+          ? say("Upload this subject’s draft bank to private storage, then refresh this page.", "请将该科目题库草稿上传至私有存储，然后刷新此页。")
+          : say("This subject’s editorial bank has no draft material.", "该科目的教研题库暂无草稿。"));
+      } else {
+        statusText(say("No practice material has been published for this subject yet.", "该科目暂未发布原创练习。"));
+        void offerEditorialPreview();
+      }
       return;
     }
     statusText(review ? say("Editorial preview. Draft material is visible only to administrators.", "教研预览。草稿仅对管理员可见。") : "");

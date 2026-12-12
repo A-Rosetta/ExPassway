@@ -493,7 +493,7 @@
     legacyPapersAvailable = transition?.legacyPapersAvailable !== false;
     getEl("openChapterPaperBuilder").hidden = !legacyPapersAvailable || transition?.legacyPracticeAvailable === false;
     getEl("openPdfDownload").hidden = !legacyPapersAvailable;
-    getEl("homeByod").hidden = byod?.available !== true;
+    getEl("homeByod").hidden = byod?.previewAvailable !== true;
     renderQualificationControl();
     renderSubjectCourses(getQualificationSubjects());
     renderAdditionalSubjects();

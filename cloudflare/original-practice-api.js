@@ -12,20 +12,22 @@ function uncached(response) {
 
 async function loadTopics(bucket, code) {
   const object = await bucket?.get(`editorial/original-practice/${code}.json`);
-  if (!object) return [];
+  if (!object) return null;
   if (object.size > ORIGINAL_PRACTICE_MAX_BYTES) throw new Error("Editorial bank exceeds size limit.");
   return normalizeOriginalPracticeBank(await object.json(), code).topics;
 }
 
 function selectContent(subject, topics, review) {
-  const selectedTopics = topics.flatMap(({ note, questions, ...topic }) => {
+  const selectedTopics = (topics ?? []).flatMap(({ note, questions, ...topic }) => {
     const selectedNote = review || note?.approved === true ? note : null;
     const selectedQuestions = review ? questions : questions.filter((question) => question.approved === true);
     return selectedNote || selectedQuestions.length
       ? [{ ...topic, note: selectedNote, questions: selectedQuestions }]
       : [];
   });
-  return { subject, topics: selectedTopics, available: selectedTopics.length > 0, review };
+  const available = selectedTopics.length > 0;
+  const status = review && topics === null ? "missingBank" : available ? "available" : "pending";
+  return { subject, topics: selectedTopics, available, review, status };
 }
 
 export async function handleOriginalPracticeRequest(request, env) {

@@ -23,7 +23,7 @@
   <main class="byod-shell">
     <section class="byod-intro" aria-labelledby="byodTitle">
       <h1 id="byodTitle" data-byod="title">Private document study</h1>
-      <p data-byod="intro">Select one question for a hint, an explanation and an AI reference answer. Your original file stays in your browser.</p>
+      <p data-byod="intro">Open a document and select one question. Your original file stays in your browser.</p>
     </section>
     <p id="byodStatus" class="byod-status" role="status" aria-live="polite">Checking access…</p>
     <a id="byodSignIn" class="byod-sign-in" href="login.html?next=byod.html" data-byod="signIn" hidden>Sign in</a>
@@ -61,8 +61,10 @@
         </div>
       </div>
       <div class="byod-card">
-        <h2 data-byod="assistHeading">Get help</h2>
-        <label class="byod-field">
+        <h2 id="byodLocalHeading" data-byod="localHeading">Preview on this device</h2>
+        <p id="byodLocalMode" class="byod-muted" data-byod="localMode">AI assistance is not enabled for your account. You can still preview and select part of your document locally.</p>
+        <h2 id="byodAssistHeading" data-byod="assistHeading" hidden>Get help</h2>
+        <label id="byodRightsField" class="byod-field" hidden>
           <span data-byod="rightsLabel">Permission to use the material</span>
           <select id="byodRights" required>
             <option value="" data-byod="chooseRights">Select an option</option>
@@ -70,9 +72,9 @@
             <option value="ai-permission" data-byod="approvedWork">I have explicit permission for this site and its provider to process it with AI</option>
           </select>
         </label>
-        <p class="byod-muted" data-byod="rightsHelp">This pilot excludes Cambridge exam papers, mark schemes and excerpts. When you submit, only the selected image is sent to the study assistant.</p>
+        <p id="byodRightsHelp" class="byod-muted" data-byod="rightsHelp" hidden>This pilot excludes Cambridge exam papers, mark schemes and excerpts. When you submit, only the selected image is sent to the study assistant.</p>
         <div class="byod-actions">
-          <button id="byodSubmit" class="btn" type="submit" data-byod="submit" disabled>Get a hint</button>
+          <button id="byodSubmit" class="btn" type="submit" data-byod="submit" disabled hidden>Get a hint</button>
           <button id="byodClear" class="btn-secondary" type="button" data-byod="clear">Clear document and result</button>
         </div>
         <section id="byodResult" class="byod-result" aria-live="polite" hidden>

@@ -19,6 +19,7 @@ try {
   const db = await mf.getD1Database("DB");
   await db.prepare("CREATE TABLE users (id TEXT PRIMARY KEY, disabled_at TEXT)").run();
   await db.prepare("INSERT INTO users(id) VALUES ('learner'), ('another'), ('invited-other')").run();
+  await db.prepare("INSERT INTO users VALUES ('disabled-learner', '2026-11-01T00:00:00Z')").run();
   await db.prepare(`CREATE TABLE ai_call_cooldowns (
     user_id TEXT PRIMARY KEY REFERENCES users(id), reservation_id TEXT NOT NULL, called_at INTEGER NOT NULL
   )`).run();
@@ -31,11 +32,19 @@ try {
   }), { ...options, ...overrides });
   const auth = { Authorization: token("learner") };
   const upload = { ...auth, "X-BYOD-Rights": "own-work", "Content-Type": "image/jpeg" };
-  assert.deepEqual((await (await call("status", auth, { BYOD_PROCESSOR_APPROVED: "false" })).json()).data, { available: false });
-  assert.deepEqual((await (await call("status", auth, { BYOD_RESPONSES_URL: "https://www.rayinai.com/v1/responses" })).json()).data, { available: false });
-  assert.deepEqual((await (await call("status", auth, { BYOD_INVITED_USER_IDS: "" })).json()).data, { available: false });
-  assert.deepEqual((await (await call("status", { Authorization: token("another") })).json()).data, { available: false });
-  assert.deepEqual((await (await call("status", auth)).json()).data, { available: true });
+  const denied = { previewAvailable: false, available: false };
+  const localOnly = { previewAvailable: true, available: false };
+  const status = async (headers, overrides) => (await (await call("status", headers, overrides)).json()).data;
+  assert.deepEqual(await status({}), denied);
+  assert.deepEqual(await status({ Authorization: "Bearer invalid" }), denied);
+  assert.deepEqual(await status({ Authorization: token("disabled-learner") }), denied);
+  assert.deepEqual(await status({ ...auth, Origin: "https://other.test" }), denied);
+  assert.deepEqual(await status(auth, { BYOD_ENABLED: "false" }), localOnly);
+  assert.deepEqual(await status(auth, { BYOD_PROCESSOR_APPROVED: "false" }), localOnly);
+  assert.deepEqual(await status(auth, { BYOD_RESPONSES_URL: "https://www.rayinai.com/v1/responses" }), localOnly);
+  assert.deepEqual(await status(auth, { BYOD_INVITED_USER_IDS: "" }), localOnly);
+  assert.deepEqual(await status({ Authorization: token("another") }), localOnly);
+  assert.deepEqual(await status(auth), { previewAvailable: true, available: true });
   assert.equal((await call("assist", upload, { BYOD_ENABLED: "false" }, jpeg)).status, 503);
   assert.equal((await call("assist", { ...upload, Authorization: token("another") }, {}, jpeg)).status, 403);
   assert.equal((await call("assist", { ...upload, Authorization: "Bearer invalid" }, {}, jpeg)).status, 401);

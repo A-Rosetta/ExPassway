@@ -84,7 +84,9 @@ try {
   const context = await browser.newContext({ locale: "en-US", viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   const errors = [];
+  let assistRequests = 0;
   page.on("pageerror", (error) => errors.push(error.message));
+  page.on("request", (request) => { if (request.url().endsWith("/api/byod/assist")) assistRequests += 1; });
   await page.goto(url);
   await page.getByRole("link", { name: "Sign in" }).waitFor();
   assert.equal(await page.locator("#byodForm").isVisible(), false);
@@ -173,9 +175,19 @@ try {
   await page.locator("#byodCanvas").waitFor();
   assert.equal(providerRequests.length, 2, "Local JPEG previews also send no document.");
   await session.evaluate((value) => localStorage.setItem("alevel.authToken", value), token("other"));
-  await page.getByText("Private document study is currently unavailable for this account.").waitFor();
-  assert.equal(await page.locator("#byodForm").isVisible(), false);
+  await page.getByText(/AI assistance is not enabled for your account/).waitFor();
+  assert.equal(await page.locator("#byodForm").isVisible(), true);
   assert.equal(await page.locator("#byodFile").inputValue(), "");
+  assert.equal(await page.locator("#byodCanvas").isVisible(), false);
+  assert.equal(await page.locator("#byodResult").isVisible(), false);
+  assert.equal(await page.locator("#byodSubmit").isVisible(), false);
+  await page.locator("#byodFile").setInputFiles({ name: "local-only.pdf", mimeType: "application/pdf", buffer: Buffer.from(pdf.output("arraybuffer")) });
+  await page.locator("#byodCanvas").waitFor();
+  await page.locator("#byodFull").click();
+  await page.locator("#byodCropBox").waitFor();
+  await page.locator("#byodForm").evaluate((form) => form.requestSubmit());
+  assert.equal(assistRequests, 2, "Preview-only submission does not call the Worker.");
+  assert.equal(providerRequests.length, 2, "Preview-only mode never transmits the document.");
   assert.deepEqual(errors, []);
   console.log("BYOD Chromium desktop/mobile local PDF rendering and restricted-text checks, cropped transmission, progressive help, PNG/JPEG, unclear feedback, and account cleanup passed.");
 } finally {

@@ -371,7 +371,7 @@ async function init() {
       api.getByodStatus(token).catch(() => null),
     ]);
     state.legacyPapersAvailable = transition?.legacyPapersAvailable !== false;
-    el("subjectByod").hidden = byod?.available !== true;
+    el("subjectByod").hidden = byod?.previewAvailable !== true;
     state.subject = { ...state.subject, ...data.subject };
     state.components = list(data.components); state.resources = list(data.resources); state.syllabus = list(data.syllabus); state.syllabusResources = list(data.syllabusResources).length ? data.syllabusResources : state.resources.filter((resource) => resource.kind === "syllabus"); state.textbooks = list(data.textbooks).length ? data.textbooks : state.resources.filter((resource) => resource.kind === "textbook"); state.readiness = data.readiness || {};
     state.questions = list(data.questions); state.counts = data.counts || {}; state.papers = list(data.papers); if (state.legacyPapersAvailable && !state.papers.length) state.papers = list(await api.getCatalogPapers(subjectCode)); status("");

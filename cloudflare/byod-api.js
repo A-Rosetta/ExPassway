@@ -15,6 +15,10 @@ function reply(status, data, method, headers = {}) {
   });
 }
 
+function accessStatus(method, previewAvailable = false, available = false) {
+  return reply(200, { ok: true, data: { previewAvailable, available } }, method);
+}
+
 function providerConfig(env) {
   if (env.BYOD_ENABLED !== "true" || env.BYOD_PROCESSOR_APPROVED !== "true") return null;
   const invited = new Set(String(env.BYOD_INVITED_USER_IDS || "").split(",").map((id) => id.trim()).filter(Boolean));
@@ -182,16 +186,14 @@ export async function handleByodRequest(request, env) {
   if (!statusRequest && !assistRequest) return reply(404, { ok: false, error: { code: "NOT_FOUND" } }, method);
   const config = providerConfig(env);
   try {
-    if (statusRequest && (!config || !request.headers.has("Authorization"))) {
-      return reply(200, { ok: true, data: { available: false } }, method);
-    }
-    if (!config) throw new AuthError(503, "Document assistance is unavailable.", "BYOD_UNAVAILABLE");
+    if (statusRequest && !request.headers.has("Authorization")) return accessStatus(method);
+    if (!statusRequest && !config) throw new AuthError(503, "Document assistance is unavailable.", "BYOD_UNAVAILABLE");
     if (request.headers.has("Origin") && request.headers.get("Origin") !== origin) {
       throw new AuthError(403, "Document assistance is same-origin only.", "BYOD_UNAVAILABLE");
     }
     const { user } = await requireCurrentUser(request, env);
-    const invited = config.invited.has(String(user.id));
-    if (statusRequest) return reply(200, { ok: true, data: { available: invited } }, method);
+    const invited = config?.invited.has(String(user.id)) === true;
+    if (statusRequest) return accessStatus(method, true, invited);
     if (!invited) throw new AuthError(403, "Document assistance is available to invited accounts.", "BYOD_UNAVAILABLE");
     if (!RIGHTS.has(request.headers.get("X-BYOD-Rights"))) {
       throw new AuthError(400, "Confirm that the selected material is eligible for AI processing.", "BYOD_RIGHTS_REQUIRED");
@@ -208,7 +210,7 @@ export async function handleByodRequest(request, env) {
   } catch (error) {
     const issue = error instanceof AuthError ? error : new AuthError(500, "Document assistance failed.", "BYOD_FAILED");
     if (statusRequest && (issue.status === 401 || issue.status === 403)) {
-      return reply(200, { ok: true, data: { available: false } }, method);
+      return accessStatus(method);
     }
     const headers = issue.details?.retryAfterSeconds ? { "Retry-After": String(issue.details.retryAfterSeconds) } : {};
     return reply(issue.status, { ok: false, error: { code: issue.code, message: issue.message, details: issue.details } }, method, headers);
