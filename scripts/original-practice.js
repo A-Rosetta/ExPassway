@@ -1,6 +1,7 @@
 import { createQuestionPaperPdf, createStudyNotesPdf, savePdf } from "./paper-export.js";
 import { PHYSICS_TOPIC_GROUPS } from "../shared/physics-0625-blueprint.js";
 import { renderPhysicsMock, renderPhysicsPaper } from "./physics-mock.js";
+import { openPaperAttempt, paperSavePanel } from "./original-paper-attempts.js";
 
 const AUTH_TOKEN_KEY = "alevel.authToken";
 
@@ -172,7 +173,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
     return `${label} · ${localized(item.source)}`;
   }
 
-  function renderMcq(form, question, reveal) {
+  function renderMcq(form, question, reveal, progress) {
     const choices = node("fieldset", "practice-choice-options");
     choices.append(node("legend", "", say("Select one answer", "选择一个答案")));
     for (const [index, option] of question.options.entries()) {
@@ -182,12 +183,16 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
       input.name = "choice";
       input.value = index;
       input.required = true;
+      input.checked = progress.attempt.fields[question.id] === index;
+      input.addEventListener("change", () => {
+        progress.attempt.fields[question.id] = index;
+        progress.clearMarking();
+      });
       item.append(input, `${String.fromCharCode(65 + index)}. ${localized(option)}`);
       choices.append(item);
     }
     form.append(choices);
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
+    function showScore() {
       const selected = Number(new FormData(form).get("choice"));
       const correct = selected === question.correctIndex;
       const answer = localized(question.options[question.correctIndex]);
@@ -196,6 +201,12 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
         : say(`Correct answer: ${answer} · 0 / 1`, `正确答案为 ${answer} · 0 / 1`);
       renderMcqMarking(reveal, question, result);
       reveal.hidden = false;
+    }
+    if (progress.checked) showScore();
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      progress.check();
+      showScore();
     });
   }
 
@@ -203,7 +214,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
     target.replaceChildren(node("h4", "", result), node("p", "practice-grade-feedback", localized(question.explanation)));
   }
 
-  function renderStructured(form, question, reveal) {
+  function renderStructured(form, question, reveal, progress) {
     const answerFields = question.parts.map((part) => {
       const label = node("label", "practice-answer-part");
       label.append(node("strong", "practice-answer-label", `(${part.id}) ${markLabel(part.criteria.length)}`));
@@ -211,12 +222,18 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
       const answer = node("textarea");
       answer.required = true;
       answer.rows = part.language ? 5 : 3;
+      answer.maxLength = 3000;
+      const key = `${question.id}/${part.id}`;
+      answer.value = progress.attempt.fields[key] ?? "";
+      answer.addEventListener("input", () => {
+        progress.attempt.fields[key] = answer.value;
+        progress.clearMarking();
+      });
       label.append(answer);
       form.append(label);
       return { partId: part.id, input: answer, graph: part.graph };
     });
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
+    function showScore() {
       reveal.replaceChildren();
       const heading = node("h4", "", say("Compare your answers", "对照参考答案"));
       const summary = node("p", "practice-grade-feedback", say("Select each point your answer earns.", "勾选你的作答符合的给分点。"));
@@ -228,17 +245,29 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
         const earned = markInputs.filter((input) => input.checked).length;
         score.textContent = say(`Self-assessed score: ${earned} / ${totalMarks(question)}`, `自评得分 ${earned} / ${totalMarks(question)}`);
       };
-      renderStructuredMarking(reveal, question, (point) => {
+      renderStructuredMarking(reveal, question, (point, index, part) => {
         const label = node("label");
         const checkbox = node("input");
         checkbox.type = "checkbox";
-        checkbox.addEventListener("change", updateScore);
+        const markKey = `${question.id}/${part.id}/${index}`;
+        checkbox.checked = progress.attempt.marks[markKey] === true;
+        checkbox.addEventListener("change", () => {
+          progress.attempt.marks[markKey] = checkbox.checked;
+          progress.save();
+          updateScore();
+        });
         markInputs.push(checkbox);
-        label.append(checkbox, point);
+        label.append(checkbox, node("span", "", point));
         return label;
       });
       updateScore();
       reveal.hidden = false;
+    }
+    if (progress.checked) showScore();
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      progress.check();
+      showScore();
     });
     return answerFields;
   }
@@ -254,7 +283,8 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
       const points = part.criteria.map(localized);
       if (makeCheckbox) {
         const fields = node("fieldset", "original-rubric");
-        fields.append(node("legend", "", say("Marking points", "给分点")), ...points.map(makeCheckbox));
+        fields.append(node("legend", "", say("Marking points", "给分点")),
+          ...points.map((point, index) => makeCheckbox(point, index, part)));
         section.append(fields);
       } else {
         const list = node("ul");
@@ -357,8 +387,13 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
           );
         } else {
           if (typeof result.hint !== "string" || !result.hint.trim()) throw new Error("AI hint is unavailable.");
-          hintResult.replaceChildren(node("h4", "", say("AI hint", "AI 提示")),
+          const studyGuide = result.source === "study-guide";
+          hintResult.replaceChildren(node("h4", "", studyGuide ? say("Study tip", "解题提示") : say("AI hint", "AI 提示")),
             node("p", "practice-grade-feedback", result.hint));
+          if (studyGuide) {
+            status.textContent = say("AI is currently unavailable. A general study tip is shown.", "AI 暂时不可用，已显示通用解题提示。");
+            return;
+          }
         }
         status.textContent = grading ? say("AI grading is ready.", "AI 批改已完成。") : say("AI hint is ready.", "AI 提示已生成。");
       } catch {
@@ -376,7 +411,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
     return panel;
   }
 
-  function renderQuestion(question, index, topic) {
+  function renderQuestion(question, index, topic, store) {
     const item = node("article", "practice-question original-question");
     const heading = say(`Question ${index + 1} · ${markLabel(totalMarks(question))}`, `第 ${index + 1} 题 · ${markLabel(totalMarks(question))}`);
     item.id = question.id;
@@ -395,9 +430,31 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
     const reveal = node("div", "practice-grade-result");
     reveal.hidden = true;
     reveal.setAttribute("aria-live", "polite");
+    const attempt = store.attempt;
+    const checkedKey = `checked/${question.id}`;
+    function save() {
+      attempt.startedAt ||= Date.now();
+      store.save(attempt);
+    }
+    const progress = {
+      attempt, save, checked: attempt.marks[checkedKey] === true,
+      check() {
+        attempt.finished = true;
+        attempt.marks[checkedKey] = true;
+        save();
+      },
+      clearMarking() {
+        reveal.hidden = true;
+        delete attempt.marks[checkedKey];
+        for (const key of Object.keys(attempt.marks)) {
+          if (key.startsWith(`${question.id}/`)) delete attempt.marks[key];
+        }
+        save();
+      },
+    };
     let answerFields;
-    if (question.type === "mcq") renderMcq(form, question, reveal);
-    else answerFields = renderStructured(form, question, reveal);
+    if (question.type === "mcq") renderMcq(form, question, reveal, progress);
+    else answerFields = renderStructured(form, question, reveal, progress);
     const actions = node("div", "practice-answer-actions");
     const submit = node("button", "btn-primary", question.type === "mcq"
       ? say("Check answer", "检查答案") : say("Show answer and marks", "查看答案和给分点"));
@@ -440,7 +497,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
     return item;
   }
 
-  function renderTopic(topic, index, onSaveNote) {
+  function renderTopic(topic, index, onSaveNote, view) {
     const article = node("article", "original-topic");
     article.id = topic.id;
     const title = node("h2", "", localized(topic.title));
@@ -448,11 +505,17 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
     subheading.append(title, node("span", "practice-muted", say(`Curriculum ${topic.sectionCode}`, `考点 ${topic.sectionCode}`)));
     article.append(subheading);
     if (topic.note) article.append(renderNote(topic, onSaveNote));
-    let questionIndex = index;
-    for (const question of topic.questions) {
-      article.append(renderQuestion(question, questionIndex, topic));
-      questionIndex += 1;
+    async function loadQuestions() {
+      if (!topic.questions.length) return;
+      const { persistence, signal, resetView } = view;
+      const store = await openPaperAttempt({ ...persistence, paperId: topic.id, timed: false, signal });
+      if (!store || signal.aborted) return;
+      article.append(paperSavePanel({ store, node, say, signal, reload: resetView }),
+        ...topic.questions.map((question, offset) => renderQuestion(question, index + offset, topic, store)));
     }
+    void loadQuestions().catch(() => {
+      if (!view.signal.aborted) article.append(node("p", "practice-muted", say("Could not load these questions. Refresh to try again.", "无法加载本组题目，请刷新重试。")));
+    });
     return article;
   }
 
@@ -499,7 +562,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
     return card;
   }
 
-  function renderPhysicsTopics(topics, container, topicId, onSaveNote) {
+  function renderPhysicsTopics(topics, container, topicId, onSaveNote, view) {
     const paperTopics = topics.filter((topic) => topic.paperType);
     if (paperTopics.length) {
       const grid = node("div", "mock-paper-grid");
@@ -528,7 +591,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
       index.append(link);
       let questionIndex = 0;
       for (const entry of entries) {
-        list.append(renderTopic(entry, questionIndex, onSaveNote));
+        list.append(renderTopic(entry, questionIndex, onSaveNote, view));
         questionIndex += entry.questions.length;
       }
       list.open = topicId === list.id || entries.some((entry) => entry.id === topicId);
@@ -536,13 +599,13 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
     }
   }
 
-  function renderTopicDirectory(topics, topicId, onSaveNote) {
+  function renderTopicDirectory(topics, topicId, onSaveNote, view) {
     const directory = node("details", "mock-topic-group original-topic-directory");
     directory.id = "practiceByTopic";
     directory.open = true;
     directory.append(node("summary", "", say("Practice by topic", "分主题练习")));
     if (code === "0625") {
-      renderPhysicsTopics(topics, directory, topicId, onSaveNote);
+      renderPhysicsTopics(topics, directory, topicId, onSaveNote, view);
     } else {
       const index = element("originalTopics");
       index.hidden = false;
@@ -553,7 +616,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
         const link = node("a", "btn-secondary", localized(topic.title));
         link.href = `#${topic.id}`;
         index.append(link);
-        directory.append(renderTopic(topic, questionIndex, onSaveNote));
+        directory.append(renderTopic(topic, questionIndex, onSaveNote, view));
         questionIndex += topic.questions.length;
       }
     }
@@ -584,7 +647,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
         : entry);
       return { mode: "self-assessment", score: marking.reduce((marks, row) => marks + (row.earned ?? 0), 0), marking };
     }
-    renderPhysicsPaper({
+    return renderPhysicsPaper({
       ...view, questionText: localized, submitPaper, title: localized(topic.title),
       loadAnswers: () => ({ marking: topicMarking() }),
       paper: { id: topic.id, type: topic.paperType === "theory" ? "mixed" : "structured", questions,
@@ -824,7 +887,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
     data: response.ok ? (await response.json()).data : null,
   })).catch(() => ({ status: 0, data: null }));
 
-  async function refreshRoute({ focus = false, force = false } = {}) {
+  async function refreshRoute({ focus = false, force = false, replay = false } = {}) {
     const params = new URLSearchParams(location.search);
     const viewName = params.get("view");
     if (!standalone && viewName && viewName !== "practice") return;
@@ -869,7 +932,8 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
       const view = {
         container: content, node, say, localized, diagramUrl, renderTable, statusText, signal, ...paperDownloads,
         renderAiControls,
-        backHref: routeHref(), resetView: () => { void refreshRoute({ force: true, focus: true }); },
+        replay, persistence: { subject: code, getToken: originalPracticeToken, cloudEnabled: !review },
+        backHref: routeHref(), resetView: (previous = false) => { void refreshRoute({ force: true, focus: true, replay: previous }); },
       };
       if (code === "0625" && mock) {
         if (!mockPapers.some((paper) => String(paper.number) === mock && String(paper.set ?? 1) === set)) {
@@ -896,10 +960,10 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
       }
       statusText(review ? say("Editorial preview. Draft material is visible only to administrators.", "教研预览。草稿仅对管理员可见。") : "");
       if (paperTopic) {
-        runTopicPaper(paperTopic, view, renderNoteDownload);
+        await runTopicPaper(paperTopic, view, renderNoteDownload);
         return;
       }
-      renderTopicDirectory(topics, topicId || target, renderNoteDownload);
+      renderTopicDirectory(topics, topicId || target, renderNoteDownload, view);
       showIndex();
     } catch (_error) {
       if (!signal.aborted) statusText(say("Could not load practice. Refresh the page to try again.", "无法加载练习，请刷新页面重试。"), true);
@@ -920,6 +984,9 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
       void refreshRoute();
     });
   }
+  window.addEventListener("storage", (event) => {
+    if ((event.key === AUTH_TOKEN_KEY || event.key === null) && !review) void refreshRoute({ force: true });
+  });
   void refreshRoute();
   return { refreshRoute };
 }

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admissions planner · ExPassWay</title>
+  <script src="../scripts/theme-init.js?v=20260730-1"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" />
+  <link rel="stylesheet" href="../assets/styles.css?v=20261005-2" />
+  <link rel="stylesheet" href="../assets/site-design.css?v=20261006-2" />
+  <link rel="stylesheet" href="../assets/admissions.css?v=1" />
+</head>
+<body class="student-ui site-ui admissions-page">
+  <header class="site-topbar">
+    <div class="site-topbar__inner">
+      <a class="home-brand" href="../index.html" aria-label="ExPassWay"><span class="home-brand__mark" aria-hidden="true">E</span>ExPassWay</a>
+      <nav class="site-header-controls" aria-label="Site controls" data-admission-aria="siteControls">
+        <button class="btn-secondary" type="button" data-language-toggle aria-label="Switch to Chinese">中文</button>
+        <button id="themeToggle" class="btn-secondary" type="button" data-i18n-title="subjectTheme"></button>
+      </nav>
+    </div>
+  </header>
+  <main class="admissions-shell">
+    <div class="admissions-title">
+      <h1 data-admission="title">Admissions planner</h1>
+      <p data-admission="intro">Plan your undergraduate application around your goals, current studies and target intake.</p>
+      <a class="admissions-guide-jump" href="#admissionsGuide" data-admission="guideHeading">Official application guides</a>
+    </div>
+    <div class="admissions-layout">
+      <form id="admissionsForm" class="admissions-panel admissions-form" method="post" aria-labelledby="admissionsProfileHeading" autocomplete="off">
+        <h2 id="admissionsProfileHeading" data-admission="profileHeading">Application profile</h2>
+        <fieldset class="admissions-destinations" aria-describedby="admissionsDestinationsHelp">
+          <legend data-admission="destinations">Application destinations</legend>
+          <p id="admissionsDestinationsHelp" class="admissions-muted" data-admission="destinationsHelp">Choose up to four for your plan.</p>
+          <div id="admissionsDestinationOptions" class="admissions-choices"></div>
+          <p id="admissionsDestinationNotice" class="admissions-inline-status" role="status" hidden></p>
+        </fieldset>
+        <div class="admissions-fields">
+          <label>
+            <span data-admission="stage">Curriculum stage</span>
+            <select name="stage" required>
+              <option value="" data-admission="stagePlaceholder">Select a stage</option>
+              <option value="igcse">IGCSE / GCSE</option>
+              <option value="as-level">AS Level</option>
+              <option value="a-level">A Level</option>
+              <option value="other" data-admission="stageOther">Other curriculum</option>
+            </select>
+          </label>
+          <label><span data-admission="currentGrade">Current school year</span><input name="currentGrade" maxlength="300" placeholder="e.g. Year 12" data-admission-placeholder="gradeExample" /></label>
+          <label><span data-admission="field">Intended subject or degree</span><input name="field" maxlength="80" placeholder="e.g. Engineering" data-admission-placeholder="fieldExample" /></label>
+          <label><span data-admission="intakeYear">Intended entry year</span><input name="intakeYear" type="number" step="1" inputmode="numeric" required /></label>
+          <label><span data-admission="submissionMonth">Target application month</span><input name="submissionMonth" type="month" placeholder="YYYY-MM" pattern="[0-9]{4}-(0[1-9]|1[0-2])" /></label>
+        </div>
+        <fieldset class="admissions-background">
+          <legend data-admission="backgroundHeading">Academic and activity background</legend>
+          <p class="admissions-muted" data-admission="optional">Optional. Include plans as well as completed activities.</p>
+          <div class="admissions-fields">
+            <label><span data-admission="academicResults">Grades and predicted results</span><textarea name="academicResults" rows="2" maxlength="300" placeholder="e.g. A in AS Mathematics" data-admission-placeholder="resultsExample"></textarea></label>
+            <label><span data-admission="tests">Standardized and language tests</span><textarea name="tests" rows="2" maxlength="300" placeholder="e.g. IELTS planned for July" data-admission-placeholder="testsExample"></textarea></label>
+            <label><span data-admission="research">Research and projects</span><textarea name="research" rows="2" maxlength="300"></textarea></label>
+            <label><span data-admission="competitions">Competitions and awards</span><textarea name="competitions" rows="2" maxlength="300"></textarea></label>
+            <label><span data-admission="winterActivities">Winter break activities</span><textarea name="winterActivities" rows="2" maxlength="300"></textarea></label>
+            <label><span data-admission="summerActivities">Summer break activities</span><textarea name="summerActivities" rows="2" maxlength="300"></textarea></label>
+            <label><span data-admission="interests">Interests</span><textarea name="interests" rows="2" maxlength="300"></textarea></label>
+            <label><span data-admission="extracurricular">Extracurricular activities</span><textarea name="extracurricular" rows="2" maxlength="300"></textarea></label>
+          </div>
+        </fieldset>
+        <div class="admissions-submit">
+          <p id="admissionsPrivacy" class="admissions-muted" data-admission="privacy">Generating a plan sends the information above to Cloudflare Workers AI. Leave out names, contact details and other identifiers.</p>
+          <button id="admissionsGenerate" class="btn-primary" type="submit" aria-describedby="admissionsPrivacy" data-admission="generate" disabled>Generate AI plan</button>
+          <p id="admissionsPlanStatus" class="admissions-inline-status" role="status" aria-live="polite" hidden></p>
+          <a id="admissionsSignIn" href="login.html?next=admissions.html" data-admission="signIn" hidden>Sign in</a>
+        </div>
+      </form>
+      <section id="admissionsResult" class="admissions-panel admissions-result" aria-labelledby="admissionsResultHeading" hidden>
+        <h2 id="admissionsResultHeading" tabindex="-1" data-admission="resultHeading">Your application plan</h2>
+        <p id="admissionsSummary"></p>
+        <h3 data-admission="milestones">Recommended milestones</h3>
+        <ol id="admissionsMilestones" class="admissions-timeline"></ol>
+        <h3 data-admission="checks">What to verify</h3>
+        <ul id="admissionsChecks"></ul>
+      </section>
+      <aside id="admissionsGuide" class="admissions-panel admissions-guide" aria-labelledby="admissionsGuideHeading" tabindex="-1">
+        <h2 id="admissionsGuideHeading" data-admission="guideHeading">Official application guides</h2>
+        <p class="admissions-muted" data-admission="guideIntro">Find the application system, common materials and official sources for each destination.</p>
+        <p id="admissionsGuideStatus" class="admissions-inline-status" role="status" aria-live="polite"></p>
+        <button id="admissionsRetryGuides" type="button" class="btn-secondary" data-admission="retryGuides" hidden>Retry loading guides</button>
+        <div id="admissionsGuides"></div>
+      </aside>
+    </div>
+  </main>
+  <script src="../scripts/i18n.js?v=20261213-1"></script>
+  <script src="../scripts/site-ui.js?v=20261006-8"></script>
+  <script src="../scripts/admissions.js?v=1" defer></script>
+</body>
+</html>

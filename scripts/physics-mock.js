@@ -1,4 +1,4 @@
-const attempts = new Map();
+import { emptyPaperAttempt, openPaperAttempt, paperSavePanel } from "./original-paper-attempts.js";
 
 export async function renderPhysicsMock({ number, set = "1", review, token, signal, ...view }) {
   const url = `/api/original-practice/0625/mocks/${number}`;
@@ -17,7 +17,7 @@ export async function renderPhysicsMock({ number, set = "1", review, token, sign
   const paper = await request();
   if (signal?.aborted) return;
   const title = `Paper ${paper.number} · ${view.localized(paper.title)}`;
-  renderPhysicsPaper({
+  return renderPhysicsPaper({
     ...view, paper, signal, title: set === "1" ? title : view.say(`Mock ${set} · ${title}`, `第 ${set} 套模拟卷 · ${title}`),
     fileId: `mock-${set}-paper-${paper.number}`,
     renderAiControls: (question, options) => view.renderAiControls(question, {
@@ -33,25 +33,17 @@ export async function renderPhysicsMock({ number, set = "1", review, token, sign
   });
 }
 
-export function renderPhysicsPaper({
+export async function renderPhysicsPaper({
   paper, title, fileId = paper.id, backHref, studyNote, submitPaper, loadSetup, loadAnswers, resetView, signal,
   pdfControl, saveQuestionsPdf, saveAnswersPdf, container, node, say, questionText, diagramUrl, renderTable, statusText, renderAiControls,
+  persistence, replay,
 }) {
   const timed = paper.minutes > 0;
-  const storageKey = `expassway.${timed ? "mock" : "topic"}.${paper.id}`;
-  const emptyAttempt = () => ({ startedAt: 0, finished: false, fields: {}, marks: {} });
-  let attempt = attempts.get(storageKey);
-  if (!attempt) {
-    attempt = emptyAttempt();
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(storageKey));
-      if (saved && Number.isFinite(saved.startedAt) && saved.fields && saved.marks) attempt = saved;
-    } catch { /* The paper also works in browsers with storage disabled. */ }
-  }
-  const save = () => {
-    attempts.set(storageKey, attempt);
-    try { sessionStorage.setItem(storageKey, JSON.stringify(attempt)); } catch { /* Keep the in-page attempt. */ }
-  };
+  const store = await openPaperAttempt({ ...persistence, paperId: paper.id, timed, signal });
+  if (!store || signal.aborted) return;
+  const viewingPrevious = Boolean(replay && store.previous);
+  const attempt = viewingPrevious ? structuredClone(store.previous) : store.attempt;
+  const save = () => { if (!viewingPrevious) store.save(attempt); };
 
   const clock = node("span", "mock-clock");
   clock.id = "mockClock";
@@ -61,10 +53,11 @@ export function renderPhysicsPaper({
   const start = button(timed ? say("Start timed paper", "开始计时") : say("Start paper", "开始作答"));
   const finish = button(say("Submit paper", "交卷"));
   const reset = button(say("Start a new attempt", "重新作答"), "btn-secondary");
+  const previous = button(viewingPrevious ? say("Return to current attempt", "返回当前答卷") : say("Review previous submission", "查看上一次交卷"), "btn-secondary");
   const back = node("a", "btn-secondary", say("All papers and topics", "所有试卷和考点"));
   back.href = backHref;
   back.dataset.practiceRoute = "";
-  toolbar.append(start, finish, reset, back, clock);
+  toolbar.append(start, finish, reset, previous, back, clock);
 
   const sheet = node("article", "mock-paper");
   const meta = node("p", "practice-muted", [
@@ -73,6 +66,7 @@ export function renderPhysicsPaper({
   ].filter(Boolean).join(" · "));
   const heading = node("header", "mock-cover");
   heading.append(node("h2", "", title), meta);
+  if (viewingPrevious) heading.append(node("p", "", say("Previous submission", "上一次交卷")));
   const instructions = paper.instructions || (paper.type === "mcq"
     ? say("Answer all questions. Choose one answer, A, B, C or D, for each question. Each correct answer scores one mark.", "回答所有问题。每道选择题选出 A、B、C、D 中的一项，答对得一分。")
     : say("Answer all questions. Show your working and include units where appropriate. The number of marks is shown for each part.", "回答所有问题。请写出过程，并在适当处注明单位。各小问标有分值。"));
@@ -202,7 +196,8 @@ export function renderPhysicsPaper({
     questions.append(card);
   }
   sheet.append(questions);
-  container.replaceChildren(toolbar, score, sheet);
+  const syncPanel = paperSavePanel({ store, node, say, signal, reload: resetView });
+  container.replaceChildren(toolbar, syncPanel, score, sheet);
   if (loadSetup) {
     const supervisor = node("details", "mock-supervisor");
     const guidance = node("p", "practice-content-text");
@@ -231,10 +226,11 @@ export function renderPhysicsPaper({
   function renderControls() {
     const active = Boolean(attempt.startedAt);
     start.hidden = active;
-    finish.hidden = !active || Boolean(markSheet);
+    finish.hidden = viewingPrevious || !active || Boolean(markSheet);
     finishBelow.hidden = finish.hidden;
     finish.disabled = finishBelow.disabled = requesting;
-    reset.hidden = !markSheet;
+    reset.hidden = viewingPrevious || !markSheet;
+    previous.hidden = !store.previous;
     toolbar.classList.toggle("mock-toolbar--active", active && !attempt.finished);
     clock.hidden = !active || (!timed && !attempt.finished);
     if (attempt.finished) clock.textContent = say("Submitted", "已交卷");
@@ -293,8 +289,9 @@ export function renderPhysicsPaper({
           const check = node("input");
           check.type = "checkbox";
           check.checked = attempt.marks[markKey] === true;
+          check.disabled = viewingPrevious;
           check.addEventListener("change", () => { attempt.marks[markKey] = check.checked; save(); refreshScore(); });
-          label.append(check, questionText(point));
+          label.append(check, node("span", "", questionText(point)));
           fieldset.append(label);
           selections.push(check);
         }
@@ -304,15 +301,24 @@ export function renderPhysicsPaper({
     refreshScore();
   }
 
-  async function submit() {
+  async function submit(restoring = false) {
     if (requesting || markSheet || !attempt.startedAt) return;
     attempt.finished = true;
     requesting = true;
-    save();
+    if (!restoring) save();
     renderControls();
     try {
       const choices = paper.questions.filter(({ type }) => type === "mcq").map(({ id }) => attempt.fields[id] ?? null);
-      const result = await submitPaper(choices);
+      let result;
+      if (restoring && timed) {
+        const { marking } = await loadAnswers();
+        const earned = marking.map((item, index) => ({ ...item, earned: Number(item.correctIndex === choices[index]) }));
+        result = choices.length
+          ? { mode: "automatic", score: earned.reduce((sum, item) => sum + item.earned, 0), marking: earned }
+          : { mode: "self-assessment", marking };
+      } else {
+        result = await submitPaper(choices);
+      }
       if (signal?.aborted) return;
       markSheet = result;
       gradeView(markSheet);
@@ -333,11 +339,12 @@ export function renderPhysicsPaper({
   }
 
   start.addEventListener("click", () => { attempt.startedAt = Date.now(); save(); renderControls(); tick(); questions.scrollIntoView(); });
-  finish.addEventListener("click", submit);
-  finishBelow.addEventListener("click", submit);
-  reset.addEventListener("click", () => { attempt = emptyAttempt(); save(); resetView(); });
+  finish.addEventListener("click", () => { void submit(attempt.finished); });
+  finishBelow.addEventListener("click", () => { void submit(attempt.finished); });
+  reset.addEventListener("click", () => { store.save(emptyPaperAttempt(), attempt); resetView(); });
+  previous.addEventListener("click", () => resetView(!viewingPrevious));
   renderControls();
-  if (attempt.finished) void submit();
+  if (attempt.finished) void submit(true);
   tick();
   if (timed) {
     const interval = window.setInterval(tick, 1000);
@@ -359,7 +366,10 @@ function makeGraph({ node, button, say, fields, attempt, key, save }) {
   canvas.setAttribute("aria-label", say("Plotting grid", "作图网格"));
   const ctx = canvas.getContext("2d");
   const index = `${key}/graph`;
-  const strokes = Array.isArray(attempt.fields[index]) ? attempt.fields[index] : [];
+  const clip = (value, limit) => Math.min(limit, Math.max(0, Math.round(value)));
+  const strokes = Array.isArray(attempt.fields[index])
+    ? attempt.fields[index].map((points) => points.map(([x, y]) => [clip(x, canvas.width), clip(y, canvas.height)])) : [];
+  if (strokes.length) attempt.fields[index] = strokes;
   let line;
   const draw = () => {
     ctx.fillStyle = "#fff";
@@ -383,7 +393,7 @@ function makeGraph({ node, button, say, fields, attempt, key, save }) {
   };
   const position = (event) => {
     const box = canvas.getBoundingClientRect();
-    return [Math.round((event.clientX - box.left) * canvas.width / box.width), Math.round((event.clientY - box.top) * canvas.height / box.height)];
+    return [clip((event.clientX - box.left) * canvas.width / box.width, canvas.width), clip((event.clientY - box.top) * canvas.height / box.height, canvas.height)];
   };
   const clear = button(say("Clear graph", "清空图线"), "btn-secondary");
   fields.push(clear);

@@ -274,7 +274,9 @@ try {
   assert.equal((await ai("0625/ai/hint", { questionId: mcqQuestion, mock: 2 })).status, 404);
   assert.equal((await ai("0625/ai/hint", { questionId: mcqQuestion, mock: 1, set: 3 })).status, 404);
   assert.equal((await ai("0625/ai/hint", { questionId: mcqQuestion, set: 1 })).status, 400);
-  assert.equal((await ai("0625/ai/hint", { questionId: mcqQuestion, mock: 1 }, learner, { ...aiEnv, OPENAI_API_KEY: "" })).status, 503);
+  const unconfiguredHint = await ai("0625/ai/hint", { questionId: mcqQuestion, mock: 1 }, learner, { ...aiEnv, OPENAI_API_KEY: "" });
+  assert.equal(unconfiguredHint.status, 200);
+  assert.equal(unconfiguredHint.data.source, "study-guide");
   assert.equal((await ai("0625/ai/grade", { questionId: mcqQuestion, mock: 1, answers: [{ partId: "a", text: "A" }] })).status, 409);
   assert.equal((await ai("9618/ai/grade", { questionId: writtenQuestion, answers: [{ partId: "a", text: " " }] })).status, 400);
   assert.equal((await ai("9618/ai/grade", { questionId: writtenQuestion, answers: [{ partId: "a", text: "x".repeat(70000) }] })).status, 413);
@@ -305,6 +307,35 @@ try {
   reserved = false;
   modelReply.parts[0].earnedMarks = 3;
   assert.equal((await ai("9618/ai/grade", written)).status, 502);
+
+  reserved = false;
+  const beforeNative = upstreamRequests.length;
+  const native = await ai("0625/ai/hint", { questionId: mcqQuestion, mock: 1 }, learner, {
+    ...aiEnv, OPENAI_API_KEY: "", BYOD_AI: {
+      async run(model, payload) {
+        assert.equal(model, "@cf/google/gemma-4-26b-a4b-it");
+        assert.equal(payload.store, false);
+        assert.doesNotMatch(payload.messages[1].content, /MOCK_GRADING_ONLY|correctIndex/);
+        return { choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ hint: "Check which quantity the question asks you to compare." }) } }] };
+      },
+    },
+  });
+  assert.equal(native.status, 200);
+  assert.equal(upstreamRequests.length, beforeNative);
+
+  reserved = false;
+  modelReply = { hint: "Compare the quantities before choosing an answer." };
+  const fallback = await ai("0625/ai/hint", { questionId: mcqQuestion, mock: 1 }, learner, {
+    ...aiEnv, BYOD_AI: { run: async () => ({ choices: [{ finish_reason: "length" }] }) },
+  });
+  assert.equal(fallback.status, 200);
+  assert.equal(upstreamRequests.length, beforeNative + 1);
+  reserved = false;
+  modelReply = { hint: "The correct answer is A." };
+  const invalidHint = await ai("0625/ai/hint", { questionId: mcqQuestion, mock: 1 });
+  assert.equal(invalidHint.status, 200);
+  assert.equal(invalidHint.data.source, "study-guide");
+  assert.doesNotMatch(invalidHint.data.hint, /correct answer is A/i);
 } finally {
   globalThis.fetch = originalFetch;
 }

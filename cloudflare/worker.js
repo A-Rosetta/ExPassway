@@ -7,6 +7,7 @@ import { cleanupChatData, handleChatApiRequest, handleChatWebSocketRequest } fro
 import { ChatRoom } from "./chat-room.js";
 import { handleLearningApiRequest } from "./learning-api.js";
 import { handleOriginalPracticeRequest } from "./original-practice-api.js";
+import { handleAdmissionsRequest } from "./admissions-api.js";
 import { handleReadApiRequest } from "./read-api.js";
 import { handleStructuredPracticeRequest } from "./structured-practice-api.js";
 import {
@@ -120,6 +121,10 @@ async function routeRequest(request, env) {
 
   if (url.pathname.startsWith("/api/original-practice/")) {
     return handleOriginalPracticeRequest(request, env);
+  }
+
+  if (url.pathname === "/api/admissions/destinations" || url.pathname === "/api/admissions/plan") {
+    return handleAdmissionsRequest(request, env);
   }
 
   if (url.pathname.startsWith("/api/chat/ws/")) {

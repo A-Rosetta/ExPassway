@@ -3,6 +3,7 @@
   const USER_ID_KEY = "alevel.userId";
   const AUTH_TOKEN_KEY = "alevel.authToken";
   const GOOGLE_AUTH_PENDING_KEY = "alevel.googleAuthPending";
+  const GOOGLE_AUTH_NEXT_KEY = "alevel.googleAuthNext";
   const VISITOR_MODE_KEY = "alevel.visitorMode";
   const GOOGLE_AUTH_MAX_AGE_MS = 10 * 60 * 1000;
   const { t, getLanguage, applyPage } = window.ALevelI18n;
@@ -20,12 +21,12 @@
     status.hidden = !text;
   }
 
+  function supportedDestination(next) {
+    return next && /^(?:chat|byod|admissions)\.html(?:\?|$)/.test(next) ? next : "";
+  }
+
   function redirectAfterAuth() {
-    const next = new URLSearchParams(location.search).get("next");
-    const destination = next && /^(?:chat|byod)\.html(?:\?|$)/.test(next)
-      ? next
-      : "../index.html";
-    location.href = destination;
+    location.href = supportedDestination(new URLSearchParams(location.search).get("next")) || "../index.html";
   }
 
   function writeUserProfile(profile) {
@@ -193,9 +194,13 @@
     const error = params.get("error_description") || params.get("error");
     if (!accessToken && !error) return false;
 
-    history.replaceState(null, "", `${location.pathname}${location.search}`);
     const startedAt = Number(sessionStorage.getItem(GOOGLE_AUTH_PENDING_KEY));
+    const next = supportedDestination(sessionStorage.getItem(GOOGLE_AUTH_NEXT_KEY));
     sessionStorage.removeItem(GOOGLE_AUTH_PENDING_KEY);
+    sessionStorage.removeItem(GOOGLE_AUTH_NEXT_KEY);
+    const search = new URLSearchParams(location.search);
+    if (next && startedAt && Date.now() - startedAt <= GOOGLE_AUTH_MAX_AGE_MS) search.set("next", next);
+    history.replaceState(null, "", `${location.pathname}${search.size ? `?${search}` : ""}`);
     if (!startedAt || Date.now() - startedAt > GOOGLE_AUTH_MAX_AGE_MS) {
       setAuthStatus(t("googleLoginUnexpectedCallback"), true);
       return true;
@@ -312,6 +317,7 @@
       try {
         const data = await window.ALevelApi.getGoogleAuthStart();
         sessionStorage.setItem(GOOGLE_AUTH_PENDING_KEY, String(Date.now()));
+        sessionStorage.setItem(GOOGLE_AUTH_NEXT_KEY, supportedDestination(new URLSearchParams(location.search).get("next")));
         location.assign(data.url);
       } catch (err) {
         setAuthStatus(

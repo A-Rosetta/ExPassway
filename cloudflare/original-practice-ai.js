@@ -1,6 +1,7 @@
 import { aiCallCooldownError, reserveAiCallStatement } from "./ai-call-cooldown.js";
 import { AuthError } from "./auth-api.js";
 import { readResponsesOutput, usesRayinResponsesStream } from "./responses-output.js";
+import { requestWorkersAiJson } from "./workers-ai-json.js";
 
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_PART_LENGTH = 3000;
@@ -149,9 +150,19 @@ function validateHint(value, question, language) {
   return { hint };
 }
 
-async function requestFeedback(request, env, apiKey, model, action, instructions, context, schema) {
+function studyHint(question, input) {
+  const zh = input.language === "zh-CN";
+  const hint = question.type === "mcq"
+    ? (zh ? "先用自己的话写出题目要求的量或关系，再逐项比较选项的条件和单位。"
+      : "Restate the quantity or relationship the question asks for. Then compare the assumptions and units in each option.")
+    : (zh ? "先圈出小问的指令词，再列出已知条件。用其中一条条件写下可以开始的计算或论证。"
+      : "Identify the command word and list the information given. Use one of those facts to write your first calculation or reasoning step.");
+  return { hint, source: "study-guide" };
+}
+
+async function requestFeedback(request, env, apiKey, model, action, instructions, context, schema, timeoutMs) {
   const baseUrl = String(env.OPENAI_API_BASE_URL || "https://api.openai.com").replace(/\/+$/, "");
-  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+  const timeout = AbortSignal.timeout(timeoutMs);
   try {
     const response = await fetch(`${baseUrl}/v1/responses`, {
       method: "POST",
@@ -167,7 +178,11 @@ async function requestFeedback(request, env, apiKey, model, action, instructions
         text: { format: { type: "json_schema", name: `original_practice_${action}`, strict: true, schema } },
       }),
     });
-    if (!response.ok) throw new AuthError(502, "AI feedback is temporarily unavailable.", "ORIGINAL_AI_UNAVAILABLE");
+    if (!response.ok) {
+      void response.body?.cancel().catch(() => {});
+      console.warn("Original practice AI upstream HTTP error", { action, status: response.status });
+      throw new AuthError(502, "AI feedback is temporarily unavailable.", "ORIGINAL_AI_UNAVAILABLE");
+    }
     const result = await readResponsesOutput(response);
     if (!result) throw invalidResult();
     return JSON.parse(result.output_text);
@@ -182,7 +197,11 @@ async function requestFeedback(request, env, apiKey, model, action, instructions
 export async function originalPracticeFeedback(request, env, userId, action, question, input) {
   const apiKey = String(env.OPENAI_API_KEY || "").trim();
   const model = String(env.OPENAI_HINT_MODEL || "").trim();
-  if (!apiKey || !model) throw new AuthError(503, "AI feedback is unavailable.", "ORIGINAL_AI_NOT_CONFIGURED");
+  const nativeAvailable = typeof env.BYOD_AI?.run === "function";
+  if (!nativeAvailable && (!apiKey || !model)) {
+    if (action === "hint") return studyHint(question, input);
+    throw new AuthError(503, "AI feedback is unavailable.", "ORIGINAL_AI_NOT_CONFIGURED");
+  }
   const grading = action === "grade" ? gradingInput(question, input) : null;
   const context = compactContext(question, input.language);
   if (grading) context.grading = grading.answered;
@@ -196,7 +215,31 @@ export async function originalPracticeFeedback(request, env, userId, action, que
   ].join("\n");
   const reservation = await reserveAiCallStatement(env.DB, userId, crypto.randomUUID()).run();
   if (!reservation.meta.changes) throw await aiCallCooldownError(env.DB, userId, rateLimitCodes[action]);
-  const value = await requestFeedback(request, env, apiKey, model, action, instructions, context,
-    grading ? gradingSchema(grading.answered) : hintSchema);
-  return grading ? validateGrade(value, grading.parts, grading.answered, input.language) : validateHint(value, question, input.language);
+  const schema = grading ? gradingSchema(grading.answered) : hintSchema;
+  const validate = (value) => grading
+    ? validateGrade(value, grading.parts, grading.answered, input.language)
+    : validateHint(value, question, input.language);
+  if (nativeAvailable) {
+    try {
+      return validate(await requestWorkersAiJson(env, {
+        request, instructions, context, schema, name: `original_practice_${action}`,
+        maxTokens: action === "hint" ? 400 : 3000,
+        timeoutMs: apiKey && model ? 22000 : TIMEOUT_MS,
+      }));
+    } catch (error) {
+      console.warn("Original practice Workers AI failed", { action, reason: error instanceof AuthError ? error.code : error.name });
+      if (request.signal.aborted || !apiKey || !model) {
+        if (action === "hint" && !request.signal.aborted) return studyHint(question, input);
+        throw new AuthError(502, "AI feedback is temporarily unavailable.", "ORIGINAL_AI_UNAVAILABLE");
+      }
+    }
+  }
+  try {
+    return validate(await requestFeedback(request, env, apiKey, model, action, instructions, context, schema,
+      nativeAvailable ? 35000 : TIMEOUT_MS));
+  } catch (error) {
+    console.warn("Original practice Responses AI failed", { action, reason: error instanceof AuthError ? error.code : error.name });
+    if (action === "hint" && !request.signal.aborted) return studyHint(question, input);
+    throw error;
+  }
 }

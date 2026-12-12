@@ -190,15 +190,26 @@
 }
 
 .original-rubric label {
-  display: flex;
-  align-items: baseline;
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  align-items: start;
+  justify-items: start;
+  min-inline-size: 0;
   gap: 8px;
   line-height: 1.5;
 }
 
-.original-rubric input {
-  flex: 0 0 auto;
+.original-shell .original-rubric input[type="checkbox"] {
+  inline-size: 1rem;
+  block-size: 1rem;
+  min-inline-size: 1rem;
+  margin: .22em 0 0;
   accent-color: var(--accent);
+}
+
+.original-rubric label span {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .original-review-meta {
@@ -348,6 +359,15 @@
 .mock-score:empty,
 .mock-footer:has(> [hidden]) {
   display: none;
+}
+
+.mock-save-panel p {
+  margin: 8px 0 4px;
+  font-size: .9rem;
+}
+
+.mock-save-panel button {
+  margin: 4px 8px 4px 0;
 }
 
 .mock-supervisor,
@@ -545,6 +565,7 @@
   .original-shell:has(.mock-paper) #originalReviewLink,
   .original-shell:has(.mock-paper) .mock-toolbar,
   .original-shell:has(.mock-paper) .mock-score,
+  .original-shell:has(.mock-paper) .mock-save-panel,
   .original-shell:has(.mock-paper) .mock-supervisor,
   .mock-paper .mock-marking,
   .mock-paper input,

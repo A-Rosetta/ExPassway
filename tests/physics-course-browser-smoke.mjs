@@ -88,6 +88,7 @@ const errors = [];
 const submissions = [];
 const answerRequests = [];
 const aiRequests = [];
+const storedAttempts = new Map();
 let aiGate;
 let nextAiFailure;
 let bankRequests = 0;
@@ -116,11 +117,23 @@ async function readPdf(bytes) {
 
 try {
   const context = await browser.newContext({ locale: "en-US", viewport: { width: 1280, height: 900 } });
-  await context.route("**/*", async (route) => {
+  async function fixtureRoute(route) {
     const url = new URL(route.request().url());
     if (url.origin !== new URL(entry).origin) return route.fulfill({ status: 200, body: "" });
     const path = url.pathname;
     const respond = (data) => route.fulfill({ json: { data } });
+    const attemptPath = /^\/api\/original-practice\/(\d{4})\/attempts\/(\S+)$/.exec(path);
+    if (attemptPath) {
+      const token = route.request().headers().authorization;
+      const key = `${token}/${attemptPath[1]}/${attemptPath[2]}`;
+      const current = storedAttempts.get(key) || { revision: 0, attempt: null, previous: null };
+      if (route.request().method() === "GET") return respond(current);
+      const { revision, attempt, previous } = route.request().postDataJSON();
+      if (revision !== current.revision) return route.fulfill({ status: 409, json: { error: { details: current } } });
+      const saved = { revision: revision + 1, attempt, previous };
+      storedAttempts.set(key, saved);
+      return respond(saved);
+    }
     const aiPath = /^\/api\/original-practice\/(\d{4})\/ai\/(hint|grade)$/.exec(path);
     if (aiPath) {
       assert.equal(route.request().method(), "POST");
@@ -148,7 +161,9 @@ try {
       subject: computerScience, topics: [{ ...legacyTopics[0], questions: [...legacyTopics[0].questions, computerQuestion] }],
       status: "published",
     });
-    if (path === "/api/auth/me") return respond({ id: "learner", role: "student" });
+    if (path === "/api/auth/me") return respond({
+      id: route.request().headers().authorization === "Bearer different-fixture" ? "different-learner" : "learner", role: "student",
+    });
     if (path === "/api/meta/cambridge-transition") return respond({ legacyPapersAvailable: false });
     if (path === "/api/discussions") return respond([]);
     if (path === "/api/chat/conversations") return respond([]);
@@ -181,7 +196,8 @@ try {
     if (!/^\/(pages|scripts|assets)\/[\w.-]+\.(html|css|js|svg)$/.test(path)) return route.fulfill({ status: 404 });
     return route.fulfill({ headers: { "Content-Security-Policy": csp }, contentType: mime[path.split(".").at(-1)],
       body: await readFile(new URL(path.slice(1), root)) });
-  });
+  }
+  await context.route("**/*", fixtureRoute);
   const page = await context.newPage();
   await page.clock.install();
   page.on("pageerror", (error) => errors.push(error.message));
@@ -257,6 +273,10 @@ try {
   await page.getByRole("link", { name: /Paper 1 ·/ }).click();
   await page.getByRole("button", { name: "Start timed paper" }).waitFor();
   await checkDownloadPair();
+  await page.evaluate(() => localStorage.setItem("alevel.authToken", "practice-fixture"));
+  await page.reload();
+  await page.getByRole("button", { name: "Start timed paper" }).waitFor();
+  await page.evaluate(() => localStorage.removeItem("alevel.authToken"));
   assert.equal(await page.getByRole("button", { name: "AI hint" }).count(), 0, "Timed questions and their AI controls are hidden before start.");
   const startToolbar = page.locator(".mock-toolbar").first();
   assert.equal(await startToolbar.evaluate((el) => getComputedStyle(el).backgroundColor), "rgba(0, 0, 0, 0)");
@@ -317,6 +337,7 @@ try {
   assert.match(activeAnswers.text, /Worked MCQ explanation\./);
   assert.equal(submissions.length, 0);
   assert.equal(await page.locator("#mock-q2").getByRole("radio", { name: "B. Two" }).isChecked(), true);
+  await page.getByText("Progress saved to your account.", { exact: true }).waitFor();
   await page.reload();
   await page.locator("#mock-q1").getByRole("radio", { name: "A. One" }).waitFor();
   assert.equal(await page.locator("#mock-q1").getByRole("radio", { name: "A. One" }).isChecked(), true);
@@ -418,6 +439,57 @@ try {
   await page.getByRole("checkbox", { name: "Award mark 1 for this point." }).first().check();
   await page.getByText("Self-assessed score 1 / 40").waitFor();
   assert.deepEqual(submissions[1], { path: `${bankUrl}/mocks/6/submit`, choices: [] });
+  const checkRow = page.locator("#mock-q1 .original-rubric label").first();
+  assert.equal(await checkRow.evaluate((element) => getComputedStyle(element).display), "grid");
+  const checkBounds = await checkRow.locator("input").boundingBox();
+  const textBounds = await checkRow.locator("span").boundingBox();
+  assert.ok(checkBounds.width <= 18 && textBounds.x > checkBounds.x && Math.abs(textBounds.y - checkBounds.y) < 8);
+  const resumeMessage = page.getByText("Progress saved to your account.", { exact: true });
+  await resumeMessage.waitFor();
+  const submissionCountBeforeReplay = submissions.length;
+  await page.reload();
+  await page.getByText("Self-assessed score 1 / 40").waitFor();
+  assert.equal(await page.locator("#mock-q2 textarea").first().inputValue(), "Temperature falls as time passes.");
+  assert.equal(submissions.length, submissionCountBeforeReplay, "Restoring submitted answers does not post another submission.");
+  await page.getByRole("button", { name: "Start a new attempt" }).click();
+  await page.getByRole("button", { name: "Start timed paper" }).waitFor();
+  await resumeMessage.waitFor();
+  await page.getByRole("button", { name: "Review previous submission" }).click();
+  await page.getByText("Self-assessed score 1 / 40").waitFor();
+  assert.equal(await page.getByRole("checkbox", { name: "Award mark 1 for this point." }).first().isDisabled(), true);
+  await page.getByRole("button", { name: "Return to current attempt" }).click();
+  await page.getByRole("button", { name: "Start timed paper" }).waitFor();
+  const newDevice = await browser.newContext({ locale: "en-US", viewport: { width: 390, height: 844 } });
+  await newDevice.route("**/*", fixtureRoute);
+  await newDevice.addInitScript(() => localStorage.setItem("alevel.authToken", "practice-fixture"));
+  const secondSession = await newDevice.newPage();
+  await secondSession.goto(`${entry}&mock=6`);
+  await secondSession.getByRole("button", { name: "Review previous submission" }).click();
+  await secondSession.getByText("Self-assessed score 1 / 40").waitFor();
+  assert.equal(await secondSession.locator("#mock-q2 textarea").first().inputValue(), "Temperature falls as time passes.");
+  await secondSession.getByRole("button", { name: "Return to current attempt" }).click();
+  await secondSession.getByRole("button", { name: "Start timed paper" }).waitFor();
+  const concurrentKey = "Bearer practice-fixture/0625/test-paper-6";
+  const serverAttempt = storedAttempts.get(concurrentKey);
+  const conflictStartedAt = await page.evaluate(() => Date.now());
+  storedAttempts.set(concurrentKey, {
+    ...serverAttempt, revision: serverAttempt.revision + 1,
+    attempt: { startedAt: conflictStartedAt, finished: false, marks: {}, fields: { "mock-structured-1/a": "Saved from the other device." } },
+  });
+  await secondSession.getByRole("button", { name: "Start timed paper" }).click();
+  const serverChoice = secondSession.getByRole("button", { name: "Use account progress" });
+  await serverChoice.click();
+  assert.equal(await secondSession.locator("#mock-q1 textarea").inputValue(), "Saved from the other device.");
+  await newDevice.close();
+  const secondAccount = await context.newPage();
+  await secondAccount.goto(`${entry}&mock=6`);
+  await secondAccount.getByRole("button", { name: "Review previous submission" }).waitFor();
+  await secondAccount.evaluate(() => localStorage.setItem("alevel.authToken", "different-fixture"));
+  await secondAccount.reload();
+  await secondAccount.getByRole("button", { name: "Start timed paper" }).waitFor();
+  assert.equal(await secondAccount.getByRole("button", { name: "Review previous submission" }).count(), 0);
+  await secondAccount.evaluate(() => localStorage.setItem("alevel.authToken", "practice-fixture"));
+  await secondAccount.close();
 
   await openCourse();
   await page.getByRole("link", { name: /Mechanics topic paper/ }).click();
@@ -534,6 +606,12 @@ try {
   await computerWritten.getByRole("checkbox", { name: "Selects Title." }).check();
   assert.equal(await computerWritten.getByText("Self-assessed score: 1 / 2", { exact: true }).isVisible(), true);
   assert.equal(await computerWritten.getByRole("heading", { name: "AI grading · 1 / 2" }).isVisible(), true);
+  await computerTopics.getByText("Progress saved to your account.", { exact: true }).waitFor();
+  await page.reload();
+  await computerWritten.getByText("Self-assessed score: 1 / 2", { exact: true }).waitFor();
+  assert.equal(await computerWritten.getByRole("textbox").inputValue(), "SELECT Title FROM Books WHERE ID = 1;");
+  assert.equal(await computerWritten.getByRole("checkbox", { name: "Selects Title." }).isChecked(), true);
+  assert.equal(await computerMcq.getByRole("heading", { name: "Correct · 1 / 1" }).isVisible(), true);
   const computerHint = computerMcq.getByRole("button", { name: "AI hint" });
   nextAiFailure = 429;
   await computerHint.click();
@@ -635,6 +713,9 @@ try {
   assert.equal(bankRequests, previousRequests + 1, "Tab switches and practice routes reuse the original practice bank.");
   assert.deepEqual(answerRequests, [
     `${bankUrl}/mocks/1/answers`,
+    `${bankUrl}/mocks/6/answers`,
+    `${bankUrl}/mocks/6/answers`,
+    `${bankUrl}/mocks/6/answers`,
     `${bankUrl}/mocks/6/answers`,
     `${bankUrl}/mocks/6/answers`,
     `${bankUrl}/mocks/1/answers?set=2`,

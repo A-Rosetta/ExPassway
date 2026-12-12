@@ -60,6 +60,9 @@ for (const generatedFile of [
   "pages/byod.html",
   "assets/byod.css",
   "scripts/byod.js",
+  "pages/admissions.html",
+  "assets/admissions.css",
+  "scripts/admissions.js",
   "scripts/passkey-utils.js",
   "scripts/passkey-settings.js",
 ]) {

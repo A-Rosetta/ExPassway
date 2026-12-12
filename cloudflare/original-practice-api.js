@@ -1,5 +1,6 @@
 import { AuthError, failure, requireCurrentUser, success } from "./auth-api.js";
 import { originalPracticeFeedback, readOriginalAiInput } from "./original-practice-ai.js";
+import { handleOriginalPracticeAttempt } from "./original-practice-attempts.js";
 import {
   normalizeOriginalPracticeBank,
   originalPracticeBankMaxBytes,
@@ -119,18 +120,27 @@ async function handleAiRequest(request, env, subject, action) {
 export async function handleOriginalPracticeRequest(request, env) {
   const { method } = request;
   const url = new URL(request.url);
-  const match = /^\/api\/original-practice\/(\d{4})(?:\/mocks\/([1-6])(?:\/(submit|setup|answers))?|\/ai\/(hint|grade))?\/?$/.exec(url.pathname);
-  const [, code, number, action, aiAction] = match || [];
+  const match = /^\/api\/original-practice\/(\d{4})(?:\/mocks\/([1-6])(?:\/(submit|setup|answers))?|\/ai\/(hint|grade)|\/attempts\/([a-z0-9][a-z0-9-]{0,95}))?\/?$/.exec(url.pathname);
+  const [, code, number, action, aiAction, attemptPaperId] = match || [];
   const set = url.searchParams.get("set") ?? "1";
   const subject = originalPracticeSubjects[code];
   if (!subject || (number && code !== "0625")) return uncached(failure(404, "ORIGINAL_SUBJECT_NOT_FOUND", "Subject not found.", method));
   if (number && !/^[1-3]$/.test(set)) return uncached(failure(404, "ORIGINAL_MOCK_NOT_FOUND", "Mock paper not available.", method));
-  if (!aiAction && (action === "submit" ? method !== "POST" : method !== "GET" && method !== "HEAD")) {
+  const methods = attemptPaperId ? ["GET", "HEAD", "PUT"] : aiAction || action === "submit" ? ["POST"] : ["GET", "HEAD"];
+  if (!methods.includes(method)) {
     return uncached(failure(405, "METHOD_NOT_ALLOWED", "Unsupported practice request.", method));
   }
   const review = url.searchParams.get("review") === "1";
   try {
     if (aiAction) return await handleAiRequest(request, env, subject, aiAction);
+    if (attemptPaperId) {
+      const { user } = await requireCurrentUser(request, env);
+      const bank = await loadBank(env.PRIVATE_IMPORTS_BUCKET, code);
+      const paper = publicMockPapers(bank, false).find(({ id }) => id === attemptPaperId)
+        || selectContent(subject, bank?.topics ?? null, false).topics.find(({ id, questions }) => id === attemptPaperId && questions.length);
+      if (!paper) throw new AuthError(404, "Published practice paper not found.", "ORIGINAL_PAPER_NOT_FOUND");
+      return uncached(await handleOriginalPracticeAttempt(request, env.DB, user.id, code, paper));
+    }
     if (review) {
       const { user } = await requireCurrentUser(request, env);
       if (user.role !== "admin") {
