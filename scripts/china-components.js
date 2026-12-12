@@ -5,44 +5,6 @@
  * component numbers used when making an entry, while the catalogue describes
  * the files that are available for practice.
  */
-export const CHINA_COMPONENT_SOURCES = Object.freeze([
-  {
-    label: "Cambridge June 2026 China entry guide",
-    labelZh: "剑桥 2026 年 6 月中国大陆报名指南",
-    url: "https://www.cambridgeinternational.org/Images/724211-guide-to-making-entries.pdf",
-    note: "The guide labels China as administrative Zone 5 and lists the component codes.",
-    noteZh: "该指南将中国标为行政区域 5，并列出组件号码。",
-  },
-  {
-    label: "Cambridge June 2025 Zone 5 timetable",
-    labelZh: "剑桥 2025 年 6 月行政区域 5 考试时间表",
-    url: "https://www.cambridgeinternational.org/Images/722879-june-2025-zone-5-timetable.pdf",
-    note: "The timetable lists the IGCSE components and predates the separate China component changes for six AS & A Level syllabuses.",
-    noteZh: "该时间表列出 IGCSE 组件。六门 AS & A Level 科目的中国大陆专用组件后续另行公布。",
-  },
-  {
-    label: "Cambridge June 2024 IGCSE entry-code guide",
-    labelZh: "剑桥 2024 年 6 月 IGCSE 报名代码指南",
-    url: "https://www.britishcouncil.org.tw/sites/default/files/cambridge_june_2024_igcse_entry_codes.pdf",
-    note: "British Council Taiwan copy of the Cambridge Zone 5 IGCSE entry-code guide.",
-    noteZh: "英国文化协会台湾保存的剑桥行政区域 5 IGCSE 报名代码指南。",
-  },
-  {
-    label: "Cambridge June 2024 AS & A Level entry-code guide",
-    labelZh: "剑桥 2024 年 6 月 AS & A Level 报名代码指南",
-    url: "https://www.britishcouncil.org.tw/sites/default/files/cambridge_june_2024_ias_ial_entry_codes.pdf",
-    note: "British Council Taiwan copy of the Cambridge 2024 entry-code guide.",
-    noteZh: "英国文化协会台湾保存的剑桥 2024 报名代码指南副本。",
-  },
-  {
-    label: "Cambridge China exam security guidance",
-    labelZh: "剑桥中国考试安全说明",
-    url: "https://www.cambridgeinternational.org/exam-administration/cambridge-exams-officers-guide/phase-4-before-the-exam/exam-security-regulations-china/",
-    note: "Use the China-specific entry and timetable instructions for a live registration.",
-    noteZh: "实际报名时应以中国专用报名及时间表说明为准。",
-  },
-]);
-
 const IGCSE_SCIENCE_PAPERS = Object.freeze({
   1: ["Multiple Choice", "选择题"],
   2: ["Multiple Choice", "选择题"],
@@ -154,16 +116,6 @@ function levelForPaper(subject, paper) {
   return [level, level];
 }
 
-function sourceBasis(subject, year) {
-  if (year === 2024) return "Cambridge June 2024 Zone 5 entry-code guide.";
-  if (year === 2025) {
-    return ["science", "economics"].includes(subject.type)
-      ? "Archived Cambridge June 2025 China component reference."
-      : "Cambridge June 2025 Zone 5 timetable.";
-  }
-  return "2026 Cambridge entry guide; China is administrative Zone 5.";
-}
-
 function sessionNotice(subject) {
   if (subject.type === "science") {
     return [
@@ -216,13 +168,9 @@ export function getChinaComponentSession(code, year, season = "May/June") {
     slug: subject.slug,
     qualification: subjectQualification,
     rows,
-    sourceBasis: sourceBasis(subject, numericYear),
     zone: "China mainland · administrative Zone 5",
     notice,
     noticeZh,
-    paperListing: subjectQualification === "AS & A Level"
-      ? `https://pastpapers.papacambridge.com/papers/caie/as-and-a-level-${subject.slug}-${numericYear}-may-june`
-      : null,
   };
 }
 

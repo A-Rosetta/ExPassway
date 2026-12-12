@@ -1,10 +1,9 @@
 import {
-  CHINA_COMPONENT_SOURCES,
   chinaSubjects,
   getChinaComponentSession,
   groupChinaRows,
 } from "./china-components.js";
-import { cambridgeSubjectResources } from "../shared/cambridge-subject-resources.js";
+import { createChinaThresholdLookup, thresholdSeasons, thresholdYears } from "./china-threshold-lookup.js";
 
 const subjects = chinaSubjects();
 const isZh = () => window.ALevelI18n?.getLanguage?.() === "zh-CN";
@@ -12,11 +11,8 @@ const text = (en, zh) => isZh() ? zh : en;
 const query = new URLSearchParams(window.location.search);
 const pageSubject = query.get("subject");
 const knownSubject = subjects.some((subject) => subject.code === pageSubject) ? pageSubject : "";
-const state = { code: knownSubject, year: 2026, season: "May/June", thresholdRequest: 0 };
-const publishedThresholdIndexes = {
-  "February/March": { month: "march", years: [2024, 2025, 2026] },
-  "October/November": { month: "november", years: [2024, 2025] },
-};
+const state = { code: knownSubject, year: thresholdYears[0], season: thresholdSeasons[0] };
+let loadThresholds;
 
 function create(tag, className, content) {
   const node = document.createElement(tag);
@@ -56,7 +52,7 @@ function makeDialog() {
   yearLabel.appendChild(yearLabelText);
   const yearSelect = document.createElement("select");
   yearSelect.id = "chinaComponentYear";
-  [2026, 2025, 2024].forEach((year) => {
+  thresholdYears.forEach((year) => {
     const option = create("option", "", String(year));
     option.value = String(year);
     yearSelect.appendChild(option);
@@ -69,7 +65,7 @@ function makeDialog() {
   seasonLabel.appendChild(seasonLabelText);
   const seasonSelect = document.createElement("select");
   seasonSelect.id = "chinaComponentSeason";
-  ["May/June", "February/March", "October/November"].forEach((season) => {
+  thresholdSeasons.forEach((season) => {
     const option = create("option", "", season);
     option.value = season;
     seasonSelect.appendChild(option);
@@ -85,8 +81,6 @@ function makeDialog() {
   tableWrap.id = "chinaComponentTableWrap";
   const note = create("p", "china-component-note");
   note.id = "chinaComponentNote";
-  const sources = create("div", "china-component-sources");
-  sources.id = "chinaComponentSources";
   const thresholdShortcut = create("button", "btn-secondary china-component-threshold-shortcut");
   thresholdShortcut.type = "button";
   thresholdShortcut.id = "jumpToChinaThresholds";
@@ -103,19 +97,9 @@ function makeDialog() {
   });
   const thresholdIntro = create("p", "china-component-threshold-intro");
   thresholdIntro.id = "chinaComponentThresholdIntro";
-  const thresholdStatus = create("p", "china-component-threshold-status");
-  thresholdStatus.id = "chinaComponentThresholdStatus";
-  thresholdStatus.setAttribute("role", "status");
-  thresholdStatus.setAttribute("aria-live", "polite");
-  const thresholdTables = create("div", "china-component-threshold-tables");
-  thresholdTables.id = "chinaComponentThresholdTables";
-  thresholdTables.setAttribute("aria-busy", "false");
-  const thresholdNotes = create("div", "china-component-threshold-notes");
-  thresholdNotes.id = "chinaComponentThresholdNotes";
-  const thresholdSources = create("div", "china-component-threshold-sources");
-  thresholdSources.id = "chinaComponentThresholdSources";
-  thresholds.append(thresholdHeading, thresholdIntro, thresholdSources, thresholdStatus, thresholdTables, thresholdNotes);
-  shell.append(header, intro, controls, thresholdShortcut, status, tableWrap, note, thresholds, sources);
+  thresholds.append(thresholdHeading, thresholdIntro);
+  loadThresholds = createChinaThresholdLookup(thresholds);
+  shell.append(header, intro, controls, thresholdShortcut, status, tableWrap, note, thresholds);
   dialog.appendChild(shell);
   document.body.appendChild(dialog);
 
@@ -159,158 +143,6 @@ function renderTable(session) {
   target.appendChild(table);
 }
 
-function renderThresholdTable(title, firstColumn, rows, grades) {
-  const section = create("section", "china-component-threshold-group");
-  section.appendChild(create("h4", "", title));
-  const wrap = create("div", "china-component-table-wrap china-component-threshold-table-wrap");
-  wrap.tabIndex = 0;
-  wrap.setAttribute("role", "region");
-  wrap.setAttribute("aria-label", title);
-  const table = document.createElement("table");
-  table.className = "china-component-table china-component-threshold-table";
-  const head = document.createElement("thead");
-  const headerRow = document.createElement("tr");
-  [
-    firstColumn,
-    text("Maximum", "满分"),
-    ...grades,
-  ].forEach((label) => headerRow.appendChild(create("th", "", label)));
-  head.appendChild(headerRow);
-  table.appendChild(head);
-  const body = document.createElement("tbody");
-  rows.forEach((row) => {
-    const tr = document.createElement("tr");
-    const label = row.component || `${row.option ? `${row.option} · ` : ""}${Array.isArray(row.components) ? row.components.join(" + ") : ""}`;
-    [label || "—", row.maxMarks ?? "—", ...grades.map((grade) => row.grades?.[grade] ?? "—")]
-      .forEach((value) => tr.appendChild(create("td", "", String(value))));
-    body.appendChild(tr);
-  });
-  table.appendChild(body);
-  wrap.appendChild(table);
-  section.appendChild(wrap);
-  return section;
-}
-
-function renderThresholdSources(data) {
-  const target = document.getElementById("chinaComponentThresholdSources");
-  target.replaceChildren();
-  const sources = [
-    data.sourceUrl && { label: text("Official grade threshold PDF", "官方等级分数线 PDF"), url: data.sourceUrl },
-    data.sourcePage && { label: text("Official grade threshold tables", "官方等级分数线目录"), url: data.sourcePage },
-  ];
-  const seen = new Set();
-  sources.filter(Boolean).forEach((source) => {
-    let url;
-    try { url = new URL(source.url); } catch { return; }
-    if (url.protocol !== "https:" || seen.has(url.href)) return;
-    seen.add(url.href);
-    const link = create("a", "btn-secondary", source.label);
-    link.href = url.href;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    target.appendChild(link);
-  });
-}
-
-function renderThresholdData(data, subject) {
-  const status = document.getElementById("chinaComponentThresholdStatus");
-  const tables = document.getElementById("chinaComponentThresholdTables");
-  const notes = document.getElementById("chinaComponentThresholdNotes");
-  tables.replaceChildren();
-  notes.replaceChildren();
-
-  if (!data?.available) {
-    status.textContent = text(
-      "No inline table is available for this selection. Check the official Cambridge source above.",
-      "此选择暂无站内分数线表格，可打开上方的剑桥官方资料查询。",
-    );
-    return;
-  }
-
-  const componentRows = Array.isArray(data.componentThresholds) ? data.componentThresholds : [];
-  const optionRows = Array.isArray(data.optionThresholds) ? data.optionThresholds : [];
-  if (!componentRows.length && !optionRows.length) {
-    status.textContent = text(
-      "No threshold rows are available for this examination series.",
-      "该考试季暂无可显示的分数线表格。",
-    );
-    return;
-  }
-
-  const grades = ["A*", "A", "B", "C", "D", "E"];
-  if (subject.qualification === "IGCSE") grades.push("F", "G");
-  const labels = subject.code === "0654" ? grades.map((grade) => grade + grade) : grades;
-  status.textContent = `${data.year} ${data.season} · ${text("verified threshold data", "已核实的分数线数据")}`;
-  if (componentRows.length) {
-    tables.appendChild(renderThresholdTable(text("Individual components (raw marks)", "单个组件（原始分）"), text("Component", "组件"), componentRows, labels.slice(1)));
-  }
-  if (optionRows.length) {
-    tables.appendChild(renderThresholdTable(text("Examination combinations (weighted marks)", "考试组合（加权分）"), text("Option / components", "选项 / 组件"), optionRows, labels));
-  }
-  const localizedNotes = isZh()
-    ? [
-      data.displayNote && "单个组件分数线按原始分计；考纲组合按加权分计。单个组件和 AS Level 不设 A*。请核对具体组件和评估路线，不应推导通用分数线。",
-      data.carryForwardNote && "分阶段组合保留原有 carry-forward 组件代码。没有考生报名选项或 carry-forward 记录支持时，不会自动将其认定为中国大陆组合。",
-    ]
-    : [data.displayNote, data.carryForwardNote];
-  localizedNotes.filter(Boolean).forEach((note) => {
-    notes.appendChild(create("p", "", note));
-  });
-}
-
-async function loadThresholds(subject, year, season) {
-  const request = ++state.thresholdRequest;
-  const target = document.getElementById("chinaComponentThresholdTables");
-  const status = document.getElementById("chinaComponentThresholdStatus");
-  const notes = document.getElementById("chinaComponentThresholdNotes");
-  target.replaceChildren();
-  target.setAttribute("aria-busy", "true");
-  notes.replaceChildren();
-  const references = cambridgeSubjectResources(subject.code);
-  const seriesIndex = publishedThresholdIndexes[season];
-  const seriesPath = seriesIndex?.years.includes(year) ? `${seriesIndex.month}-${year}/` : "";
-  const officialSource = {
-    sourceUrl: season === "May/June" ? references?.juneThresholds.find((entry) => entry.year === year)?.url : undefined,
-    sourcePage: references ? `${references.thresholdPage}${seriesPath}` : undefined,
-  };
-  renderThresholdSources(officialSource);
-  status.textContent = text("Loading verified threshold data…", "正在加载已核实的分数线数据…");
-  try {
-    const data = await window.ALevelApi?.getChinaComponentThresholds?.(subject.code, year, season);
-    if (request !== state.thresholdRequest) return;
-    renderThresholdSources({
-      sourceUrl: officialSource.sourceUrl || data?.sourceUrl,
-      sourcePage: officialSource.sourcePage || data?.sourcePage,
-    });
-    renderThresholdData(data, subject);
-  } catch {
-    if (request !== state.thresholdRequest) return;
-    status.textContent = text(
-      "The inline table could not be loaded. Check the official Cambridge source above.",
-      "站内分数线表格加载失败，可打开上方的剑桥官方资料查询。",
-    );
-  } finally {
-    if (request === state.thresholdRequest) target.setAttribute("aria-busy", "false");
-  }
-}
-
-function renderSources() {
-  const target = document.getElementById("chinaComponentSources");
-  target.replaceChildren(create("h3", "", text("Sources", "来源")));
-  const list = create("ul", "china-component-source-list");
-  CHINA_COMPONENT_SOURCES.forEach((source) => {
-    const item = create("li");
-    const link = create("a", "", isZh() ? source.labelZh : source.label);
-    link.href = source.url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    item.appendChild(link);
-    item.appendChild(create("span", "china-component-source-note", isZh() ? source.noteZh : source.note));
-    list.appendChild(item);
-  });
-  target.appendChild(list);
-}
-
 function render() {
   const subjectSelect = document.getElementById("chinaComponentSubject");
   const yearSelect = document.getElementById("chinaComponentYear");
@@ -323,6 +155,8 @@ function render() {
   if (state.code) subjectSelect.value = state.code;
   state.code = subjectSelect.value;
   yearSelect.value = String(state.year);
+  const seriesLabels = ["subjectSeasonJune", "subjectSeasonMarch", "subjectSeasonNovember"];
+  [...seasonSelect.options].forEach((option, index) => { option.textContent = window.ALevelI18n.t(seriesLabels[index]); });
   seasonSelect.value = state.season;
 
   const subject = subjects.find((entry) => entry.code === state.code) || subjects[0];
@@ -352,7 +186,6 @@ function render() {
   document.getElementById("chinaComponentNote").textContent = session
     ? (isZh() ? session.noticeZh : session.notice)
     : "";
-  renderSources();
   loadThresholds(subject, state.year, state.season);
 }
 

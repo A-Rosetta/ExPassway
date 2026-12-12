@@ -31,7 +31,7 @@ const expiredSyllabus = {
 };
 const thresholds = {
   id: "gt", kind: "other", title: "June grade thresholds", downloadUrl: null,
-  metadata: { resourceType: "grade_threshold", year: 2026, season: "s", chinaComponentThresholds: [{ component: "22", maxMarks: 40, grades: { A: 35, F: 12, G: 0 } }] },
+  metadata: { resourceType: "grade_threshold", year: 2026, season: "s", externalLinks: [{ title: "Threshold PDF", url: "https://cambridge.example/threshold.pdf" }], chinaComponentThresholds: [{ component: "22", maxMarks: 40, grades: { A: 35, F: 12, G: 0 } }] },
 };
 const textbook = {
   id: "book", kind: "textbook", title: "Physics coursebook", downloadUrl: null,
@@ -76,7 +76,7 @@ try {
     else if (pathname.endsWith("/overview")) data = { resources: [], papers: [], questions: [] };
     else if (!publicOnly && pathname === "/api/catalog/subjects/0625/china-thresholds") data = {
       available: searchParams.get("year") === "2026" && searchParams.get("season") === "May/June",
-      year: 2026, season: "May/June", componentThresholds: thresholds.metadata.chinaComponentThresholds,
+      year: 2026, season: "May/June", sourceUrl: "https://cambridge.example/threshold.pdf", componentThresholds: thresholds.metadata.chinaComponentThresholds,
       optionThresholds: [{ option: "AX", components: ["22", "42", "62"], maxMarks: 200, grades: { A: 145 } }],
     };
     else if (!publicOnly && pathname === "/api/catalog/subjects/0654/china-thresholds") data = {
@@ -127,46 +127,47 @@ try {
   const homeLookup = page.getByRole("dialog", { name: "China component quick lookup" });
   await homeLookup.getByLabel("Subject").selectOption(subject.code);
   await homeLookup.getByRole("button", { name: "Grade threshold quick lookup" }).click();
-  await homeLookup.getByRole("link", { name: "Official grade threshold PDF" }).waitFor();
+  await homeLookup.getByRole("cell", { name: "35" }).waitFor();
+  assert.equal(await homeLookup.getByRole("link").count(), 0);
   await homeLookup.getByRole("button", { name: "Close component lookup" }).click();
   await physicsCard.click();
   await page.waitForURL(`${base}/pages/subject.html?subject=0625`);
   const syllabusPanel = page.getByRole("tabpanel", { name: "Syllabus" });
-  await syllabusPanel.getByRole("heading", { name: syllabus.title }).waitFor();
+  await syllabusPanel.getByRole("heading", { name: "Exam years 2026–2028" }).waitFor();
   assert.equal(await page.title(), "Physics · Subject hub");
   await page.getByRole("heading", { name: "Physics", level: 1 }).waitFor();
-  assert.equal(await syllabusPanel.getByRole("link", { name: "Physics syllabus PDF" }).getAttribute("href"), syllabus.metadata.externalLinks[0].url);
-  assert.equal(await syllabusPanel.getByRole("heading", { name: expiredSyllabus.title }).count(), 0);
-  assert.equal(await syllabusPanel.getByRole("link", { name: "2023–2025 (PDF)" }).count(), 0);
-  await syllabusPanel.getByRole("link", { name: "2026–2028 (PDF)" }).waitFor();
-  await syllabusPanel.getByRole("link", { name: "2029 (PDF)" }).waitFor();
+  const currentEdition = syllabusPanel.locator('details[data-exam-years="2026–2028"]');
+  const newEdition = syllabusPanel.locator('details[data-exam-years="2029"]');
+  assert.equal(await currentEdition.locator(".syllabus-topic p").count(), 6);
+  assert.equal(await currentEdition.evaluate((details) => details.open), true);
+  assert.equal(await newEdition.evaluate((details) => details.open), false);
+  await newEdition.locator("summary").click();
+  await newEdition.locator(".syllabus-topic p").first().waitFor();
+  assert.equal(await syllabusPanel.locator('details[data-exam-years="2023–2025"]').count(), 0);
   assert.equal(await page.getByRole("tab", { name: "Textbooks" }).count(), 0);
   assert.equal(await syllabusPanel.getByRole("heading", { name: textbook.title }).count(), 0);
-  assert.equal(await syllabusPanel.getByRole("link", { name: "View publisher" }).count(), 0);
-  const endorsed = syllabusPanel.getByRole("link", { name: "View Cambridge-endorsed textbooks" });
-  await endorsed.waitFor();
-  assert.equal(await endorsed.count(), 1);
-  assert.equal(await endorsed.getAttribute("href"), "https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-igcse-physics-0625/endorsed-resources/");
-  assert.equal(await syllabusPanel.getByRole("link").last().getAttribute("href"), await endorsed.getAttribute("href"));
-  await endorsed.scrollIntoViewIfNeeded();
+  assert.equal(await syllabusPanel.getByRole("heading", { name: syllabus.title }).count(), 0);
+  assert.equal(await syllabusPanel.getByRole("link").count(), 0);
   await capture("subject-syllabus-desktop.png");
 
   await page.goto(`${base}/pages/subject.html?subject=9696&view=textbooks`);
   assert.equal(await page.getByRole("tab", { name: "Syllabus" }).getAttribute("aria-selected"), "true");
-  await page.getByRole("link", { name: "2027–2029 (PDF)" }).waitFor();
-  assert.equal(await page.getByRole("link", { name: "2025–2026 (PDF)" }).count(), 0);
-
-  await page.clock.setFixedTime(new Date("2026-11-15T12:00:00Z"));
-  await page.reload();
-  await page.getByRole("link", { name: "2025–2026 (PDF)" }).waitFor();
-  await page.clock.setFixedTime(new Date("2026-12-12T12:00:00Z"));
+  await page.getByRole("heading", { name: "Exam years 2027–2029" }).waitFor();
+  assert.equal(await page.getByRole("heading", { name: "Exam years 2025–2026" }).count(), 0);
+  await page.getByRole("heading", { name: "Additional A Level topics" }).waitFor();
 
   await page.goto(`${base}/pages/subject.html?subject=0625&view=papers&paper=${pastPaper.slug}`);
   await page.getByText(pastPaper.slug, { exact: true }).waitFor();
   await page.getByRole("tab", { name: "Grade thresholds" }).click();
   const thresholdPanel = page.getByRole("tabpanel", { name: "Grade thresholds" });
-  await thresholdPanel.getByRole("heading", { name: thresholds.title }).waitFor();
-  await thresholdPanel.getByText("View China component grade thresholds").click();
+  await thresholdPanel.getByRole("heading", { name: "China component grade thresholds" }).waitFor();
+  await thresholdPanel.getByRole("cell", { name: "35" }).waitFor();
+  assert.equal(await thresholdPanel.getByRole("link").count(), 0);
+  const thresholdYear = thresholdPanel.locator("#subjectThresholdYear");
+  await thresholdYear.selectOption("2025");
+  await thresholdPanel.getByText("No grade thresholds have been published here for this selection.").waitFor();
+  assert.equal(await thresholdPanel.getByRole("cell", { name: "35" }).count(), 0);
+  await thresholdYear.selectOption("2026");
   await thresholdPanel.getByRole("cell", { name: "35" }).waitFor();
   await capture("subject-thresholds-desktop.png");
 
@@ -210,11 +211,7 @@ try {
     const value = cell.getBoundingClientRect();
     return value.left >= clip.left && value.right <= clip.right;
   }), true);
-  const officialPdf = lookupDialog.getByRole("link", { name: "Official grade threshold PDF" });
-  const officialIndex = lookupDialog.getByRole("link", { name: "Official grade threshold tables" });
-  await officialPdf.waitFor();
-  await officialIndex.waitFor();
-  assert.match(await officialPdf.getAttribute("href"), /-0625-june-2026-grade-threshold-table\.pdf$/);
+  assert.equal(await lookupDialog.getByRole("link").count(), 0);
   await capture("subject-china-threshold-lookup-mobile.png");
   await lookupSubject.selectOption("0654");
   await weighted.getByRole("columnheader", { name: "A*A*", exact: true }).waitFor();
@@ -222,25 +219,19 @@ try {
   await weighted.getByRole("cell", { name: "176", exact: true }).waitFor();
   await lookupSubject.selectOption("9702");
   await lookupDialog.getByRole("row", { name: /Paper 3.*AS.*37 \/ 38.*Advanced Practical Skills/ }).waitFor();
-  await lookupDialog.getByText("No inline table is available for this selection.", { exact: false }).waitFor();
-  assert.match(await officialPdf.getAttribute("href"), /-9702-june-2026-grade-threshold-table\.pdf$/);
+  await lookupDialog.getByText("No grade thresholds have been published here for this selection.").waitFor();
   assert.equal(await lookupDialog.getByRole("cell", { name: "145" }).count(), 0);
   const lookupYear = lookupDialog.getByLabel("Year");
   const unavailableThreshold = page.waitForResponse((response) => unavailableThresholdRequest(new URL(response.url())));
   await lookupYear.selectOption("2024");
   await lookupDialog.getByRole("row", { name: /Paper 3.*AS.*33 \/ 34.*Advanced Practical Skills/ }).waitFor();
   assert.equal((await unavailableThreshold).status(), 503);
-  await lookupDialog.getByText("The inline table could not be loaded.", { exact: false }).waitFor();
-  assert.match(await officialPdf.getAttribute("href"), /-9702-june-2024-grade-threshold-table\.pdf$/);
+  await lookupDialog.getByText("Grade thresholds could not be loaded.", { exact: false }).waitFor();
   const lookupSeries = lookupDialog.getByLabel("Series");
   await lookupSeries.selectOption("October/November");
-  await officialIndex.waitFor();
-  assert.match(await officialIndex.getAttribute("href"), /\/grade-threshold-tables\/november-2024\/$/);
-  assert.equal(await officialPdf.count(), 0);
+  await lookupDialog.getByText("No grade thresholds have been published here for this selection.").waitFor();
+  assert.equal(await lookupDialog.getByRole("link").count(), 0);
   await lookupYear.selectOption("2026");
-  assert.match(await officialIndex.getAttribute("href"), /\/grade-threshold-tables\/$/);
-  await lookupSeries.selectOption("February/March");
-  assert.match(await officialIndex.getAttribute("href"), /\/grade-threshold-tables\/march-2026\/$/);
   await lookupSeries.selectOption("May/June");
   await lookupDialog.getByRole("button", { name: "Close component lookup" }).click();
   await lookupDialog.waitFor({ state: "hidden" });
@@ -272,24 +263,18 @@ try {
   for (const code of subjectCodes) {
     await page.goto(`${base}/pages/subject.html?subject=${code}`, { waitUntil: "domcontentloaded" });
     const syllabusTab = page.getByRole("tabpanel", { name: "Syllabus" });
-    for (const linkName of ["View official syllabuses", "View Cambridge-endorsed textbooks"]) {
-      const link = syllabusTab.getByRole("link", { name: linkName });
-      await link.waitFor();
-      const source = new URL(await link.getAttribute("href"));
-      assert.equal(source.origin, "https://www.cambridgeinternational.org");
-      assert.match(source.pathname, new RegExp(`-${code}/`));
-    }
+    await syllabusTab.locator(".syllabus-topic p").first().waitFor();
+    assert.equal(await syllabusTab.getByRole("link").count(), 0);
     assert.equal(await page.getByRole("tab", { name: "Textbooks" }).count(), 0);
     await page.getByRole("tab", { name: "Grade thresholds" }).click();
     const thresholdTab = page.getByRole("tabpanel", { name: "Grade thresholds" });
-    const thresholdIndex = thresholdTab.getByRole("link", { name: "View official grade threshold tables" });
-    await thresholdIndex.waitFor();
-    assert.match(await thresholdIndex.getAttribute("href"), /^https:\/\/www\.cambridgeinternational\.org\/.*\/grade-threshold-tables\/$/);
-    await thresholdTab.locator(`a[href$="-${code}-june-2026-grade-threshold-table.pdf"]`).waitFor();
+    await thresholdTab.getByText("No grade thresholds have been published here for this selection.").waitFor();
+    assert.equal(await thresholdTab.getByRole("link").count(), 0);
     await page.getByRole("button", { name: "China components" }).click();
     const dialog = page.getByRole("dialog", { name: "China component quick lookup" });
     assert.equal(await dialog.getByLabel("Subject").inputValue(), code);
     await dialog.locator("#chinaComponentTableWrap tbody tr").first().waitFor();
+    assert.equal(await dialog.getByRole("link").count(), 0);
   }
   assert.deepEqual(errors, []);
   console.log(`Homepage, ${subjectCodes.length} subject resource tabs and China component lookups, and competition browser checks passed (1360 and 390 px).`);

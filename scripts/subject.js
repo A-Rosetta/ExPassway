@@ -1,15 +1,16 @@
 import { subjectHubDefinition } from "../shared/subject-catalogue.js";
-import { cambridgeSubjectResources } from "../shared/cambridge-subject-resources.js";
+import { cambridgeSubjectSyllabus } from "../shared/cambridge-subject-resources.js";
+import { createChinaThresholdLookup, thresholdSeasons, thresholdYears } from "./china-threshold-lookup.js";
 
 const { getLanguage, setLanguage, t, applyPage } = window.ALevelI18n;
 const requestedCode = new URLSearchParams(location.search).get("subject") || "9618";
 const requestedView = new URLSearchParams(location.search).get("view") || "";
 const requestedPaper = new URLSearchParams(location.search).get("paper") || "";
 const subjectCode = /^\d{4}$/.test(requestedCode) ? requestedCode : "9618";
-const officialResources = cambridgeSubjectResources(subjectCode);
 const today = new Date();
 // Cambridge's final exam series ends in November.
 const nextExamYear = today.getFullYear() + Number(today.getMonth() === 11);
+const syllabus = cambridgeSubjectSyllabus(subjectCode, nextExamYear);
 const token = localStorage.getItem("alevel.authToken") || "";
 const api = window.ALevelApi;
 const el = (id) => document.getElementById(id);
@@ -24,13 +25,13 @@ const state = {
   subject: {
     code: subjectCode,
     board: "CIE",
-    qualification: officialResources?.qualification || "AS & A Level",
-    ...(subjectHubDefinition(subjectCode) || officialResources?.igcseNames || { name: "Subject", nameZh: "科目" }),
+    qualification: syllabus.qualification,
+    ...(subjectHubDefinition(subjectCode) || syllabus.igcse || { name: "Subject", nameZh: "科目" }),
   },
-  components: [], resources: [], syllabusResources: [], papers: [], questions: [], counts: {}, readiness: {},
+  components: [], resources: [], papers: [], questions: [], counts: {}, readiness: {},
   filters: { year: "", season: "", paperNumber: "" }, status: "", statusVars: {}, failed: false,
   legacyPapersAvailable: true,
-  openSessions: new Set(), openResourceSections: new Set(["syllabus"]),
+  openSessions: new Set(),
 };
 const localized = (item, fallback = "") => getLanguage() === "zh-CN"
   ? item?.titleZh || item?.nameZh || item?.title || item?.name || fallback
@@ -50,21 +51,6 @@ function empty(target, title, body) {
   const box = make("div", "subject-empty");
   box.append(make("h2", "", t(title)), make("p", "", t(body))); target.replaceChildren(box);
 }
-function directory(target, entries, depth = 0) {
-  if (depth > 12) return;
-  list(entries).forEach((entry) => {
-    const details = make("details"); const title = `${entry.code ? `${entry.code} · ` : ""}${localized(entry)}`;
-    details.appendChild(make("summary", "", title));
-    const children = make("div", "tree-children");
-    if (entry.syllabusSectionIds?.length) children.appendChild(make("p", "subject-muted", t("subjectMappedSections", { count: entry.syllabusSectionIds.length })));
-    if (state.legacyPapersAvailable && list(entry.syllabusSectionIds).length && entry.id) {
-      const link = make("a", "btn-secondary", t("subjectSectionQuestions"));
-      link.href = `./paper-builder.html?subject=${encodeURIComponent(subjectCode)}&sectionId=${encodeURIComponent(entry.id)}`;
-      children.appendChild(link);
-    }
-    directory(children, entry.children, depth + 1); details.appendChild(children); target.appendChild(details);
-  });
-}
 async function resourceDownload(resource, button, preview = false) {
   const label = button.textContent; button.disabled = true; button.textContent = t("subjectDownloading");
   try {
@@ -80,35 +66,6 @@ async function resourceDownload(resource, button, preview = false) {
     status("");
   } catch (error) { if (!unauthorized(error)) status("subjectDownloadFailed", { message: error.message }, true); }
   finally { button.disabled = false; button.textContent = label; }
-}
-function resourceCard(resource) {
-  const card = make("article", "book-card"); card.appendChild(make("h3", "", localized(resource)));
-  const years = [resource.examYearStart, resource.examYearEnd].filter(Boolean);
-  if (resource.version || years.length) {
-    const details = [resource.version, [...new Set(years)].join("–")].filter(Boolean);
-    card.appendChild(make("p", "book-meta", details.join(" · ")));
-  }
-  const actions = make("div", "paper-actions");
-  addResourceActions(actions, resource);
-  if (actions.childElementCount) card.appendChild(actions);
-  const entries = resource.metadata?.directory || resource.chapters || resource.metadata?.sections;
-  if (entries?.length) { const tree = make("div", "tree resource-directory"); tree.appendChild(make("h4", "", t("subjectDirectory"))); directory(tree, entries); card.appendChild(tree); }
-  else if (!resource.metadata?.linkOnly) card.appendChild(make("p", "subject-muted", t("subjectDirectoryPending")));
-  return card;
-}
-function renderResources(target, resources, titleKey, bodyKey) {
-  if (resources.length) target.replaceChildren(...resources.map(resourceCard));
-  else empty(target, titleKey, bodyKey);
-}
-function officialResource(kind, titleKey, url, documents = []) {
-  // These links navigate directly to material published by Cambridge International.
-  return {
-    kind, title: "Cambridge International",
-    metadata: {
-      linkOnly: true,
-      externalLinks: [...documents, { title: t(titleKey), url }],
-    },
-  };
 }
 function renderComponents() {
   const target = el("subjectComponents"); target.replaceChildren(); if (!state.components.length) return;
@@ -240,6 +197,7 @@ function sessionCard(session) {
   card.appendChild(body); return card;
 }
 function addResourceActions(target, resource) {
+  if (resourceCategory(resource) === "gt") return;
   list(resource.metadata?.externalLinks).forEach((source) => {
     let url;
     try { url = new URL(source.url); if (url.protocol !== "https:") return; } catch { return; }
@@ -247,7 +205,7 @@ function addResourceActions(target, resource) {
     link.href = url.href; link.target = "_blank"; link.rel = "noopener noreferrer"; target.appendChild(link);
   });
   if (!resource.downloadUrl) {
-    if (!list(resource.metadata?.externalLinks).length && resourceCategory(resource) !== "gt") {
+    if (!list(resource.metadata?.externalLinks).length) {
       target.appendChild(make("p", "subject-muted", t("subjectResourceReferenceOnly")));
     }
     return;
@@ -293,7 +251,7 @@ function paperRow(paper) {
   });
   const hasQuestions = Number(paper.validQuestionCount) > 0 || state.questions.some((question) => question.paperSlug === paper.slug && question.questionType === "structured");
   card.appendChild(actions);
-  state.resources.filter((resource) => resource.paperSlug === paper.slug).forEach((resource) => {
+  state.resources.filter((resource) => resource.paperSlug === paper.slug && !["syllabus", "textbook"].includes(resource.kind)).forEach((resource) => {
     const row = make("div", "paper-attachment"); row.appendChild(make("p", "", localized(resource))); const resourceActions = make("div", "paper-actions"); addResourceActions(resourceActions, resource); row.appendChild(resourceActions); card.appendChild(row);
   });
   if (state.subject.capabilities?.onlinePractice && hasQuestions) {
@@ -304,68 +262,64 @@ function paperRow(paper) {
   }
   return card;
 }
-function resourceSection(key, titleKey, count, contentId) {
-  const section = make("details", "subject-resource-section"); section.dataset.resourceSection = key;
-  section.open = state.openResourceSections.has(key);
-  section.addEventListener("toggle", () => {
-    if (!section.isConnected) return;
-    if (section.open) state.openResourceSections.add(key); else state.openResourceSections.delete(key);
-  });
-  const summary = make("summary", "subject-resource-summary");
-  summary.append(make("h2", "", t(titleKey)), make("span", "subject-resource-count", t(count === 1 ? "subjectResourceCountSingular" : "subjectResourceCount", { count })));
-  const content = make("div", "book-list subject-resource-content"); content.id = contentId;
-  section.append(summary, content); return section;
-}
-function syllabusResources() {
-  const resources = state.syllabusResources.filter(({ examYearEnd }) => !examYearEnd || examYearEnd >= nextExamYear);
-  if (officialResources) {
-    const editions = officialResources.syllabuses
-      .filter(({ examYearEnd }) => examYearEnd >= nextExamYear)
-      .map(({ years, url }) => ({ title: `${years} (PDF)`, url }));
-    resources.unshift(officialResource("syllabus", "subjectOfficialSyllabuses", officialResources.syllabusPage, editions));
-  }
-  return resources;
-}
-function renderSyllabus(resources) {
+function renderSyllabus() {
   const target = el("syllabusView");
-  target.querySelectorAll(".subject-resource-section").forEach((section) => {
-    if (section.open) state.openResourceSections.add(section.dataset.resourceSection); else state.openResourceSections.delete(section.dataset.resourceSection);
+  if (!syllabus.editions.length) return empty(target, "subjectSyllabusEmptyTitle", "subjectSyllabusEmptyBody");
+
+  const openEditions = new Set([...target.querySelectorAll("details[open]")].map((edition) => edition.dataset.examYears));
+  const firstRender = !target.childElementCount;
+  const editions = syllabus.editions.map(({ years, topics }, index) => {
+    const edition = make("details", "subject-resource-section");
+    edition.dataset.examYears = years;
+    edition.open = firstRender ? index === 0 : openEditions.has(years);
+    const summary = make("summary", "subject-resource-summary");
+    summary.appendChild(make("h2", "", t("subjectSyllabusExamYears", { years })));
+    const content = make("div", "subject-resource-content");
+    const groups = new Map();
+    topics.forEach((topic) => {
+      const group = groups.get(topic.stage) || [];
+      group.push(topic);
+      groups.set(topic.stage, group);
+    });
+    for (const [stage, entries] of groups) {
+      if (stage) content.appendChild(make("h3", "syllabus-stage", t(stage === "AS" ? "subjectSyllabusAsTopics" : "subjectSyllabusA2Topics")));
+      const topicList = make("ul", "syllabus-topics");
+      for (const topic of entries) {
+        const item = make("li", "syllabus-topic");
+        item.append(
+          make(stage ? "h4" : "h3", "", localized(topic)),
+          make("p", "", getLanguage() === "zh-CN" ? topic.summaryZh : topic.summary),
+        );
+        topicList.appendChild(item);
+      }
+      content.appendChild(topicList);
+    }
+    edition.append(summary, content);
+    return edition;
   });
-  target.replaceChildren(resourceSection("syllabus", "subjectSyllabus", resources.length, "subjectSyllabusResources"));
-  renderResources(el("subjectSyllabusResources"), resources, "subjectSyllabusEmptyTitle", "subjectSyllabusEmptyBody");
-  const additional = examSessions().additional.filter((resource) => resourceCategory(resource) !== "gt");
-  if (additional.length) {
-    target.appendChild(resourceSection("additional", "subjectAdditionalResources", additional.length, "subjectAdditionalResources"));
-    renderResources(el("subjectAdditionalResources"), additional);
-  }
-  if (officialResources) {
-    const actions = make("div", "paper-actions");
-    addResourceActions(actions, officialResource("textbook", "subjectOfficialTextbooks", officialResources.textbooksPage));
-    target.appendChild(actions);
-  }
+  target.replaceChildren(make("p", "syllabus-note", t("subjectSyllabusScope")), ...editions);
 }
-function renderThresholdDirectory() {
-  const target = el("thresholdsView");
-  const { sessions, additional } = examSessions();
-  const thresholds = sessions.flatMap((session) => session.resources
-    .filter((resource) => resourceCategory(resource) === "gt")
-    .map((resource) => ({ resource, session })))
-    .concat(additional.filter((resource) => resourceCategory(resource) === "gt").map((resource) => ({ resource, session: null })));
-  if (!thresholds.length && !officialResources) return empty(target, "subjectThresholdsEmptyTitle", "subjectThresholdsEmptyBody");
-  const cards = thresholds.map(({ resource, session }) => {
-    const card = make("article", "book-card");
-    card.appendChild(make("h3", "", localized(resource)));
-    if (session) card.appendChild(make("p", "book-meta", `${seasonLabel(session.season)} ${session.year} · ${subjectCode}`));
-    addResourceActions(card, resource);
-    renderThresholds(card, resource);
-    return card;
+
+function setupThresholdDirectory() {
+  const target = el("subjectThresholdResults");
+  const load = createChinaThresholdLookup(target);
+  const year = el("subjectThresholdYear");
+  const season = el("subjectThresholdSeason");
+  year.append(...thresholdYears.map((value) => new Option(value, value)));
+  season.append(...thresholdSeasons.map((value) => new Option(value, value)));
+  const updateLabels = () => {
+    const labels = ["subjectSeasonJune", "subjectSeasonMarch", "subjectSeasonNovember"];
+    [...season.options].forEach((option, index) => { option.textContent = t(labels[index]); });
+  };
+  const update = () => load(state.subject, Number(year.value), season.value);
+  year.addEventListener("change", update);
+  season.addEventListener("change", update);
+  el("thresholdsTab").addEventListener("click", update);
+  window.addEventListener("alevel:languagechange", () => {
+    updateLabels();
+    if (!el("thresholdsView").hidden) update();
   });
-  if (officialResources) {
-    const papers = officialResources.juneThresholds.map(({ year, url }) => ({ title: `${seasonLabel("s")} ${year} (PDF)`, url }));
-    cards.unshift(resourceCard(officialResource("gt", "subjectOfficialThresholds", officialResources.thresholdPage, papers)));
-  }
-  const results = make("div", "book-list"); results.append(...cards);
-  target.replaceChildren(make("h2", "", t("subjectGradeThresholds")), results);
+  updateLabels();
 }
 function renderAll() {
   applyPage(); const name = localized(state.subject); el("subjectTitle").textContent = name;
@@ -380,8 +334,7 @@ function renderAll() {
   if (builderReady) builder.href = `./paper-builder.html?subject=${encodeURIComponent(subjectCode)}`; else builder.removeAttribute("href");
   builder.title = t(builderReady ? "subjectBuilder" : "subjectBuilderPending"); el("subjectLanguage").textContent = getLanguage() === "en" ? "中文" : "EN";
   el("papersTab").hidden = !state.legacyPapersAvailable;
-  const resources = syllabusResources();
-  renderReadiness(resources.length); renderComponents(); renderSyllabus(resources); renderThresholdDirectory();
+  renderReadiness(syllabus.editions.length); renderComponents(); renderSyllabus();
   if (state.legacyPapersAvailable) renderPapers();
   else el("papersView").replaceChildren();
   status(state.status, state.statusVars, state.failed);
@@ -392,6 +345,7 @@ function setup() {
     tab.addEventListener("click", () => { document.querySelectorAll(".subject-tab").forEach((item) => { item.classList.toggle("is-active", item === tab); item.setAttribute("aria-selected", String(item === tab)); item.tabIndex = item === tab ? 0 : -1; }); document.querySelectorAll(".subject-view").forEach((panel) => { panel.hidden = panel.id !== `${tab.dataset.view}View`; }); });
     tab.addEventListener("keydown", (event) => { if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return; event.preventDefault(); const tabs = [...document.querySelectorAll(".subject-tab:not([hidden])")]; const current = tabs.indexOf(tab); const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (current + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length; tabs[next].click(); tabs[next].focus(); });
   });
+  setupThresholdDirectory();
   el("openChinaComponentGuide").dataset.subjectCode = subjectCode;
   el("subjectLanguage").addEventListener("click", () => { setLanguage(getLanguage() === "en" ? "zh-CN" : "en"); renderAll(); });
   el("closeQuestion").addEventListener("click", () => el("questionDialog").close()); el("questionDialog").addEventListener("click", (event) => { if (event.target === event.currentTarget) event.currentTarget.close(); });
@@ -408,7 +362,7 @@ async function init() {
     state.legacyPapersAvailable = transition?.legacyPapersAvailable !== false;
     el("subjectByod").hidden = byod?.previewAvailable !== true;
     state.subject = { ...state.subject, ...data.subject };
-    state.components = list(data.components); state.resources = list(data.resources); state.syllabusResources = list(data.syllabusResources).length ? data.syllabusResources : state.resources.filter((resource) => resource.kind === "syllabus"); state.readiness = data.readiness || {};
+    state.components = list(data.components); state.resources = list(data.resources); state.readiness = data.readiness || {};
     state.questions = list(data.questions); state.counts = data.counts || {}; state.papers = list(data.papers); if (state.legacyPapersAvailable && !state.papers.length) state.papers = list(await api.getCatalogPapers(subjectCode)); status("");
     if (!state.legacyPapersAvailable && requestedView === "papers") status("subjectRetiredPapers");
     if (requestedView === "papers") {

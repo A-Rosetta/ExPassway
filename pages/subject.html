@@ -8,8 +8,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" />
   <link rel="stylesheet" href="../assets/styles.css?v=20261005-2" />
   <link rel="stylesheet" href="../assets/site-design.css?v=20261006-2" />
-  <link rel="stylesheet" href="../assets/subject.css?v=20261212-3" />
-  <link rel="stylesheet" href="../assets/china-component-guide.css?v=20261212-3" />
+  <link rel="stylesheet" href="../assets/subject.css?v=20261212-4" />
+  <link rel="stylesheet" href="../assets/china-component-guide.css?v=20261212-4" />
 </head>
 <body class="student-ui site-ui subject-hub-page">
   <header class="site-topbar subject-topbar">
@@ -48,7 +48,14 @@
 
     <section id="syllabusView" class="subject-view" role="tabpanel"></section>
     <section id="papersView" class="subject-view" role="tabpanel" hidden></section>
-    <section id="thresholdsView" class="subject-view" role="tabpanel" hidden></section>
+    <section id="thresholdsView" class="subject-view" role="tabpanel" hidden>
+      <h2 data-i18n="subjectChinaGradeThresholds">China component grade thresholds</h2>
+      <div class="paper-toolbar">
+        <label><span data-i18n="subjectYear">Year</span><select id="subjectThresholdYear"></select></label>
+        <label><span data-i18n="subjectSeason">Series</span><select id="subjectThresholdSeason"></select></label>
+      </div>
+      <div id="subjectThresholdResults"></div>
+    </section>
   </main>
   <dialog id="questionDialog" class="subject-dialog">
     <article class="subject-dialog__content">
@@ -56,11 +63,11 @@
       <div id="questionDialogBody"></div>
     </article>
   </dialog>
-  <script src="../scripts/i18n.js?v=20261212-2"></script>
+  <script src="../scripts/i18n.js?v=20261212-3"></script>
   <script src="../scripts/site-ui.js?v=20261006-8"></script>
   <script src="../scripts/chat-session.js?v=20261005-3"></script>
   <script src="../scripts/api.js?v=20261212-1"></script>
-  <script src="../scripts/subject.bundle.js?v=20261212-4"></script>
-  <script type="module" src="../scripts/china-component-guide.bundle.js?v=20261212-3"></script>
+  <script src="../scripts/subject.bundle.js?v=20261212-5"></script>
+  <script type="module" src="../scripts/china-component-guide.bundle.js?v=20261212-4"></script>
 </body>
 </html>
