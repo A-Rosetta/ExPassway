@@ -478,16 +478,14 @@
     }
 
     const api = window.ALevelApi;
-    const [subjects, transition, byod] = await Promise.all([
+    const [subjects, transition] = await Promise.all([
       loadSubjectCourses(),
       api.getCambridgeTransition().catch(() => null),
-      token ? api.getByodStatus(token).catch(() => null) : null,
     ]);
     catalogSubjects = subjects;
     legacyPapersAvailable = transition?.legacyPapersAvailable !== false;
     getEl("openChapterPaperBuilder").hidden = !legacyPapersAvailable || transition?.legacyPracticeAvailable === false;
     getEl("openPdfDownload").hidden = !legacyPapersAvailable;
-    getEl("homeByod").hidden = byod?.previewAvailable !== true;
     renderQualificationControl();
     renderSubjectCourses(getQualificationSubjects());
     renderAdditionalSubjects();

@@ -356,8 +356,8 @@ async function exportPdf(subject, topics) {
       questions: topic.questions.map(toPdfQuestion),
     }));
     const pdf = await createQuestionPaperPdf(groups, {
-      paperTitle: review ? "ExPassWay Original Practice - Editorial Draft" : "ExPassWay Original Practice",
-      paperCode: `Original ${subject.code} | ${subject.examYears[0]}-${subject.examYears.at(-1)}`,
+      paperTitle: review ? "ExPassWay Exam Practice - Editorial Draft" : "ExPassWay Exam Practice",
+      paperCode: `${subject.code} | ${subject.examYears[0]}-${subject.examYears.at(-1)}`,
       subjectName: localized(subject.name),
       includeMcqStemWithImages: true,
       loadImage: svgAsPng,
@@ -365,7 +365,7 @@ async function exportPdf(subject, topics) {
     const url = URL.createObjectURL(new Blob([pdf.bytes], { type: "application/pdf" }));
     const link = node("a");
     link.href = url;
-    link.download = `expassway-original-${subject.code}${review ? "-editorial-draft" : ""}.pdf`;
+    link.download = `expassway-exam-practice-${subject.code}${review ? "-editorial-draft" : ""}.pdf`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
     statusText("");
@@ -378,7 +378,8 @@ async function exportPdf(subject, topics) {
 
 async function main() {
   const title = element("originalTitle");
-  title.textContent = say("Original practice", "原创练习");
+  title.textContent = window.ALevelI18n.t("subjectExamPractice");
+  document.title = `${title.textContent} | ExPassWay`;
   exportButton.textContent = say("Download practice PDF", "下载练习 PDF");
   const languageToggle = document.querySelector("[data-language-toggle]");
   languageToggle.textContent = say("中文", "EN");
@@ -405,7 +406,7 @@ async function main() {
       return;
     }
     if (response.status === 404) {
-      statusText(say("Original practice is unavailable for this subject.", "此科目暂未提供原创练习。"));
+      statusText(say("Exam practice is unavailable for this subject.", "此科目暂未提供考试练习。"));
       return;
     }
     if (!response.ok) throw new Error("Practice request failed.");
@@ -434,7 +435,7 @@ async function main() {
           ? say("Upload this subject’s draft bank to private storage, then refresh this page.", "请将该科目题库草稿上传至私有存储，然后刷新此页。")
           : say("This subject’s editorial bank has no draft material.", "该科目的教研题库暂无草稿。"));
       } else {
-        statusText(say("No practice material has been published for this subject yet.", "该科目暂未发布原创练习。"));
+        statusText(say("No practice material has been published for this subject yet.", "该科目暂未发布考试练习。"));
         void offerEditorialPreview();
       }
       return;

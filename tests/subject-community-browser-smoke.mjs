@@ -123,13 +123,8 @@ try {
   const physicsCard = page.getByRole("button", { name: "Open the Physics subject hub" });
   await physicsCard.waitFor();
   await capture("home-subjects-desktop.png");
-  await page.getByRole("button", { name: "China components" }).click();
-  const homeLookup = page.getByRole("dialog", { name: "China component quick lookup" });
-  await homeLookup.getByLabel("Subject").selectOption(subject.code);
-  await homeLookup.getByRole("button", { name: "Grade threshold quick lookup" }).click();
-  await homeLookup.getByRole("cell", { name: "35" }).waitFor();
-  assert.equal(await homeLookup.getByRole("link").count(), 0);
-  await homeLookup.getByRole("button", { name: "Close component lookup" }).click();
+  assert.equal(await page.getByRole("button", { name: "China components" }).count(), 0);
+  assert.equal(await page.locator("#homeByod").count(), 0);
   await physicsCard.click();
   await page.waitForURL(`${base}/pages/subject.html?subject=0625`);
   const syllabusPanel = page.getByRole("tabpanel", { name: "Syllabus" });
@@ -139,7 +134,12 @@ try {
   const currentEdition = syllabusPanel.locator('details[data-exam-years="2026–2028"]');
   const newEdition = syllabusPanel.locator('details[data-exam-years="2029"]');
   assert.equal(await currentEdition.locator(".syllabus-topic p").count(), 6);
-  assert.equal(await currentEdition.evaluate((details) => details.open), true);
+  assert.equal(await currentEdition.evaluate((details) => details.open), false);
+  assert.equal(await syllabusPanel.locator("details[open]").count(), 0);
+  assert.equal(await page.locator("#subjectReadiness").getByText(/Syllabus|Grade thresholds/).count(), 0);
+  assert.match(await page.getByRole("link", { name: "Exam practice" }).getAttribute("href"), /original-practice\.html\?subject=0625$/);
+  await currentEdition.locator("summary").click();
+  await currentEdition.locator(".syllabus-topic p").first().waitFor();
   assert.equal(await newEdition.evaluate((details) => details.open), false);
   await newEdition.locator("summary").click();
   await newEdition.locator(".syllabus-topic p").first().waitFor();
@@ -154,13 +154,18 @@ try {
   assert.equal(await page.getByRole("tab", { name: "Syllabus" }).getAttribute("aria-selected"), "true");
   await page.getByRole("heading", { name: "Exam years 2027–2029" }).waitFor();
   assert.equal(await page.getByRole("heading", { name: "Exam years 2025–2026" }).count(), 0);
+  await page.locator('#syllabusView details[data-exam-years="2027–2029"] summary').click();
   await page.getByRole("heading", { name: "Additional A Level topics" }).waitFor();
+  assert.equal(await page.getByRole("link", { name: "Exam practice" }).count(), 0);
 
   await page.goto(`${base}/pages/subject.html?subject=0625&view=papers&paper=${pastPaper.slug}`);
   await page.getByText(pastPaper.slug, { exact: true }).waitFor();
   await page.getByRole("tab", { name: "Grade thresholds" }).click();
   const thresholdPanel = page.getByRole("tabpanel", { name: "Grade thresholds" });
-  await thresholdPanel.getByRole("heading", { name: "China component grade thresholds" }).waitFor();
+  const thresholdSummary = thresholdPanel.locator("#subjectThresholdDirectory summary");
+  assert.equal(await thresholdPanel.locator("#subjectThresholdDirectory").evaluate((details) => details.open), false);
+  assert.equal(await thresholdPanel.locator("#subjectThresholdYear").isVisible(), false);
+  await thresholdSummary.click();
   await thresholdPanel.getByRole("cell", { name: "35" }).waitFor();
   assert.equal(await thresholdPanel.getByRole("link").count(), 0);
   const thresholdYear = thresholdPanel.locator("#subjectThresholdYear");
@@ -194,10 +199,11 @@ try {
   const tableFits = await lookupDialog.locator("#chinaComponentTableWrap")
     .evaluate((table) => table.scrollWidth <= table.clientWidth + 1);
   assert.equal(tableFits, true);
+  assert.equal(await lookupDialog.locator("#chinaComponentThresholds").evaluate((details) => details.open), false);
   await capture("subject-china-components-mobile.png");
   await lookupDialog.getByRole("button", { name: "Grade threshold quick lookup" }).click();
-  const chinaThresholdHeading = lookupDialog.getByRole("heading", { name: "China component grade thresholds" });
-  assert.equal(await chinaThresholdHeading.evaluate((heading) => document.activeElement === heading), true);
+  const chinaThresholdSummary = lookupDialog.locator("#chinaComponentThresholds > summary");
+  assert.equal(await chinaThresholdSummary.evaluate((summary) => document.activeElement === summary), true);
   const raw = lookupDialog.getByRole("region", { name: "Individual components (raw marks)" });
   await raw.getByRole("cell", { name: "35" }).waitFor();
   await raw.getByRole("columnheader", { name: "F", exact: true }).waitFor();
@@ -238,6 +244,7 @@ try {
   await lookup.click();
   await lookupDialog.getByRole("row", { name: /Paper 2.*Extended.*22.*Multiple Choice/ }).waitFor();
   assert.equal(await lookupSubject.inputValue(), subject.code);
+  assert.equal(await lookupDialog.locator("#chinaComponentThresholds").evaluate((details) => details.open), false);
   await lookupDialog.getByRole("button", { name: "Close component lookup" }).click();
   await page.locator("#subjectLanguage").click();
   await page.getByRole("heading", { name: "物理", level: 1 }).waitFor();
@@ -263,11 +270,22 @@ try {
   for (const code of subjectCodes) {
     await page.goto(`${base}/pages/subject.html?subject=${code}`, { waitUntil: "domcontentloaded" });
     const syllabusTab = page.getByRole("tabpanel", { name: "Syllabus" });
-    await syllabusTab.locator(".syllabus-topic p").first().waitFor();
+    const firstEdition = syllabusTab.locator("details[data-exam-years]").first();
+    await firstEdition.waitFor();
+    assert.equal(await syllabusTab.locator("details[open]").count(), 0);
+    await firstEdition.locator("summary").click();
+    await firstEdition.locator(".syllabus-topic p").first().waitFor();
+    const examPractice = page.getByRole("link", { name: "Exam practice" });
+    if (["0625", "9618"].includes(code)) {
+      assert.match(await examPractice.getAttribute("href"), new RegExp(`original-practice\\.html\\?subject=${code}$`));
+    } else assert.equal(await examPractice.count(), 0);
     assert.equal(await syllabusTab.getByRole("link").count(), 0);
     assert.equal(await page.getByRole("tab", { name: "Textbooks" }).count(), 0);
     await page.getByRole("tab", { name: "Grade thresholds" }).click();
     const thresholdTab = page.getByRole("tabpanel", { name: "Grade thresholds" });
+    const directory = thresholdTab.locator("#subjectThresholdDirectory");
+    assert.equal(await directory.evaluate((details) => details.open), false);
+    await directory.locator("summary").click();
     await thresholdTab.getByText("No grade thresholds have been published here for this selection.").waitFor();
     assert.equal(await thresholdTab.getByRole("link").count(), 0);
     await page.getByRole("button", { name: "China components" }).click();

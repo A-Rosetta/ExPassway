@@ -85,20 +85,23 @@ function makeDialog() {
   thresholdShortcut.type = "button";
   thresholdShortcut.id = "jumpToChinaThresholds";
   thresholdShortcut.setAttribute("aria-controls", "chinaComponentThresholds");
-  const thresholds = create("section", "china-component-thresholds");
+  const thresholds = create("details", "china-component-thresholds");
   thresholds.id = "chinaComponentThresholds";
   thresholds.setAttribute("aria-labelledby", "chinaComponentThresholdsTitle");
+  const thresholdSummary = create("summary", "china-component-threshold-summary");
   const thresholdHeading = create("h3");
   thresholdHeading.id = "chinaComponentThresholdsTitle";
-  thresholdHeading.tabIndex = -1;
+  thresholdSummary.appendChild(thresholdHeading);
   thresholdShortcut.addEventListener("click", () => {
-    thresholdHeading.focus({ preventScroll: true });
-    thresholdHeading.scrollIntoView({ block: "start" });
+    thresholds.open = true;
+    thresholdSummary.focus({ preventScroll: true });
+    thresholdSummary.scrollIntoView({ block: "start" });
   });
   const thresholdIntro = create("p", "china-component-threshold-intro");
   thresholdIntro.id = "chinaComponentThresholdIntro";
-  thresholds.append(thresholdHeading, thresholdIntro);
+  thresholds.append(thresholdSummary, thresholdIntro);
   loadThresholds = createChinaThresholdLookup(thresholds);
+  thresholds.addEventListener("toggle", updateThresholds);
   shell.append(header, intro, controls, thresholdShortcut, status, tableWrap, note, thresholds);
   dialog.appendChild(shell);
   document.body.appendChild(dialog);
@@ -141,6 +144,13 @@ function renderTable(session) {
   });
   table.appendChild(body);
   target.appendChild(table);
+}
+
+function updateThresholds() {
+  const thresholds = document.getElementById("chinaComponentThresholds");
+  if (!thresholds.open) return;
+  const subject = subjects.find((entry) => entry.code === state.code) || subjects[0];
+  loadThresholds(subject, state.year, state.season);
 }
 
 function render() {
@@ -186,7 +196,7 @@ function render() {
   document.getElementById("chinaComponentNote").textContent = session
     ? (isZh() ? session.noticeZh : session.notice)
     : "";
-  loadThresholds(subject, state.year, state.season);
+  updateThresholds();
 }
 
 function setup() {
@@ -198,6 +208,7 @@ function setup() {
     button.addEventListener("click", () => {
       const code = button.dataset.subjectCode || knownSubject;
       if (code && subjects.some((subject) => subject.code === code)) state.code = code;
+      document.getElementById("chinaComponentThresholds").open = false;
       render();
       dialog.showModal();
     });

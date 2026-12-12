@@ -1,5 +1,6 @@
 import { subjectHubDefinition } from "../shared/subject-catalogue.js";
 import { cambridgeSubjectSyllabus } from "../shared/cambridge-subject-resources.js";
+import { originalPracticeSubjects } from "../shared/original-practice-content.js";
 import { createChinaThresholdLookup, thresholdSeasons, thresholdYears } from "./china-threshold-lookup.js";
 
 const { getLanguage, setLanguage, t, applyPage } = window.ALevelI18n;
@@ -77,13 +78,17 @@ function renderComponents() {
     card.appendChild(make("p", "subject-muted", t(component.paperType === "practical" ? "subjectPracticalMaterials" : component.questionType === "mcq" ? "subjectMcqPaper" : "subjectStructuredPaper"))); grid.appendChild(card);
   }); target.appendChild(grid);
 }
-function renderReadiness(syllabusCount) {
-  const sections = [[syllabusCount, "subjectSyllabus"]];
-  if (state.legacyPapersAvailable) sections.push([Number(state.counts.papers ?? state.papers.length) || 0, "subjectPapers"]);
-  el("subjectReadiness").replaceChildren(...sections.map(([count, label]) => {
-    const item = make("div", `readiness-item${count ? " is-ready" : ""}`);
-    item.append(make("strong", "", count), make("span", "", t(label))); return item;
-  }));
+function renderPaperCount() {
+  const target = el("subjectReadiness");
+  target.hidden = !state.legacyPapersAvailable;
+  if (target.hidden) {
+    target.replaceChildren();
+    return;
+  }
+  const count = Number(state.counts.papers ?? state.papers.length) || 0;
+  const item = make("div", `readiness-item${count ? " is-ready" : ""}`);
+  item.append(make("strong", "", count), make("span", "", t("subjectPapers")));
+  target.replaceChildren(item);
 }
 function examSeason(value) {
   const normalized = String(value || "").toLowerCase().trim().replace(/[\s/_-]+/g, "");
@@ -267,11 +272,10 @@ function renderSyllabus() {
   if (!syllabus.editions.length) return empty(target, "subjectSyllabusEmptyTitle", "subjectSyllabusEmptyBody");
 
   const openEditions = new Set([...target.querySelectorAll("details[open]")].map((edition) => edition.dataset.examYears));
-  const firstRender = !target.childElementCount;
-  const editions = syllabus.editions.map(({ years, topics }, index) => {
+  const editions = syllabus.editions.map(({ years, topics }) => {
     const edition = make("details", "subject-resource-section");
     edition.dataset.examYears = years;
-    edition.open = firstRender ? index === 0 : openEditions.has(years);
+    edition.open = openEditions.has(years);
     const summary = make("summary", "subject-resource-summary");
     summary.appendChild(make("h2", "", t("subjectSyllabusExamYears", { years })));
     const content = make("div", "subject-resource-content");
@@ -301,6 +305,7 @@ function renderSyllabus() {
 }
 
 function setupThresholdDirectory() {
+  const directory = el("subjectThresholdDirectory");
   const target = el("subjectThresholdResults");
   const load = createChinaThresholdLookup(target);
   const year = el("subjectThresholdYear");
@@ -311,10 +316,10 @@ function setupThresholdDirectory() {
     const labels = ["subjectSeasonJune", "subjectSeasonMarch", "subjectSeasonNovember"];
     [...season.options].forEach((option, index) => { option.textContent = t(labels[index]); });
   };
-  const update = () => load(state.subject, Number(year.value), season.value);
+  const update = () => { if (directory.open) load(state.subject, Number(year.value), season.value); };
   year.addEventListener("change", update);
   season.addEventListener("change", update);
-  el("thresholdsTab").addEventListener("click", update);
+  directory.addEventListener("toggle", update);
   window.addEventListener("alevel:languagechange", () => {
     updateLabels();
     if (!el("thresholdsView").hidden) update();
@@ -334,7 +339,7 @@ function renderAll() {
   if (builderReady) builder.href = `./paper-builder.html?subject=${encodeURIComponent(subjectCode)}`; else builder.removeAttribute("href");
   builder.title = t(builderReady ? "subjectBuilder" : "subjectBuilderPending"); el("subjectLanguage").textContent = getLanguage() === "en" ? "中文" : "EN";
   el("papersTab").hidden = !state.legacyPapersAvailable;
-  renderReadiness(syllabus.editions.length); renderComponents(); renderSyllabus();
+  renderPaperCount(); renderComponents(); renderSyllabus();
   if (state.legacyPapersAvailable) renderPapers();
   else el("papersView").replaceChildren();
   status(state.status, state.statusVars, state.failed);
@@ -347,6 +352,11 @@ function setup() {
   });
   setupThresholdDirectory();
   el("openChinaComponentGuide").dataset.subjectCode = subjectCode;
+  if (Object.hasOwn(originalPracticeSubjects, subjectCode)) {
+    const practice = el("subjectExamPractice");
+    practice.href = `./original-practice.html?subject=${subjectCode}`;
+    practice.hidden = false;
+  }
   el("subjectLanguage").addEventListener("click", () => { setLanguage(getLanguage() === "en" ? "zh-CN" : "en"); renderAll(); });
   el("closeQuestion").addEventListener("click", () => el("questionDialog").close()); el("questionDialog").addEventListener("click", (event) => { if (event.target === event.currentTarget) event.currentTarget.close(); });
 }

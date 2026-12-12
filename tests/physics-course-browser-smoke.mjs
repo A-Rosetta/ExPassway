@@ -75,7 +75,7 @@ try {
   const openCourse = async () => {
     await page.goto(entry);
     await page.getByRole("heading", { name: "Full mock papers" }).waitFor();
-    assert.match(await page.title(), /Physics.*Original practice/);
+    assert.match(await page.title(), /Physics.*Exam practice/);
     assert.equal(await page.locator(".mock-paper-grid a").count(), 6);
   };
   const start = () => page.getByRole("button", { name: "Start timed paper" }).click();

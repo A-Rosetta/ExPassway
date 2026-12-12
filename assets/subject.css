@@ -4,10 +4,12 @@
 .subject-topbar__inner { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .subject-actions { display: flex; align-items: center; gap: 8px; }
 .subject-shell { padding: 42px 0 72px; }
-.subject-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 430px); gap: 32px; align-items: end; padding-bottom: 28px; border-bottom: 1px solid var(--line, #dfe3ea); }
+.subject-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: end; padding-bottom: 28px; border-bottom: 1px solid var(--line, #dfe3ea); }
+.subject-hero:has(.readiness-grid:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(180px, 230px); }
 .subject-hero h1 { margin: 4px 0 8px; font-size: clamp(2rem, 4vw, 3.5rem); }
 .subject-subtitle { max-width: 680px; color: var(--text-muted, #687386); font-size: 1.05rem; }
 .readiness-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; }
+.readiness-grid[hidden] { display: none; }
 .readiness-item { border: 1px solid var(--line, #dfe3ea); padding: 12px; background: var(--surface-raised, #fff); }
 .readiness-item strong { display: block; font-size: 1.1rem; }
 .readiness-item span { color: var(--text-muted, #687386); font-size: .82rem; }
@@ -130,7 +132,7 @@
 .subject-dialog__content > header { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
 .subject-hub-page :is(.component-card, .readiness-item, .book-card, .paper-card, .question-card, .subject-empty) { border-radius: 16px; box-shadow: var(--surface-shadow-small); }
 .subject-hub-page .subject-dialog__content { background: var(--bg); color: var(--text); border-radius: 18px; }
-@media (max-width: 720px) { .subject-topbar__inner { align-items: flex-start; padding: 12px 0; flex-direction: column; } .subject-actions { width: 100%; overflow-x: auto; } .subject-hero { grid-template-columns: 1fr; gap: 20px; } .subject-shell { padding-top: 28px; } }
+@media (max-width: 720px) { .subject-topbar__inner { align-items: flex-start; padding: 12px 0; flex-direction: column; } .subject-actions { width: 100%; overflow-x: auto; } .subject-hero, .subject-hero:has(.readiness-grid:not([hidden])) { grid-template-columns: 1fr; gap: 20px; } .subject-shell { padding-top: 28px; } }
 @media (max-width: 720px) {
   .subject-tabs .subject-tab { padding-inline: 11px; }
   .subject-resource-summary { gap: 10px; padding: 16px; }
