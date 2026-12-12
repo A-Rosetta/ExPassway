@@ -284,6 +284,11 @@ async function main() {
     throw new Error("Remote apply requires --confirm-remote. Review the dry-run plan first.");
   }
   const plan = await loadImportPlan(packagePath, { publish });
+  if (mode === "apply" && target === "remote"
+    && (plan.bundle.papers.length || plan.bundle.questions.length
+      || plan.bundle.resources.some((resource) => resource.paperSlug || ["qp", "ms", "insert", "source"].includes(resource.kind)))) {
+    throw new Error("Cambridge past-paper imports and publication are paused.");
+  }
   const questionsByPaper = new Map();
   for (const question of plan.bundle.questions) questionsByPaper.set(question.paperSlug, (questionsByPaper.get(question.paperSlug) || 0) + 1);
   console.log(`Resource package v${plan.bundle.schemaVersion} is valid.`);

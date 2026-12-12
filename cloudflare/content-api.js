@@ -7,6 +7,8 @@ import {
 } from "./auth-api.js";
 import { getOrGenerateQuestionHints } from "./question-hints.js";
 import { usesSubjectHub } from "../shared/subject-catalogue.js";
+import { cambridgeTransition, legacyAssetRequest, retiredCambridgeResponse } from "../shared/cambridge-transition.js";
+import { mayDownloadSubjectResource } from "./subject-resource-rights.js";
 
 function objectResponse(request, object, headers = {}) {
   const responseHeaders = new Headers({
@@ -47,6 +49,11 @@ function registeredAsset(value, key, pathname) {
 
 export async function handleContentRequest(request, env) {
   const url = new URL(request.url);
+  const transition = cambridgeTransition(env);
+  const examAsset = legacyAssetRequest(url.pathname);
+  if (examAsset && !transition.paperGranted(examAsset.paperSlug, examAsset.use)) {
+    return retiredCambridgeResponse(request.method);
+  }
   const resource = url.pathname.match(
     /^\/api\/(?:catalog\/subjects\/([0-9]{4})\/resources\/([^/]+)|catalog\/resources\/([^/]+)|content\/resources\/([^/]+))$/
   );
@@ -64,7 +71,8 @@ export async function handleContentRequest(request, env) {
     const subjectCode = resource[1] || null;
     const resourceId = decodeURIComponent(resource[2] || resource[3] || resource[4]);
     const row = await env.DB.prepare(`
-      SELECT resource.id, resource.subject_code, resource.storage_key, resource.content_type, resource.status
+      SELECT resource.id, resource.subject_code, resource.storage_key, resource.content_type, resource.status,
+        resource.kind, resource.paper_slug, resource.metadata
       FROM subject_resources resource
       JOIN exam_subjects subject ON subject.code = resource.subject_code
       WHERE resource.id = ? AND resource.status = 'published' AND subject.active = 1
@@ -72,6 +80,10 @@ export async function handleContentRequest(request, env) {
       LIMIT 1
     `).bind(resourceId, subjectCode, subjectCode).first();
     if (!row) return failure(404, "RESOURCE_NOT_FOUND", "Resource not found.", request.method);
+    if (!transition.resourceGranted(row)) return retiredCambridgeResponse(request.method);
+    if (!mayDownloadSubjectResource(row, env)) {
+      return failure(404, "RESOURCE_NOT_FOUND", "Resource file is not available.", request.method);
+    }
     const object = await env.CONTENT_BUCKET.get(row.storage_key);
     if (!object) return failure(404, "RESOURCE_NOT_FOUND", "Resource not found.", request.method);
     return objectResponse(request, object, {
@@ -98,7 +110,7 @@ export async function handleContentRequest(request, env) {
     const object = await env.CONTENT_BUCKET.get(objectKey);
     if (!object) return failure(404, "PDF_NOT_FOUND", "PDF source file not found.", request.method);
     return objectResponse(request, object, {
-      "Cache-Control": "public, max-age=86400",
+      "Cache-Control": "private, no-store",
       "Content-Disposition": `${url.searchParams.get("inline") === "1" ? "inline" : "attachment"}; filename="${slug.replace("_qp_", `_${documentType}_`)}.pdf"`,
       "Content-Type": "application/pdf",
     });
@@ -146,13 +158,15 @@ export async function handleContentRequest(request, env) {
     }
     const object = await env.CONTENT_BUCKET.get(key);
     if (!object) return failure(404, "NOT_FOUND", "Content not found.", request.method);
-    return objectResponse(request, object);
+    return objectResponse(request, object, { "Cache-Control": "private, no-store" });
   }
   return failure(404, "NOT_FOUND", `Route not found: ${request.method} ${url.pathname}`, request.method);
 }
 
 export async function handleQuestionHintRequest(request, env) {
   try {
+    const transition = cambridgeTransition(env);
+    if (!transition.scopeGranted("practice")) return retiredCambridgeResponse(request.method);
     const { user } = await requireCurrentUser(request, env);
     const url = new URL(request.url);
     const match = url.pathname.match(/^\/api\/question-hints\/([^/]+)$/);
@@ -171,6 +185,7 @@ export async function handleQuestionHintRequest(request, env) {
         AND paper.status = 'published' AND subject.active = 1 LIMIT 1
     `).bind(questionKey).first();
     if (!question) throw new AuthError(404, "Question not found.", "QUESTION_NOT_FOUND");
+    if (!transition.paperGranted(question.paper_slug, "practice")) return retiredCambridgeResponse(request.method);
     if (question.question_type && question.question_type !== "mcq") {
       throw new AuthError(409, "AI hints are available for multiple-choice questions only.", "UNSUPPORTED_QUESTION_TYPE");
     }
@@ -189,6 +204,9 @@ export async function handleQuestionHintRequest(request, env) {
     }
     if (!approved) source = "question-bank";
     if (!hints.length) {
+      if (env.CAMBRIDGE_LEGACY_AI_APPROVED !== "true") {
+        throw new AuthError(409, "Live hints for Cambridge past-paper questions are unavailable.", "LEGACY_AI_UNAVAILABLE");
+      }
       const generated = await getOrGenerateQuestionHints(env, question, user.id, language);
       hints = generated.hints;
       source = generated.source;

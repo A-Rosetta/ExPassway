@@ -1,3 +1,4 @@
+import "./fixtures/pre-retirement-clock.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { Miniflare } from "miniflare";
@@ -114,6 +115,7 @@ try {
     AUTH_SECRET,
     OPENAI_API_KEY: "test-openai-key",
     OPENAI_HINT_MODEL: "test-hint-model",
+    CAMBRIDGE_LEGACY_AI_APPROVED: "true",
   };
 
   {
@@ -121,6 +123,7 @@ try {
       "https://expassway.test/api/catalog/papers/0610_s23_qp_22/download/qp"
     ), env);
     assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
     assert.equal(response.headers.get("content-type"), "application/pdf");
     assert.match(response.headers.get("content-disposition"), /0610_s23_qp_22\.pdf/);
     assert.equal(Buffer.from(await response.arrayBuffer()).subarray(0, 5).toString(), "%PDF-");
@@ -155,6 +158,7 @@ try {
     ]) {
       const asset = await handleContentRequest(new Request(`https://expassway.test${path}`), env);
       assert.equal(asset.status, 200);
+      assert.equal(asset.headers.get("cache-control"), "private, no-store");
     }
 
     await bucket.put(`releases/${RELEASE_ID}/papers/0610_s23_qp_22/qp.pdf`, Buffer.from("%PDF-release\n"), {

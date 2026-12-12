@@ -2,6 +2,8 @@ import { copyFile, mkdir, rm, stat } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { build } from "esbuild";
+import { cambridgeTransition, legacyStaticPath } from "../shared/cambridge-transition.js";
+import { buildByodAssets } from "./build-byod-assets.mjs";
 
 const outputDirectory = ".cloudflare-dist";
 const allowedPaths = ["_headers", "index.html", "pages/", "scripts/", "assets/"];
@@ -25,10 +27,11 @@ if (trackedFiles.status !== 0) {
   process.exit(trackedFiles.status || 1);
 }
 
+const transition = cambridgeTransition(process.env);
 const files = trackedFiles.stdout
   .toString("utf8")
   .split("\0")
-  .filter(Boolean);
+  .filter((file) => file && (!legacyStaticPath(`/${file}`) || transition.staticGranted(`/${file}`)));
 
 for (const generatedFile of [
   "pages/chat.html",
@@ -38,6 +41,7 @@ for (const generatedFile of [
   "scripts/chat-local-state.js",
   "scripts/chat-media-queue.js",
   "scripts/chat-crypto-worker.js",
+  "scripts/cambridge-transition-client.js",
   "assets/vendor/chat-crypto-worker.js",
   "pages/paper-builder.html",
   "assets/paper-builder.css",
@@ -50,6 +54,12 @@ for (const generatedFile of [
   "pages/structured-practice.html",
   "assets/structured-practice.css",
   "scripts/structured-practice.js",
+  "pages/original-practice.html",
+  "assets/original-practice.css",
+  "scripts/original-practice.js",
+  "pages/byod.html",
+  "assets/byod.css",
+  "scripts/byod.js",
   "scripts/passkey-utils.js",
   "scripts/passkey-settings.js",
 ]) {
@@ -90,5 +100,13 @@ await build({
   bundle: true, format: "iife", minify: true, platform: "browser", target: "es2022",
   outfile: join(outputDirectory, "scripts/structured-practice.bundle.js"),
 });
+
+await build({
+  entryPoints: ["scripts/original-practice.js"],
+  bundle: true, format: "iife", minify: true, platform: "browser", target: "es2022",
+  outfile: join(outputDirectory, "scripts/original-practice.bundle.js"),
+});
+
+await buildByodAssets(outputDirectory);
 
 console.log(`Prepared ${files.length} tracked static assets in ${outputDirectory}.`);

@@ -63,7 +63,7 @@ export default [
     },
   },
   {
-    files: ["scripts/subject.js", "scripts/structured-practice.js", "scripts/china-components.js", "scripts/china-component-guide.js"],
+    files: ["scripts/subject.js", "scripts/structured-practice.js", "scripts/china-components.js", "scripts/china-component-guide.js", "scripts/original-practice.js"],
     languageOptions: {
       sourceType: "module",
     },

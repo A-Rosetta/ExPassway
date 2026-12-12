@@ -4,6 +4,7 @@
   const PAGE_SIZE = 10;
   const { t, getLanguage, applyPage } = window.ALevelI18n;
   let currentPage = 1;
+  let legacyAvailable = false;
   const USER_RECORD_KEYS = [
     "alevel.wrongNotebook",
     "alevel.lastResult",
@@ -197,6 +198,7 @@
   }
 
   function isAnswered(row) {
+    if (row.sourceRetired) return row.wasAnswered !== false;
     if (row.lastSelected === null || row.lastSelected === "") return false;
     const selected = Number(row.lastSelected);
     return Number.isInteger(selected) && selected >= 0 && selected <= 3;
@@ -260,11 +262,11 @@
               .map((r, idx) => `
                 <details class="question notebook-question ${r.mastered ? "mastered" : ""} ${r.starred ? "starred" : ""}">
                   <summary>
-                    <span>${r.subject || "-"} / ${r.paper || "-"} / ${t("questionNumber", { number: getQuestionNumber(r, fallbackNumbers.get(r) || idx + 1) })}</span>
+                    <span>${escapeHtml(r.subject || "-")} / ${escapeHtml(r.paper || "-")}${legacyAvailable && !r.sourceRetired ? ` / ${t("questionNumber", { number: getQuestionNumber(r, fallbackNumbers.get(r) || idx + 1) })}` : ""}</span>
                     ${r.starred ? `<span class="notebook-star-marker" aria-hidden="true">★</span>` : ""}
                   </summary>
                   <div class="notebook-question-content">
-                    ${r.hasQuestionImage ? "" : `<p class="chem-text">${r.stem || t("stemMissing")}</p>`}
+                    ${!legacyAvailable || r.sourceRetired || r.hasQuestionImage ? "" : `<p class="chem-text">${r.stem || t("stemMissing")}</p>`}
                     <div class="tag-row">
                       ${renderDifficultyTag(r)}
                       <span class="tag">${r.topic || "-"}</span>
@@ -274,14 +276,14 @@
                       ${r.starred ? `<span class='tag notebook-tag-starred'>${t("starEntry")}</span>` : ""}
                     </div>
                     ${renderReasonsTags(r.mistakeReasons)}
-                    <p class="bad">${t("yourAnswer", { answer: r.lastSelectedText || t("unanswered") })}</p>
-                    <p class="good">${t("correctAnswer", { answer: r.answerText || "-" })}</p>
+                    ${legacyAvailable && !r.sourceRetired ? `<p class="bad">${t("yourAnswer", { answer: r.lastSelectedText || t("unanswered") })}</p>
+                    <p class="good">${t("correctAnswer", { answer: r.answerText || "-" })}</p>` : ""}
                     ${renderNoteBlock(r.note)}
                     <div class="actions">
                       <button class="btn-secondary" data-mastered-id="${r.id}">${r.mastered ? t("unmarkMastered") : t("markMastered")}</button>
                       <button class="btn-secondary notebook-star-btn ${r.starred ? "is-active" : ""}" data-star-id="${r.id}">${r.starred ? t("unstarEntry") : t("starEntry")}</button>
                       <button class="btn-secondary" data-note-id="${r.id}">${t("editNoteLabel")}</button>
-                      <a class="btn-link" href="${buildCommunityUrl(r)}">${t("discussQuestion")}</a>
+                      ${legacyAvailable && !r.sourceRetired ? `<a class="btn-link" href="${buildCommunityUrl(r)}">${t("discussQuestion")}</a>` : ""}
                     </div>
                   </div>
                 </details>
@@ -420,6 +422,7 @@
   }
 
   function togglePracticeDialog(open) {
+    if (open && !legacyAvailable) return;
     const dialog = byId("notebookPracticeDialog");
     if (!dialog) return;
     if (open) {
@@ -434,6 +437,7 @@
   byId("cancelNotebookPractice")?.addEventListener("click", () => togglePracticeDialog(false));
 
   byId("startNotebookPractice")?.addEventListener("click", async function () {
+    if (!legacyAvailable) return;
     const userId = localStorage.getItem(USER_ID_KEY) || "";
     const status = byId("practiceDialogStatus");
     if (!userId || !window.ALevelApi?.createNotebookPractice) {
@@ -474,5 +478,9 @@
   });
 
   applyPage();
-  init();
+  window.ALevelCambridgeTransition.start({ preserveHistory: true }).then((available) => {
+    legacyAvailable = available;
+    if (!legacyAvailable) byId("openNotebookPractice")?.remove();
+    init();
+  });
 })();

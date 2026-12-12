@@ -3,6 +3,7 @@
   const USER_PROFILE_KEY = "alevel.userProfile";
   const USER_ID_KEY = "alevel.userId";
   const VISITOR_MODE_KEY = "alevel.visitorMode";
+  const isCompetition = new URLSearchParams(location.search).get("section") === "competitions";
   const { t, applyPage, getLanguage } = window.ALevelI18n;
   if (window.marked?.use && window.markedKatex) {
     window.marked.use(window.markedKatex({
@@ -944,6 +945,7 @@
   }
 
   function updateFormattingToolbar() {
+    if (isCompetition) return hideFormattingToolbar();
     const selection = window.getSelection();
     if (!selection?.rangeCount || selection.isCollapsed || !selection.toString().trim()) {
       hideFormattingToolbar();
@@ -1376,17 +1378,21 @@
   }
 
   function buildFilterInput() {
+    const feed = {
+      search: byId("communityFeedSearch").value.trim(),
+      sort: byId("communityFeedSort").value,
+      followedOnly: state.followedOnly ? "1" : "",
+      limit: 30,
+    };
+    if (isCompetition) return { ...feed, section: "competitions" };
     const paperFilter = readPaperFilter();
     return {
+      ...feed,
       ...paperFilter,
       subject: selectedDiscussionSubject(),
       paper: state.context.paper || "MCQ",
       status: byId("communityStatusFilter").value,
-      search: byId("communityFeedSearch").value.trim(),
       topic: byId("communityFeedTopic").value,
-      sort: byId("communityFeedSort").value,
-      followedOnly: state.followedOnly ? "1" : "",
-      limit: 30,
     };
   }
 
@@ -1476,6 +1482,7 @@
 
   function renderPosts(payload, questionReference) {
     const thread = payload.thread;
+    const plainText = (thread.tags || []).includes("competition");
     const posts = payload.posts || [];
     const detail = byId("communityThreadDetail");
     const canModerate = state.user?.role === "teacher" || state.user?.role === "admin";
@@ -1486,6 +1493,8 @@
     byId("communityReplyEditor").contentEditable = replyDisabled ? "false" : "true";
     byId("communityReplyAddPhoto").disabled = replyDisabled;
     byId("communityReplyInsertFormula").disabled = replyDisabled;
+    byId("communityReplyAddPhoto").hidden = plainText;
+    byId("communityReplyInsertFormula").hidden = plainText;
     byId("communitySubmitReply").disabled = thread.status === "locked" || thread.status === "hidden";
 
     detail.innerHTML = `
@@ -1525,7 +1534,7 @@
                 ? t("communityQuestionPost")
                 : t("communityAnswerNumber", { number: postIndex })}</span>
             </div>
-            <div class="markdown-body">${renderMarkdown(post.body)}</div>
+            <div class="markdown-body">${plainText ? escapeHtml(post.body).replace(/\r?\n/g, "<br>") : renderMarkdown(post.body)}</div>
             ${visitorMode ? "" : `<div class="actions compact-actions">
               <button type="button" class="btn-secondary" data-like-post="${escapeHtml(post.id)}" data-liked="${post.liked ? "1" : "0"}">${post.liked ? t("communityLiked") : t("communityHelpful")} (${post.likeCount})</button>
               ${String(post.authorId) !== String(state.user?.id)
@@ -1656,7 +1665,7 @@
   function openComposer() {
     setMathKeyboardOpen(false);
     showCommunityView("composer");
-    byId("communityTitle").value = state.context.questionKey
+    byId("communityTitle").value = !isCompetition && state.context.questionKey
       ? t("communityDefaultQuestionTitle", { key: state.context.questionKey })
       : "";
     setEditorValue(
@@ -1674,7 +1683,7 @@
     const titleInput = byId("communityTitle");
     const title = titleInput.value.trim();
     const editor = byId("communityBodyEditor");
-    const body = syncEditor(editor).trim();
+    const body = (isCompetition ? editor.innerText : syncEditor(editor)).trim();
     const incompleteMath = firstIncompleteMath(editor);
     if (incompleteMath) {
       setEditorFeedback(editor, t("communityMathIncomplete"), { target: incompleteMath });
@@ -1695,7 +1704,9 @@
     clearEditorFeedback(editor);
     byId("communitySubmitThread").disabled = true;
     try {
-      const thread = await window.ALevelApi.createDiscussion(state.token, {
+      const thread = await window.ALevelApi.createDiscussion(state.token, isCompetition ? {
+        section: "competitions", title, body,
+      } : {
         questionKey: state.context.questionKey || null,
         title,
         body,
@@ -1720,7 +1731,7 @@
 
   async function submitReply() {
     const editor = byId("communityReplyEditor");
-    const body = syncEditor(editor).trim();
+    const body = (byId("communityReplyAddPhoto").hidden ? editor.innerText : syncEditor(editor)).trim();
     const incompleteMath = firstIncompleteMath(editor);
     if (incompleteMath) {
       setEditorFeedback(editor, t("communityMathIncomplete"), { target: incompleteMath });
@@ -1782,6 +1793,37 @@
     return true;
   }
 
+  function renderCompetitionNavigation(settings) {
+    const link = byId("communitySectionLink");
+    link.hidden = !isCompetition && settings?.enabled !== true;
+    if (!isCompetition) return;
+    link.href = "./community.html";
+    link.textContent = t("communityGeneral");
+    document.querySelector(".community-toolbar h1").textContent = t("communityCompetition");
+    byId("communityCompetitionInfo").hidden = false;
+    byId("communityFeedTopic").closest("label").hidden = true;
+    byId("communityTagsField").hidden = true;
+    byId("communityAddPhoto").hidden = true;
+    byId("communityInsertFormula").hidden = true;
+    if (!settings?.enabled) {
+      byId("communityCompetitionNote").textContent = t("communityCompetitionUnavailable");
+      byId("communityNewThread").hidden = true;
+      byId("communityFollowedToggle").hidden = true;
+      byId("communityFeedSearchForm").hidden = true;
+      return;
+    }
+    const resources = byId("communityCompetitionResourceList");
+    for (const entry of settings.resources || []) {
+      const item = document.createElement("li");
+      const resource = document.createElement("a");
+      resource.href = entry.url; resource.target = "_blank"; resource.rel = "noopener noreferrer";
+      resource.textContent = getLanguage() === "zh-CN" ? entry.titleZh || entry.title : entry.title;
+      item.appendChild(resource);
+      resources.appendChild(item);
+    }
+    byId("communityCompetitionResources").hidden = !resources.children.length;
+  }
+
   async function init() {
     applyPage();
     byId("communityToastClose").addEventListener("click", hideToast);
@@ -1789,6 +1831,17 @@
     filterCard.open = !window.matchMedia("(max-width: 900px)").matches;
     if (authHeaderMissing()) return;
     if (!await initUser()) return;
+    const [competition, transition] = await Promise.all([
+      window.ALevelApi.getCompetitionResources().catch(() => null),
+      window.ALevelApi.getCambridgeTransition().catch(() => null),
+    ]);
+    renderCompetitionNavigation(competition);
+    if (isCompetition) filterCard.hidden = true;
+    if (transition?.legacyPapersAvailable === false) {
+      state.context = { ...state.context, stem: "", questionKey: "" };
+      ["communityExamSeason", "communityExamYear", "communityQuestionPaperType", "communityPaperNumber", "communityVariant"].forEach((id) => { byId(id).closest("label").hidden = true; });
+      byId("communityPaperReferencePreview").hidden = true;
+    }
     const visitorMode = state.user?.role === "visitor";
     if (visitorMode) {
       byId("communityNewThread").hidden = true;
@@ -1797,9 +1850,11 @@
       byId("communityLogout").textContent = t("visitorLogIn");
       setStatus(t("communityVisitorNotice"), false);
     }
-    await loadCatalogFilters();
-    await fillFilters();
-    await renderContext();
+    if (!isCompetition) {
+      await loadCatalogFilters();
+      await fillFilters();
+      await renderContext();
+    }
     byId("communityFeedSearchForm").addEventListener("submit", async (event) => {
       event.preventDefault();
       await loadThreads();
@@ -1856,8 +1911,8 @@
     byId("communityTitle").addEventListener("input", () => {
       clearEditorFeedback(byId("communityBodyEditor"), "title");
     });
-    if (!visitorMode) initMathInput();
-    if (!visitorMode) initImageUploads();
+    if (!visitorMode && !isCompetition) initMathInput();
+    if (!visitorMode && !isCompetition) initImageUploads();
     byId("communityCloseDetail").addEventListener("click", () => {
       setMathKeyboardOpen(false);
       clearEditorFeedback(byId("communityReplyEditor"));
@@ -1875,8 +1930,8 @@
       localStorage.removeItem(VISITOR_MODE_KEY);
       location.replace("./login.html");
     });
-    await loadThreads();
-    if (!visitorMode && state.context.questionKey && !state.threads.length) {
+    if (!isCompetition || competition?.enabled) await loadThreads();
+    if (!isCompetition && !visitorMode && state.context.questionKey && !state.threads.length) {
       openComposer();
     }
   }

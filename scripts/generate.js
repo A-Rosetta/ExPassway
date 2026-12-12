@@ -1,4 +1,5 @@
 (async function () {
+  if (!await window.ALevelCambridgeTransition.start()) return;
   const PRACTICE_MODE_KEY = "alevel.practiceMode";
   const PAPER_SET_KEY = "alevel.selectedPaperSet";
   const USER_ID_KEY = "alevel.userId";

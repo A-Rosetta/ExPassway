@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Original practice | ExPassWay</title>
+  <script src="../scripts/theme-init.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="../assets/styles.css" />
+  <link rel="stylesheet" href="../assets/site-design.css" />
+  <link rel="stylesheet" href="../assets/structured-practice.css" />
+  <link rel="stylesheet" href="../assets/original-practice.css" />
+</head>
+<body class="student-ui site-ui structured-practice-page original-practice-page">
+  <header class="site-topbar practice-topbar">
+    <div class="site-topbar__inner practice-topbar__inner">
+      <a class="home-brand" href="../index.html"><span class="home-brand__mark" aria-hidden="true">E</span><span data-i18n="homeBrand">ExPassway</span></a>
+      <nav class="site-header-controls practice-header-actions" aria-label="Practice navigation">
+        <a id="originalBack" class="btn-secondary" href="../index.html" data-i18n="backHome">Back to Home</a>
+        <button class="btn-secondary" type="button" data-language-toggle>中文</button>
+        <button id="themeToggle" class="btn-secondary" type="button" data-i18n-title="subjectTheme">Theme</button>
+      </nav>
+    </div>
+  </header>
+  <main class="practice-shell original-shell">
+    <section class="original-heading" aria-labelledby="originalTitle">
+      <div>
+        <h1 id="originalTitle">Original practice</h1>
+        <p id="originalMeta" class="practice-muted"></p>
+        <p id="originalDisclosure" class="practice-intro"></p>
+      </div>
+      <button id="originalExport" class="btn-secondary" type="button" hidden>Download practice PDF</button>
+    </section>
+    <p id="originalStatus" class="practice-status" aria-live="polite" role="status"></p>
+    <nav id="originalTopics" class="original-topic-index" aria-label="Topics" hidden></nav>
+    <div id="originalContent"></div>
+  </main>
+  <script src="../scripts/i18n.js"></script>
+  <script src="../scripts/site-ui.js"></script>
+  <script src="../scripts/original-practice.bundle.js"></script>
+</body>
+</html>

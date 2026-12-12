@@ -1,4 +1,5 @@
 import { AuthError, failure, requireCurrentUser, success } from "./auth-api.js";
+import { cambridgeTransition, retiredCambridgeResponse } from "../shared/cambridge-transition.js";
 import { parseContent } from "../shared/structured-content.js";
 import { normalizeStructuredAnswers } from "../shared/structured-practice.js";
 import { supportsPreparedPractice } from "../shared/subject-catalogue.js";
@@ -181,9 +182,12 @@ async function previousAttempt(db, userId, requestId, inputHash) {
   throw new AuthError(row.error_status || 502, row.error_message || "The previous grading request failed. Please try again.", row.error_code || "AI_GRADING_UNAVAILABLE", { retryAllowed: true });
 }
 
-async function gradeQuestion(request, env, userId, questionId) {
+async function gradeQuestion(request, env, userId, questionId, transition) {
   const body = await readGradeBody(request);
   const question = await readQuestion(env.DB, questionId);
+  if (!transition.paperGranted(question.paperSlug, "practice")) {
+    throw new AuthError(410, "This Cambridge past paper is no longer available.", "CAMBRIDGE_PAPER_RETIRED");
+  }
   const parts = officialAnswerParts(question);
   let answers;
   try { answers = normalizeStructuredAnswers(question, body.answers); } catch (_error) {
@@ -200,6 +204,9 @@ async function gradeQuestion(request, env, userId, questionId) {
   const hasAnswer = answers.some((answer) => answer.text.trim() || answer.imageDataUrl);
   const deterministic = question.content.gradingMode === "official-mcq";
   const usesAi = hasAnswer && !deterministic;
+  if (usesAi && env.CAMBRIDGE_LEGACY_AI_APPROVED !== "true") {
+    throw new AuthError(409, "AI grading for Cambridge past-paper questions is unavailable.", "LEGACY_AI_UNAVAILABLE");
+  }
   // Resolve every official image before reserving a charged attempt. Missing
   // content cannot leave a phantom pending record or consume the AI quota.
   const directGrade = deterministic ? officialMcqGrade(question, parts, answers, body.language) : null;
@@ -261,16 +268,21 @@ export async function handleStructuredPracticeRequest(request, env) {
     "Cache-Control": "private, no-store",
   } });
   try {
+    const transition = cambridgeTransition(env);
+    if (!transition.scopeGranted("practice")) return retiredCambridgeResponse(request.method);
     const { user } = await requireCurrentUser(request, env);
     const pathname = new URL(request.url).pathname;
     const paper = pathname.match(/^\/api\/structured-practice\/papers\/(\d{4}_[msw]\d{2}_qp_[1-5][1-9])$/);
     const question = pathname.match(/^\/api\/structured-practice\/questions\/([^/]+)\/grade$/);
     let data;
-    if (paper && request.method === "GET") data = await readPaper(env.DB, paper[1], user.id);
+    if (paper && request.method === "GET") {
+      if (!transition.paperGranted(paper[1], "practice")) return retiredCambridgeResponse(request.method);
+      data = await readPaper(env.DB, paper[1], user.id);
+    }
     else if (question && request.method === "POST") {
       let id;
       try { id = decodeURIComponent(question[1]); } catch (_error) { throw new AuthError(400, "Invalid question ID.", "INVALID_INPUT"); }
-      data = await gradeQuestion(request, env, user.id, id);
+      data = await gradeQuestion(request, env, user.id, id, transition);
     } else throw new AuthError(404, "Structured practice route not found.", "NOT_FOUND");
     const response = success(data, request.method);
     response.headers.set("Cache-Control", "private, no-store");

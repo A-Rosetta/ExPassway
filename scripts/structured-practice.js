@@ -297,6 +297,7 @@ function render() {
   if (state.draftKey) byId("practiceDraftStatus").textContent = t(state.draftFailed ? "structuredPracticeDraftUnavailable" : "structuredPracticeDraftSaved");
 }
 async function init() {
+  if (!await window.ALevelCambridgeTransition.start({ paperSpecific: true })) return;
   if (!token) { location.href = "./login.html"; return; }
   byId("practiceLanguage").addEventListener("click", () => { setLanguage(getLanguage() === "en" ? "zh-CN" : "en"); render(); });
   byId("practiceQuestionPicker").addEventListener("change", (event) => selectQuestion(event.target.value));

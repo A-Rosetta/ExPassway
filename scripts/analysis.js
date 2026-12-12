@@ -1,4 +1,5 @@
-(function () {
+(async function () {
+  await window.ALevelCambridgeTransition.start({ preserveHistory: true });
   const USER_ID_KEY = "alevel.userId";
   const { t, applyPage, getLanguage } = window.ALevelI18n;
 

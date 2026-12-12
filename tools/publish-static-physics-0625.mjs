@@ -1,12 +1,8 @@
-import { execFile } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { promisify } from "node:util";
 
-const execFileAsync = promisify(execFile);
-const database = "expassway-db";
+if (process.argv.includes("--execute")) throw new Error("Cambridge past-paper publication is paused.");
 const assetRoot = "assets/exam-question-images/cie-igcse-physics-0625";
 const manifest = JSON.parse(await readFile(`${assetRoot}/manifest.json`, "utf8"));
-const execute = process.argv.includes("--execute");
 
 await mkdir(".d1-export", { recursive: true });
 
@@ -110,12 +106,6 @@ for (const paper of papers) {
   questionCount += Number(paper.validQuestionCount);
   const sqlFile = `.d1-export/${paper.slug}.sql`;
   await writeFile(sqlFile, sql, "utf8");
-  if (execute) {
-    await execFileAsync(process.execPath, ["node_modules/wrangler/bin/wrangler.js", "d1", "execute", database, "--remote", "--yes", "--file", sqlFile], {
-      maxBuffer: 10 * 1024 * 1024,
-    });
-  }
 }
 
-console.log(`${execute ? "Published" : "Prepared"} ${papers.length} Physics papers and ${questionCount} questions.`);
-console.log(execute ? "Static PNG and JSON assets remain served from Cloudflare Assets." : "Run again with --execute to write to production D1.");
+console.log(`Prepared local SQL for ${papers.length} Physics papers and ${questionCount} questions.`);

@@ -1,4 +1,5 @@
-(function () {
+(async function () {
+  if (!await window.ALevelCambridgeTransition.start()) return;
   const { t, applyPage } = window.ALevelI18n;
 
   function byId(id) {

@@ -1,5 +1,7 @@
 import { AuthError, requireCurrentUser } from "./auth-api.js";
 import { SUBJECT_HUBS, subjectHubDefinition, usesSubjectHub } from "../shared/subject-catalogue.js";
+import { cambridgeTransition, retiredCambridgeResponse } from "../shared/cambridge-transition.js";
+import { applySubjectResourceRights, approvedExternalResourceUrl, mayShowChinaThresholds } from "./subject-resource-rights.js";
 
 const JSON_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -65,25 +67,25 @@ function apiTimestamp(value) {
   return Number.isNaN(date.getTime()) ? value : date.toISOString();
 }
 
-export function subjectCapabilities(code) {
+export function subjectCapabilities(code, legacyAvailable = true) {
   const hub = subjectHubDefinition(code);
   const structured = hub?.structuredPractice === true;
   const sourceOnly = Boolean(hub && !structured);
   return {
-    papers: true,
-    structured,
+    papers: legacyAvailable,
+    structured: legacyAvailable && structured,
     components: Boolean(hub),
     resources: Boolean(hub),
-    manualPaperBuilder: !sourceOnly && hub?.manualPaperBuilder !== false,
-    smartPaperBuilder: !hub,
-    equivalentPaperBuilder: !hub,
-    onlinePractice: !sourceOnly,
-    structuredAiGrading: structured,
-    aiHints: !hub,
+    manualPaperBuilder: legacyAvailable && !sourceOnly && hub?.manualPaperBuilder !== false,
+    smartPaperBuilder: legacyAvailable && !hub,
+    equivalentPaperBuilder: legacyAvailable && !hub,
+    onlinePractice: legacyAvailable && !sourceOnly,
+    structuredAiGrading: legacyAvailable && structured,
+    aiHints: legacyAvailable && !hub,
   };
 }
 
-function mapSubject(row) {
+function mapSubject(row, legacyAvailable = true) {
   return {
     code: row.code,
     board: row.board,
@@ -92,9 +94,9 @@ function mapSubject(row) {
     nameZh: row.name_zh || "",
     assetKey: row.asset_key,
     active: Boolean(row.active),
-    paperCount: Number(row.paper_count || 0),
-    questionCount: Number(row.question_count || 0),
-    capabilities: subjectCapabilities(row.code),
+    paperCount: legacyAvailable ? Number(row.paper_count || 0) : 0,
+    questionCount: legacyAvailable ? Number(row.question_count || 0) : 0,
+    capabilities: subjectCapabilities(row.code, legacyAvailable),
     createdAt: apiTimestamp(row.created_at),
     updatedAt: apiTimestamp(row.updated_at),
   };
@@ -165,6 +167,22 @@ function mapPaper(row) {
   };
 }
 
+function licensedPaper(paper, transition) {
+  if (transition.unrestricted) return paper;
+  const qp = transition.paperGranted(paper.slug, "qp");
+  const ms = transition.paperGranted(paper.slug, "ms");
+  return {
+    ...paper,
+    qpFileName: qp ? paper.qpFileName : null,
+    msFileName: ms ? paper.msFileName : null,
+    dataUrl: transition.paperGranted(paper.slug, "questionData") ? paper.dataUrl : "",
+    metadata: {
+      ...(qp ? { qpStorageKey: paper.metadata?.qpStorageKey, sha256: paper.metadata?.sha256 } : {}),
+      ...(ms ? { msStorageKey: paper.metadata?.msStorageKey, msSha256: paper.metadata?.msSha256 } : {}),
+    },
+  };
+}
+
 function mapQuestion(row) {
   const questionType = row.question_type || "mcq";
   return {
@@ -196,7 +214,7 @@ function firstImageUrl(images) {
   return typeof firstImage === "string" ? firstImage : firstImage?.url || "";
 }
 
-async function listPublishedSubjects(db) {
+async function listPublishedSubjects(db, transition) {
   const result = await db.prepare(`
     SELECT
       s.*,
@@ -208,10 +226,11 @@ async function listPublishedSubjects(db) {
     GROUP BY s.code
     ORDER BY s.qualification, s.name
   `).all();
-  return result.results.map(mapSubject);
+  return result.results.map((row) => mapSubject(row, transition.open));
 }
 
-async function getSubjectOverview(db, subjectCode) {
+async function getSubjectOverview(env, subjectCode, transition) {
+  const db = env.DB;
   const subject = await db.prepare(`
     SELECT s.*, COUNT(DISTINCT p.slug) AS paper_count,
       COALESCE(SUM(p.valid_question_count), 0) AS question_count
@@ -227,15 +246,17 @@ async function getSubjectOverview(db, subjectCode) {
       WHERE subject_code = ? AND enabled = 1 ORDER BY paper_number`).bind(subjectCode).all(),
     db.prepare(`SELECT * FROM subject_resources
       WHERE subject_code = ? AND status = 'published' ORDER BY created_at, id`).bind(subjectCode).all(),
-    listPublishedPapers(db, subjectCode),
-    db.prepare(`SELECT question.* FROM question_bank question
+    listPublishedPapers(db, subjectCode, transition),
+    transition.scopeGranted("practice") ? db.prepare(`SELECT question.* FROM question_bank question
       JOIN exam_papers paper ON paper.slug = question.paper_slug
       WHERE question.subject_code = ? AND question.active = 1 AND paper.status = 'published'
         AND (question.subject_code <> '9618' OR (paper.paper_number BETWEEN 1 AND 3 AND question.question_type = 'structured'))
       ORDER BY paper.year, paper.season, paper.paper_number, paper.variant, question.question_no`)
-      .bind(subjectCode).all(),
+      .bind(subjectCode).all() : { results: [] },
   ]);
-  const mappedResources = resources.results.map(mapResource);
+  const mappedResources = resources.results.filter(transition.resourceGranted)
+    .map((row) => applySubjectResourceRights(mapResource(row), env, subjectCode));
+  const activeQuestions = questions.results.filter((row) => transition.paperGranted(row.paper_slug, "practice"));
   const syllabusResources = mappedResources.filter((item) => item.kind === "syllabus");
   const syllabus = syllabusResources.flatMap((item) => {
     const metadata = item.metadata;
@@ -251,19 +272,19 @@ async function getSubjectOverview(db, subjectCode) {
     syllabus: syllabusResources.length,
     textbooks: textbooks.length,
     papers: papers.length,
-    questions: questions.results.length,
+    questions: activeQuestions.length,
     components: components.results.length,
     resources: mappedResources.length,
   };
   return {
-    subject: mapSubject(subject),
+    subject: { ...mapSubject(subject, transition.open), paperCount: counts.papers, questionCount: counts.questions },
     components: components.results.map(mapComponent),
     resources: mappedResources,
     syllabusResources,
     syllabus,
     textbooks,
     papers,
-    questions: questions.results.map(mapQuestion),
+    questions: activeQuestions.map(mapQuestion),
     counts,
     readiness: {
       syllabus: counts.syllabus > 0,
@@ -313,17 +334,9 @@ function chinaThresholdRows(rows, kind) {
   });
 }
 
-function officialCambridgeUrl(value) {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && url.hostname === "www.cambridgeinternational.org" ? url.href : "";
-  } catch {
-    return "";
-  }
-}
-
-async function getChinaComponentThresholds(db, subjectCode, year, season) {
-  const result = await db.prepare(`
+async function getChinaComponentThresholds(env, subjectCode, year, season) {
+  if (!mayShowChinaThresholds(subjectCode, year, season, env)) return { available: false, year, season };
+  const result = await env.DB.prepare(`
     SELECT resource.metadata
     FROM subject_resources resource
     JOIN exam_subjects subject ON subject.code = resource.subject_code
@@ -342,9 +355,9 @@ async function getChinaComponentThresholds(db, subjectCode, year, season) {
   if (!metadata) return { available: false, year, season };
   const componentThresholds = chinaThresholdRows(metadata.chinaComponentThresholds, "component");
   const optionThresholds = chinaThresholdRows(metadata.chinaOptionThresholds, "option");
-  const sourceUrl = officialCambridgeUrl(metadata.sourceUrl || metadata.downloadUrl);
-  const sourcePage = officialCambridgeUrl(metadata.sourcePage);
-  if ((!componentThresholds.length && !optionThresholds.length) || !sourceUrl) {
+  const sourceUrl = approvedExternalResourceUrl(metadata.sourceUrl || metadata.downloadUrl, env);
+  const sourcePage = approvedExternalResourceUrl(metadata.sourcePage, env);
+  if (!componentThresholds.length && !optionThresholds.length) {
     return { available: false, year, season };
   }
   return {
@@ -361,14 +374,15 @@ async function getChinaComponentThresholds(db, subjectCode, year, season) {
   };
 }
 
-function capabilities() {
+function capabilities(transition) {
   return {
-    catalog: { papers: true, structured: true, components: true, resources: true },
-    subjects: Object.fromEntries(Object.keys(SUBJECT_HUBS).map((code) => [code, subjectCapabilities(code)])),
+    catalog: { papers: transition.open, structured: transition.scopeGranted("practice"), components: true, resources: true },
+    subjects: Object.fromEntries(Object.keys(SUBJECT_HUBS).map((code) => [code, subjectCapabilities(code, transition.open)])),
   };
 }
 
-async function listPublishedPapers(db, subjectCode) {
+async function listPublishedPapers(db, subjectCode, transition) {
+  if (!transition.open) return [];
   const result = await db.prepare(`
     ${PAPER_SELECT}
     WHERE p.subject_code = ? AND p.status = 'published' AND s.active = 1
@@ -378,7 +392,8 @@ async function listPublishedPapers(db, subjectCode) {
       p.paper_number,
       p.variant
   `).bind(subjectCode).all();
-  return result.results.map(mapPaper);
+  return result.results.filter((row) => transition.anyPaperGranted(row.slug))
+    .map((row) => licensedPaper(mapPaper(row), transition));
 }
 
 async function getPublishedPaper(db, paperSlug) {
@@ -476,13 +491,13 @@ async function getQuestionReference(db, questionKey) {
   return reference;
 }
 
-async function getCurriculum(db) {
-  const subjects = await listPublishedSubjects(db);
+async function getCurriculum(db, transition) {
+  const subjects = await listPublishedSubjects(db, transition);
   const boards = {};
   for (const subject of subjects) {
     const board = subject.board || "CIE";
     boards[board] ||= {};
-    boards[board][`${subject.qualification} ${subject.name}`] = usesSubjectHub(subject.code)
+    boards[board][`${subject.qualification} ${subject.name}`] = !transition.unrestricted ? [] : usesSubjectHub(subject.code)
       ? subject.capabilities.structured ? ["Structured", "Practical"] : []
       : ["MCQ"];
   }
@@ -506,8 +521,9 @@ export async function handleReadApiRequest(request, env) {
   if (method !== "GET") return routeNotFound(request, url);
 
   try {
+    const transition = cambridgeTransition(env);
     if (url.pathname === "/api/catalog/subjects") {
-      return success(await listPublishedSubjects(env.DB), request.method);
+      return success(await listPublishedSubjects(env.DB, transition), request.method);
     }
 
     const chinaThresholdMatch = url.pathname.match(/^\/api\/catalog\/subjects\/([^/]+)\/china-thresholds$/);
@@ -522,7 +538,7 @@ export async function handleReadApiRequest(request, env) {
       if (year < 2000 || year > 2099) {
         return failure(400, "INVALID_INPUT", "Year must be between 2000 and 2099.", request.method);
       }
-      return success(await getChinaComponentThresholds(env.DB, subjectCode, year, season), request.method);
+      return success(await getChinaComponentThresholds(env, subjectCode, year, season), request.method);
     }
 
     const subjectOverviewMatch = url.pathname.match(/^\/api\/catalog\/subjects\/([^/]+)\/overview$/);
@@ -532,7 +548,7 @@ export async function handleReadApiRequest(request, env) {
       if (!/^\d{4}$/.test(subjectCode)) {
         return failure(400, "INVALID_INPUT", "Subject code must contain four digits.", request.method);
       }
-      const overview = await getSubjectOverview(env.DB, subjectCode);
+      const overview = await getSubjectOverview(env, subjectCode, transition);
       if (!overview) return failure(404, "SUBJECT_NOT_FOUND", "Subject not found.", request.method);
       return success(overview, request.method);
     }
@@ -548,12 +564,13 @@ export async function handleReadApiRequest(request, env) {
           request.method
         );
       }
-      return success(await listPublishedPapers(env.DB, subjectCode), request.method);
+      return success(await listPublishedPapers(env.DB, subjectCode, transition), request.method);
     }
 
     const paperQuestionsMatch = url.pathname.match(/^\/api\/catalog\/papers\/([^/]+)\/questions$/);
     if (paperQuestionsMatch) {
       const paperSlug = decodeURIComponent(paperQuestionsMatch[1]).toLowerCase();
+      if (!transition.paperGranted(paperSlug, "practice")) return retiredCambridgeResponse(request.method);
       const paper = await getPublishedPaper(env.DB, paperSlug);
       if (!paper) {
         return failure(404, "PAPER_NOT_FOUND", "Published paper not found.", request.method);
@@ -564,25 +581,28 @@ export async function handleReadApiRequest(request, env) {
     const paperMatch = url.pathname.match(/^\/api\/catalog\/papers\/([^/]+)$/);
     if (paperMatch) {
       const paperSlug = decodeURIComponent(paperMatch[1]).toLowerCase();
+      if (!transition.anyPaperGranted(paperSlug)) return retiredCambridgeResponse(request.method);
       const paper = await getPublishedPaper(env.DB, paperSlug);
       if (!paper) {
         return failure(404, "PAPER_NOT_FOUND", "Published paper not found.", request.method);
       }
-      return success(paper, request.method);
+      return success(licensedPaper(paper, transition), request.method);
     }
 
     const questionMatch = url.pathname.match(/^\/api\/questions\/([^/]+)$/);
     if (questionMatch) {
+      if (!transition.scopeGranted("practice")) return retiredCambridgeResponse(request.method);
       const questionKey = decodeURIComponent(questionMatch[1]);
       const reference = await getQuestionReference(env.DB, questionKey);
       if (!reference) {
         return failure(404, "QUESTION_NOT_FOUND", "Question not found.", request.method);
       }
+      if (!transition.paperGranted(reference.paperSlug, "practice")) return retiredCambridgeResponse(request.method);
       return success(reference, request.method);
     }
 
     if (url.pathname === "/api/meta/curriculum") {
-      return success(await getCurriculum(env.DB), request.method);
+      return success(await getCurriculum(env.DB, transition), request.method);
     }
 
     if (url.pathname === "/api/meta/storage") {
@@ -590,7 +610,7 @@ export async function handleReadApiRequest(request, env) {
     }
 
     if (url.pathname === "/api/meta/capabilities") {
-      return success(capabilities(), request.method);
+      return success(capabilities(transition), request.method);
     }
 
     return routeNotFound(request, url);

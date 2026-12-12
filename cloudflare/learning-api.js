@@ -9,6 +9,7 @@ import {
 } from "./auth-api.js";
 import { buildPaperBlueprint, buildBlueprintIssues } from "../shared/paper-blueprint.js";
 import { hasStructuredContent, questionType } from "../shared/structured-content.js";
+import { cambridgeTransition, retiredCambridgeResponse, retiredPracticeResult, retiredWrongLog } from "../shared/cambridge-transition.js";
 import { subjectCapabilities } from "./read-api.js";
 
 // Kept local until the shared question model is available in every Worker
@@ -113,7 +114,9 @@ function mapQuestion(row, includeAnswer = false) {
   return question;
 }
 
-function mapSession(row) {
+function mapSession(row, legacyAvailable = true) {
+  const storedResult = parseJson(row.result, null);
+  const storedQuestions = parseJson(row.generated_questions, []);
   return {
     paperId: row.id,
     userId: row.user_id,
@@ -128,10 +131,11 @@ function mapSession(row) {
       difficulty: row.difficulty || "",
       topics: parseJson(row.topics, []),
     },
-    questions: parseJson(row.generated_questions, []),
-    answers: parseJson(row.answers, null),
-    result: parseJson(row.result, null),
-    wrongLog: parseJson(row.wrong_log, null),
+    questions: legacyAvailable ? storedQuestions : [],
+    answers: legacyAvailable ? parseJson(row.answers, null) : null,
+    result: legacyAvailable ? storedResult : retiredPracticeResult(storedResult),
+    wrongLog: legacyAvailable ? parseJson(row.wrong_log, null) : retiredWrongLog(parseJson(row.wrong_log, null)),
+    ...(legacyAvailable ? {} : { sourceRetired: true, sourcePaperSlug: uniquePaperSlug(storedQuestions) }),
     fallbackApplied: Boolean(row.fallback_applied),
     createdAt: row.created_at,
     submittedAt: row.submitted_at,
@@ -140,22 +144,31 @@ function mapSession(row) {
   };
 }
 
-function mapNotebookEntry(row) {
+function uniquePaperSlug(questions) {
+  if (!Array.isArray(questions) || !questions.length) return null;
+  const slug = questions[0]?.paperSlug;
+  return typeof slug === "string" && /^[0-9]{4}_[msw][0-9]{2}_qp_[1-5][1-9][0-9]?$/i.test(slug)
+    && questions.every((question) => question?.paperSlug === slug) ? slug : null;
+}
+
+function mapNotebookEntry(row, legacyAvailable = true) {
+  const images = legacyAvailable ? parseJson(row.question_images, []) : [];
   return {
     id: row.id,
     userId: row.user_id,
-    questionKey: row.question_key,
+    questionKey: legacyAvailable ? row.question_key : "",
     board: row.board,
     subject: row.subject,
     paper: row.paper,
     topic: row.topic,
     year: row.year,
-    stem: row.stem,
-    hasQuestionImage: (() => { try { return JSON.parse(row.question_images || "[]").length > 0; } catch (_e) { return false; } })(),
-    answer: row.answer == null ? null : Number(row.answer),
-    answerText: row.answer_text,
-    lastSelected: row.last_selected == null ? null : Number(row.last_selected),
-    lastSelectedText: row.last_selected_text,
+    stem: legacyAvailable ? row.stem : "",
+    hasQuestionImage: Array.isArray(images) && images.length > 0,
+    answer: !legacyAvailable || row.answer == null ? null : Number(row.answer),
+    answerText: legacyAvailable ? row.answer_text : "",
+    lastSelected: !legacyAvailable || row.last_selected == null ? null : Number(row.last_selected),
+    lastSelectedText: legacyAvailable ? row.last_selected_text : "",
+    ...(legacyAvailable ? {} : { sourceRetired: true, wasAnswered: row.last_selected != null && row.last_selected >= 0 }),
     wrongCount: Number(row.wrong_count),
     firstWrongAt: row.first_wrong_at,
     lastWrongAt: row.last_wrong_at,
@@ -784,7 +797,7 @@ async function searchPaperBuilderQuestions(request, env) {
   };
 }
 
-function mapSavedPaper(row, items = null) {
+function mapSavedPaper(row, items = null, legacyAvailable = true) {
   const paper = {
     id: row.id,
     paperCode: row.paper_code,
@@ -796,8 +809,9 @@ function mapSavedPaper(row, items = null) {
     status: row.status,
     questionCount: Number(row.question_count),
     totalMarks: Number(row.total_marks),
-    settings: parseJson(row.settings, {}),
-    blueprint: parseJson(row.blueprint, {}),
+    settings: legacyAvailable ? parseJson(row.settings, {}) : {},
+    blueprint: legacyAvailable ? parseJson(row.blueprint, {}) : {},
+    ...(legacyAvailable ? {} : { sourceRetired: true }),
     parentPaperId: row.parent_paper_id || "",
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -826,8 +840,9 @@ async function getOwnedSavedPaperRow(db, userId, paperId) {
   return row;
 }
 
-async function loadSavedPaper(db, userId, paperId) {
+async function loadSavedPaper(db, userId, paperId, legacyAvailable = true) {
   const paper = await getOwnedSavedPaperRow(db, userId, paperId);
+  if (!legacyAvailable) return mapSavedPaper(paper, [], false);
   const rows = await db.prepare(`
     SELECT question.*,
       source.year AS exam_year,
@@ -1100,12 +1115,12 @@ async function createSavedPaper(request, env) {
   return persistSavedPaper(env.DB, user.id, value);
 }
 
-async function listSavedPapers(request, env) {
+async function listSavedPapers(request, env, legacyAvailable = true) {
   const { user } = await requireCurrentUser(request, env);
   const rows = await env.DB.prepare(`
     SELECT * FROM saved_papers WHERE user_id = ? ORDER BY updated_at DESC, created_at DESC
   `).bind(user.id).all();
-  return rows.results.map((row) => mapSavedPaper(row));
+  return rows.results.map((row) => mapSavedPaper(row, null, legacyAvailable));
 }
 
 async function updateSavedPaper(request, env, paperId) {
@@ -1353,7 +1368,7 @@ async function listCurriculumSubjects(db) {
   }));
 }
 
-async function listChapterCatalog(db, userId, version) {
+async function listChapterCatalog(db, userId, version, legacyAvailable = true) {
   const [chapterRows, sectionRows, mappingRows, poolRows, attemptRows, latestRows] = await Promise.all([
     db.prepare(`
       SELECT DISTINCT chapter.*
@@ -1381,7 +1396,7 @@ async function listChapterCatalog(db, userId, version) {
       WHERE syllabus_section.curriculum_version_id = ?
       ORDER BY syllabus_section.sort_order
     `).bind(version.id).all(),
-    db.prepare(`
+    legacyAvailable ? db.prepare(`
       SELECT mapping.coursebook_section_id,
         COUNT(DISTINCT COALESCE(NULLIF(mapping.similar_question_group, ''), mapping.question_id)) AS available_questions
       FROM question_section_mappings mapping
@@ -1393,7 +1408,7 @@ async function listChapterCatalog(db, userId, version) {
         AND question.active = 1 AND question.subject_code = ?
         ${questionYearFilter(version.subject_code)}
       GROUP BY mapping.coursebook_section_id
-    `).bind(version.id, version.subject_code).all(),
+    `).bind(version.id, version.subject_code).all() : { results: [] },
     db.prepare(`
       SELECT attempt.coursebook_section_id,
         SUM(CASE WHEN attempt.first_exposure = 1 THEN 1 ELSE 0 END) AS first_attempts,
@@ -1821,6 +1836,15 @@ export async function handleLearningApiRequest(request, env) {
     return new Response(null, { status: 204, headers: CORS_PREFLIGHT_HEADERS });
   }
   try {
+    const legacyAvailable = cambridgeTransition(env).unrestricted;
+    const legacyWork = (
+      /^\/api\/(?:papers|chapter-practice)\//.test(url.pathname)
+      || /^\/api\/users\/[^/]+\/notebook\/practice$/.test(url.pathname)
+      || /^\/api\/paper-builder\/(?:generate|questions|papers\/[^/]+\/equivalent)$/.test(url.pathname)
+      || request.method === "POST" && url.pathname === "/api/paper-builder/papers"
+      || request.method === "PATCH" && /^\/api\/paper-builder\/papers\/[^/]+$/.test(url.pathname)
+    );
+    if (!legacyAvailable && legacyWork) return retiredCambridgeResponse(request.method);
     if (request.method === "POST" && url.pathname === "/api/papers/generate") {
       return success(await generatePaper(request, env), request.method);
     }
@@ -1854,7 +1878,7 @@ export async function handleLearningApiRequest(request, env) {
       const rows = await env.DB.prepare(`
         SELECT * FROM practice_sessions WHERE user_id = ? ORDER BY created_at DESC LIMIT ?
       `).bind(userId, limit).all();
-      return success(rows.results.map(mapSession), request.method);
+      return success(rows.results.map((row) => mapSession(row, legacyAvailable)), request.method);
     }
     if (userPractices && request.method === "DELETE") {
       const userId = decodeURIComponent(userPractices[1]);
@@ -1880,7 +1904,7 @@ export async function handleLearningApiRequest(request, env) {
         LEFT JOIN question_bank question ON question.id = entry.question_key
         WHERE entry.user_id = ? ORDER BY entry.last_wrong_at DESC
       `).bind(userId).all();
-      return success(rows.results.map(mapNotebookEntry), request.method);
+      return success(rows.results.map((row) => mapNotebookEntry(row, legacyAvailable)), request.method);
     }
     const notebookPractice = url.pathname.match(/^\/api\/users\/([^/]+)\/notebook\/practice$/);
     if (notebookPractice && request.method === "POST") {
@@ -1938,7 +1962,7 @@ export async function handleLearningApiRequest(request, env) {
         SELECT * FROM wrong_notebook_entries WHERE id = ? AND user_id = ? LIMIT 1
       `).bind(entryId, userId).first();
       if (!row) throw new AuthError(404, "Wrong notebook entry not found.", "NOTEBOOK_ENTRY_NOT_FOUND");
-      return success(mapNotebookEntry(row), request.method);
+      return success(mapNotebookEntry(row, legacyAvailable), request.method);
     }
 
     if (request.method === "GET" && url.pathname === "/api/curriculum/subjects") {
@@ -1953,7 +1977,7 @@ export async function handleLearningApiRequest(request, env) {
       return success(await searchPaperBuilderQuestions(request, env), request.method);
     }
     if (url.pathname === "/api/paper-builder/papers" && request.method === "GET") {
-      return success(await listSavedPapers(request, env), request.method);
+      return success(await listSavedPapers(request, env, legacyAvailable), request.method);
     }
     if (url.pathname === "/api/paper-builder/papers" && request.method === "POST") {
       return success(await createSavedPaper(request, env), request.method, 201);
@@ -1962,7 +1986,7 @@ export async function handleLearningApiRequest(request, env) {
     if (savedPaper && request.method === "GET") {
       const { user } = await requireCurrentUser(request, env);
       return success(
-        await loadSavedPaper(env.DB, user.id, decodeURIComponent(savedPaper[1])),
+        await loadSavedPaper(env.DB, user.id, decodeURIComponent(savedPaper[1]), legacyAvailable),
         request.method
       );
     }
@@ -2005,7 +2029,7 @@ export async function handleLearningApiRequest(request, env) {
       const subjectCode = requireCurriculumCode(decodeURIComponent(chapters[1]));
       const version = await getCurriculumVersion(env.DB, subjectCode, url.searchParams.get("version") || "");
       if (!version) throw new AuthError(404, "Curriculum version not found.", "CURRICULUM_NOT_FOUND");
-      return success(await listChapterCatalog(env.DB, user.id, version), request.method);
+      return success(await listChapterCatalog(env.DB, user.id, version, legacyAvailable), request.method);
     }
     if (request.method === "POST" && url.pathname === "/api/chapter-practice/sessions") {
       return success(await createChapterPractice(request, env), request.method, 201);

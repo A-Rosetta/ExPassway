@@ -1,3 +1,4 @@
+import "./fixtures/pre-retirement-clock.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { Miniflare } from "miniflare";
@@ -32,7 +33,10 @@ try {
   await db.prepare("INSERT INTO users(id,display_name,role) VALUES ('admin','Archive Admin','admin')").run();
   await db.prepare("INSERT INTO exam_subjects(code,name,asset_key) VALUES ('0610','Biology','biology-0610')").run();
   const headers = { Authorization: `Bearer ${await issueToken()}` };
-  const env = { DB: db, CONTENT_BUCKET: bucket, AUTH_SECRET };
+  const env = {
+    DB: db, CONTENT_BUCKET: bucket, AUTH_SECRET, CAMBRIDGE_LEGACY_IMPORTS_ENABLED: "true",
+    SUBJECT_RESOURCE_RIGHTS: JSON.stringify({ downloads: archiveCodes.map((code) => `${code}-syllabus`) }),
+  };
   const call = async (handler, path, options = {}) => {
     const response = await handler(new Request(`https://expassway.test${path}`, options), env);
     return { response, payload: await response.clone().json().catch(() => null) };

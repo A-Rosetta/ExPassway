@@ -22,7 +22,7 @@
 
   function redirectAfterAuth() {
     const next = new URLSearchParams(location.search).get("next");
-    const destination = next && /^chat\.html(?:\?|$)/.test(next)
+    const destination = next && /^(?:chat|byod)\.html(?:\?|$)/.test(next)
       ? next
       : "../index.html";
     location.href = destination;

@@ -1,3 +1,4 @@
+import { cambridgeTransition, retiredCambridgeResponse } from "../shared/cambridge-transition.js";
 import {
   AuthError,
   failure,
@@ -633,6 +634,20 @@ export async function handleAdminApiRequest(request, env) {
   }
   try {
     const admin = await requireAdmin(request, env);
+    const legacyAvailable = cambridgeTransition(env).unrestricted;
+    if (request.method === "POST"
+      && /^\/api\/admin\/imports(?:\/dispatch|\/[^/]+\/(?:files|process|publish))?$/.test(url.pathname)
+      && !(env.CAMBRIDGE_LEGACY_IMPORTS_ENABLED === "true" && legacyAvailable)) {
+      throw new AuthError(409, "Cambridge past-paper imports and publication are paused.", "CAMBRIDGE_IMPORTS_PAUSED");
+    }
+    if (!legacyAvailable && request.method === "GET"
+      && /^\/api\/admin\/(?:curriculum\/mappings|question-hints|subjects\/\d{4}\/questions)$/.test(url.pathname)) {
+      return retiredCambridgeResponse(request.method);
+    }
+    if (request.method === "POST" && url.pathname === "/api/admin/question-hints/initialize"
+      && !(env.CAMBRIDGE_LEGACY_AI_APPROVED === "true" && legacyAvailable)) {
+      throw new AuthError(409, "Live hints for Cambridge past-paper questions are unavailable.", "LEGACY_AI_UNAVAILABLE");
+    }
     const platformResponse = await handleAdminPlatformRoute(request, env, admin);
     if (platformResponse) return platformResponse;
     if (request.method === "GET" && url.pathname === "/api/admin/records") {

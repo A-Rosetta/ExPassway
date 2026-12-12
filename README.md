@@ -37,24 +37,11 @@ The static frontend can also be opened directly for limited UI work, but same-or
 requests require Wrangler. The legacy IDE preview fallback uses `http://localhost:3002` when the
 site is served on port 8080 or opened through the file protocol.
 
-## Import CIE MCQ PDFs
+## Cambridge past-paper transition
 
-1. Sign in at `pages/login.html` with an administrator account.
-2. Open the administrator dashboard and register any new four-digit subject code.
-3. Upload complete Question Paper / Mark Scheme pairs.
-4. Run validation, review the report, and publish only when the job is validated.
-
-Supported official filenames include:
-
-```text
-0654_s25_qp_22.pdf
-0654_s25_ms_22.pdf
-0455_s25_qp_12.pdf
-0455_s25_ms_12.pdf
-```
-
-The scheduled importer is defined in `.github/workflows/cloudflare-pdf-import.yml`. It installs
-PyMuPDF, runs `backend/scripts/cie-mcq-import.py`, and publishes validated data through D1 and R2.
+Cambridge past-paper imports and publication are paused. See the [cutover runbook](docs/cambridge-cutover.md)
+for the temporary rights configuration, release rehearsal, cache invalidation, and GitHub handoff.
+Use the [remediation release guide](docs/remediation-release.md) for subject resources, BYOD, and competitions, and the [editorial workflow](docs/original-practice/README.md) for original content.
 
 ## Commands
 

@@ -1,0 +1,148 @@
+.original-shell {
+  max-width: 1020px;
+}
+
+.original-practice-page #originalBack {
+  white-space: nowrap;
+}
+
+.original-heading,
+.original-topic-header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+}
+
+.original-heading {
+  padding-bottom: 26px;
+  border-bottom: 1px solid var(--line);
+}
+
+.original-heading h1 {
+  margin: 0;
+  font-size: clamp(1.9rem, 4.8vw, 2.8rem);
+  line-height: 1.12;
+  letter-spacing: -.035em;
+}
+
+.original-heading #originalMeta {
+  margin: 12px 0 0;
+}
+
+.original-heading #originalMeta:empty,
+.original-shell [hidden] {
+  display: none;
+}
+
+.original-topic-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 12px 20px;
+}
+
+.original-topic-index a {
+  text-decoration: none;
+}
+
+.original-topic {
+  padding-block: 24px 34px;
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: 96px;
+}
+
+.original-topic-header h2 {
+  margin: 0;
+  font-size: clamp(1.35rem, 3.2vw, 1.8rem);
+  letter-spacing: -.02em;
+}
+
+.original-note {
+  max-width: 75ch;
+  margin-block: 16px 24px;
+  padding-inline-start: 16px;
+  border-inline-start: 3px solid var(--accent);
+  line-height: 1.6;
+  scroll-margin-top: 130px;
+}
+
+.original-note h3,
+.original-question h3 {
+  font-size: 1.06rem;
+  margin: 0 0 10px;
+}
+
+.original-note p {
+  margin: 8px 0;
+}
+
+.original-question {
+  margin-block: 12px;
+  padding: clamp(16px, 3vw, 24px);
+}
+
+.original-question .practice-image {
+  width: min(100%, 560px);
+}
+
+.original-question .practice-choice-options {
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+
+.original-question .practice-choice-option {
+  padding: 8px 12px;
+  justify-content: start;
+  font-weight: 500;
+}
+
+.original-question fieldset > legend {
+  margin: 4px 0 10px;
+  font-weight: 650;
+}
+
+.original-question .practice-answer-part {
+  display: block;
+}
+
+.original-question .practice-answer-part textarea {
+  min-height: 90px;
+}
+
+.original-prompt {
+  display: block;
+}
+
+.original-question .practice-part-feedback .practice-content-code {
+  margin-block: 8px 12px;
+}
+
+.original-rubric {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+}
+
+.original-rubric label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  line-height: 1.5;
+}
+
+.original-rubric input {
+  flex: 0 0 auto;
+  accent-color: var(--accent);
+}
+
+.original-review-meta {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: .86rem;
+  overflow-wrap: anywhere;
+}

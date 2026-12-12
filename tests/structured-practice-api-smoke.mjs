@@ -1,3 +1,4 @@
+import "./fixtures/pre-retirement-clock.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { Miniflare } from "miniflare";
@@ -68,7 +69,7 @@ try {
   ]);
   await bucket.put(`${assetBase}/q01-01.png`, png, { httpMetadata: { contentType: "image/png" } });
   await bucket.put(`${assetBase}/q01-ms-01.png`, png, { httpMetadata: { contentType: "image/png" } });
-  const env = { DB: db, CONTENT_BUCKET: bucket, AUTH_SECRET, OPENAI_API_KEY: "fixture-secret-never-returned", OPENAI_API_BASE_URL: "https://mock-openai.test" };
+  const env = { DB: db, CONTENT_BUCKET: bucket, AUTH_SECRET, OPENAI_API_KEY: "fixture-secret-never-returned", OPENAI_API_BASE_URL: "https://mock-openai.test", CAMBRIDGE_LEGACY_AI_APPROVED: "true" };
   const headers = { Authorization: `Bearer ${await token("student")}`, "Content-Type": "application/json" };
   const otherHeaders = { ...headers, Authorization: `Bearer ${await token("other")}` };
   const call = async (path, options = {}, customEnv = env, handler = handleStructuredPracticeRequest) => {

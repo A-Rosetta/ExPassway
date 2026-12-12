@@ -1,6 +1,7 @@
 import { AuthError, mapUser, readJsonBody, success } from "./auth-api.js";
 import { dispatchImportWorkflow, writeAudit } from "./admin-support.js";
 import { generateQuestionHintsForAdmin } from "./question-hints.js";
+import { cambridgeTransition, retiredPracticeResult, retiredWrongLog } from "../shared/cambridge-transition.js";
 
 const HINT_PROMPT_VERSION = "igcse-progressive-v1";
 
@@ -187,7 +188,7 @@ async function notifyDeletedUserConversations(db, env, conversations) {
   }
 }
 
-async function userHistory(db, userId) {
+async function userHistory(db, userId, legacyAvailable) {
   const user = await db.prepare("SELECT * FROM users WHERE id = ? LIMIT 1").bind(userId).first();
   if (!user) throw new AuthError(404, "User not found.", "USER_NOT_FOUND");
   const [summary, practices, attempts, notebook, threads, posts, mute] = await Promise.all([
@@ -219,19 +220,34 @@ async function userHistory(db, userId) {
       notebookCount: Number(summary.notebook_count || 0),
       lastAttemptedAt: summary.last_attempted_at || null,
     },
-    practices: practices.results.map((row) => ({
+    practices: practices.results.map((row) => legacyAvailable ? {
       ...row,
       topics: parseJson(row.topics, []),
       generated_questions: parseJson(row.generated_questions, []),
       answers: parseJson(row.answers, null),
       result: parseJson(row.result, null),
       wrong_log: parseJson(row.wrong_log, null),
-    })),
-    attempts: attempts.results,
-    notebook: notebook.results,
+    } : redactPracticeSnapshot(row)),
+    attempts: legacyAvailable ? attempts.results : attempts.results.map((row) => ({ ...row, stem: "" })),
+    notebook: legacyAvailable ? notebook.results : notebook.results.map(redactNotebookSnapshot),
     discussions: { threads: threads.results, posts: posts.results },
     mute: mute ? { ...mute, active: new Date(mute.muted_until).getTime() > Date.now() } : null,
   };
+}
+
+function redactPracticeSnapshot(row) {
+  return {
+    ...row,
+    topics: parseJson(row.topics, []),
+    generated_questions: [],
+    answers: null,
+    result: retiredPracticeResult(parseJson(row.result, null)),
+    wrong_log: retiredWrongLog(parseJson(row.wrong_log, null)),
+  };
+}
+
+function redactNotebookSnapshot(row) {
+  return { ...row, stem: "", answer: null, answer_text: "", last_selected: null, last_selected_text: "" };
 }
 
 async function aiSettings(request, env, admin) {
@@ -329,7 +345,7 @@ export async function handleAdminPlatformRoute(request, env, admin) {
 
   const history = url.pathname.match(/^\/api\/admin\/users\/([^/]+)\/history$/);
   if (history && request.method === "GET") {
-    return success(await userHistory(env.DB, decodeURIComponent(history[1])), request.method);
+    return success(await userHistory(env.DB, decodeURIComponent(history[1]), cambridgeTransition(env).unrestricted), request.method);
   }
 
   const deleteUser = url.pathname.match(/^\/api\/admin\/users\/([^/]+)$/);
@@ -448,7 +464,11 @@ export async function handleAdminPlatformRoute(request, env, admin) {
   if (url.pathname === "/api/admin/exports" && request.method === "GET") {
     const dataset = String(url.searchParams.get("dataset") || "users");
     const format = String(url.searchParams.get("format") || "json");
-    const rows = await exportRows(env.DB, dataset);
+    let rows = await exportRows(env.DB, dataset);
+    if (!cambridgeTransition(env).unrestricted) {
+      if (dataset === "practices") rows = rows.map(redactPracticeSnapshot);
+      if (dataset === "notebook") rows = rows.map(redactNotebookSnapshot);
+    }
     await writeAudit(env.DB, admin.id, "data.export", "dataset", dataset, { format, rowCount: rows.length });
     if (format === "json") return success({ dataset, exportedAt: new Date().toISOString(), rows }, request.method);
     if (format !== "csv") throw new AuthError(400, "Export format must be json or csv.", "INVALID_INPUT");

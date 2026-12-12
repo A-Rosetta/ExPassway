@@ -19,6 +19,7 @@ const state = {
   subject: { code: subjectCode, board: "CIE", qualification: "AS & A Level", ...(subjectHubDefinition(subjectCode) || { name: "Subject", nameZh: "科目" }) },
   components: [], resources: [], syllabus: [], syllabusResources: [], textbooks: [], papers: [], questions: [], counts: {}, readiness: {},
   filters: { year: "", season: "", paperNumber: "" }, status: "", statusVars: {}, failed: false,
+  legacyPapersAvailable: true,
   openSessions: new Set(), openResourceSections: new Set(),
 };
 const localized = (item, fallback = "") => getLanguage() === "zh-CN"
@@ -46,7 +47,7 @@ function directory(target, entries, depth = 0) {
     details.appendChild(make("summary", "", title));
     const children = make("div", "tree-children");
     if (entry.syllabusSectionIds?.length) children.appendChild(make("p", "subject-muted", t("subjectMappedSections", { count: entry.syllabusSectionIds.length })));
-    if (list(entry.syllabusSectionIds).length && entry.id) {
+    if (state.legacyPapersAvailable && list(entry.syllabusSectionIds).length && entry.id) {
       const link = make("a", "btn-secondary", t("subjectSectionQuestions"));
       link.href = `./paper-builder.html?subject=${encodeURIComponent(subjectCode)}&sectionId=${encodeURIComponent(entry.id)}`;
       children.appendChild(link);
@@ -74,7 +75,11 @@ function renderResources(kind, targetId, titleKey, bodyKey, resources = state[ki
   const target = el(targetId); if (!resources.length) return empty(target, titleKey, bodyKey);
   target.replaceChildren(...resources.map((resource) => {
     const card = make("article", "book-card"); card.appendChild(make("h3", "", localized(resource)));
-    if (resource.version) card.appendChild(make("p", "book-meta", resource.version));
+    const years = [resource.examYearStart, resource.examYearEnd].filter(Boolean);
+    if (resource.version || years.length) {
+      const details = [resource.version, [...new Set(years)].join("–")].filter(Boolean);
+      card.appendChild(make("p", "book-meta", details.join(" · ")));
+    }
     if (resource.metadata?.linkOnly) {
       const metadata = resource.metadata;
       const authors = Array.isArray(metadata.authors) ? metadata.authors.join(", ") : metadata.authors;
@@ -82,23 +87,8 @@ function renderResources(kind, targetId, titleKey, bodyKey, resources = state[ki
       if (metadata.isbn) card.appendChild(make("p", "book-meta", `ISBN ${metadata.isbn}`));
       if (metadata.compatibilityNote) card.appendChild(make("p", "subject-muted", metadata.compatibilityNote));
       card.appendChild(make("p", "subject-muted", t("subjectTextbookAccess")));
-      const links = list(metadata.externalLinks);
-      if (metadata.sourceUrl && !links.some((source) => source?.url === metadata.sourceUrl)) {
-        links.unshift({ title: "Cambridge official published resources", titleZh: "Cambridge 官方教材目录", url: metadata.sourceUrl });
-      }
-      list(links).forEach((source) => {
-        let url;
-        try { url = new URL(source.url); if (url.protocol !== "https:") return; } catch { return; }
-        const link = make("a", "btn-secondary", localized(source, t("subjectTextbookPublisher")));
-        link.href = url.href; link.target = "_blank"; link.rel = "noopener noreferrer"; card.appendChild(link);
-      });
-    } else if (resource.id) {
-      const button = make("button", "btn-secondary", t("subjectDownloadResource")); button.type = "button";
-      button.addEventListener("click", () => resourceDownload(resource, button)); card.appendChild(button);
-      if (resource.mimeType === "application/pdf" || resource.mimeType?.startsWith("image/") || resource.mimeType === "text/plain") {
-        const open = make("button", "btn-secondary", t("subjectOpenResource")); open.type = "button"; open.addEventListener("click", () => resourceDownload(resource, open, true)); card.appendChild(open);
-      }
     }
+    addResourceActions(card, resource);
     const entries = resource.metadata?.directory || resource.chapters || resource.metadata?.sections;
     if (entries?.length) { const tree = make("div", "tree resource-directory"); tree.appendChild(make("h4", "", t("subjectDirectory"))); directory(tree, entries); card.appendChild(tree); }
     else if (!resource.metadata?.linkOnly) card.appendChild(make("p", "subject-muted", t("subjectDirectoryPending")));
@@ -116,8 +106,11 @@ function renderComponents() {
   }); target.appendChild(grid);
 }
 function renderReadiness() {
-  el("subjectReadiness").replaceChildren(...[["syllabus", "subjectSyllabus"], ["textbooks", "subjectTextbooks"], ["papers", "subjectPapers"]].map(([key, label]) => {
-    const count = Number(state.counts[key] ?? state[key].length) || 0; const item = make("div", `readiness-item${count ? " is-ready" : ""}`);
+  const sections = [["syllabus", "subjectSyllabus"], ["textbooks", "subjectTextbooks"]];
+  if (state.legacyPapersAvailable) sections.push(["papers", "subjectPapers"]);
+  el("subjectReadiness").replaceChildren(...sections.map(([key, label]) => {
+    const entries = key === "syllabus" ? state.syllabusResources : state[key];
+    const count = Number(state.counts[key] ?? entries.length) || 0; const item = make("div", `readiness-item${count ? " is-ready" : ""}`);
     item.append(make("strong", "", count), make("span", "", t(label))); return item;
   }));
 }
@@ -233,7 +226,20 @@ function sessionCard(session) {
   card.appendChild(body); return card;
 }
 function addResourceActions(target, resource) {
-  if ((resource.mimeType || resource.contentType) === "application/pdf") {
+  list(resource.metadata?.externalLinks).forEach((source) => {
+    let url;
+    try { url = new URL(source.url); if (url.protocol !== "https:") return; } catch { return; }
+    const link = make("a", "btn-secondary", localized(source, t("subjectTextbookPublisher")));
+    link.href = url.href; link.target = "_blank"; link.rel = "noopener noreferrer"; target.appendChild(link);
+  });
+  if (!resource.downloadUrl) {
+    if (!list(resource.metadata?.externalLinks).length && resourceCategory(resource) !== "gt") {
+      target.appendChild(make("p", "subject-muted", t("subjectResourceReferenceOnly")));
+    }
+    return;
+  }
+  const mimeType = resource.mimeType || resource.contentType;
+  if (mimeType === "application/pdf" || mimeType?.startsWith("image/") || mimeType === "text/plain") {
     const open = make("button", "btn-secondary", t("subjectOpenResource")); open.type = "button"; open.addEventListener("click", () => resourceDownload(resource, open, true)); target.appendChild(open);
   }
   const download = make("button", "btn-secondary", t("subjectDownloadResource")); download.type = "button"; download.addEventListener("click", () => resourceDownload(resource, download)); target.appendChild(download);
@@ -309,43 +315,78 @@ function renderSyllabus() {
     renderResources(null, "subjectAdditionalResources", "", "", additional);
   }
 }
+function renderThresholdDirectory() {
+  const target = el("thresholdsView");
+  const thresholds = examSessions().sessions.flatMap((session) => session.resources
+    .filter((resource) => resourceCategory(resource) === "gt")
+    .map((resource) => ({ resource, session })));
+  if (!thresholds.length) return empty(target, "subjectThresholdsEmptyTitle", "subjectThresholdsEmptyBody");
+  const cards = thresholds.map(({ resource, session }) => {
+    const card = make("article", "book-card");
+    card.append(make("h3", "", localized(resource)), make("p", "book-meta", `${seasonLabel(session.season)} ${session.year} · ${subjectCode}`));
+    addResourceActions(card, resource);
+    renderThresholds(card, resource);
+    return card;
+  });
+  const results = make("div", "book-list"); results.append(...cards);
+  target.replaceChildren(make("h2", "", t("subjectGradeThresholds")), results);
+}
 function renderAll() {
   applyPage(); const name = localized(state.subject); el("subjectTitle").textContent = name;
   el("subjectEyebrow").textContent = `${state.subject.board} · ${state.subject.qualification} · ${subjectCode}`;
-  el("subjectSubtitle").textContent = t(state.subject.capabilities?.onlinePractice ? "subjectHubSubtitle" : "subjectArchiveSubtitle", { subject: name, code: subjectCode }); document.title = `${name} · ${t("subjectHubTitle")}`;
+  const subtitle = state.legacyPapersAvailable
+    ? (state.subject.capabilities?.onlinePractice ? "subjectHubSubtitle" : "subjectArchiveSubtitle")
+    : "subjectStudySubtitle";
+  el("subjectSubtitle").textContent = t(subtitle, { subject: name, code: subjectCode }); document.title = `${name} · ${t("subjectHubTitle")}`;
   const builderReady = state.readiness.manualPaperBuilder === true && state.questions.some((question) => !/_qp_4[1-9]$/.test(question.paperSlug || ""));
   const builder = el("subjectBuilder"); builder.classList.toggle("is-disabled", !builderReady); builder.setAttribute("aria-disabled", String(!builderReady));
-  builder.closest(".subject-toolbar").hidden = state.subject.capabilities?.manualPaperBuilder === false;
+  builder.hidden = !state.legacyPapersAvailable || state.subject.capabilities?.manualPaperBuilder === false;
   if (builderReady) builder.href = `./paper-builder.html?subject=${encodeURIComponent(subjectCode)}`; else builder.removeAttribute("href");
   builder.title = t(builderReady ? "subjectBuilder" : "subjectBuilderPending"); el("subjectLanguage").textContent = getLanguage() === "en" ? "中文" : "EN";
-  renderReadiness(); renderComponents(); renderSyllabus(); renderResources("textbooks", "textbooksView", "subjectTextbooksEmptyTitle", "subjectTextbooksEmptyBody"); renderPapers();
+  el("papersTab").hidden = !state.legacyPapersAvailable;
+  renderReadiness(); renderComponents(); renderSyllabus(); renderResources("textbooks", "textbooksView", "subjectTextbooksEmptyTitle", "subjectTextbooksEmptyBody"); renderThresholdDirectory();
+  if (state.legacyPapersAvailable) renderPapers();
+  else el("papersView").replaceChildren();
   status(state.status, state.statusVars, state.failed);
 }
 function setup() {
   document.querySelectorAll(".subject-tab").forEach((tab, index) => {
     tab.type = "button"; tab.tabIndex = index ? -1 : 0; tab.id = `${tab.dataset.view}Tab`; tab.setAttribute("aria-controls", `${tab.dataset.view}View`); el(`${tab.dataset.view}View`).setAttribute("aria-labelledby", tab.id);
     tab.addEventListener("click", () => { document.querySelectorAll(".subject-tab").forEach((item) => { item.classList.toggle("is-active", item === tab); item.setAttribute("aria-selected", String(item === tab)); item.tabIndex = item === tab ? 0 : -1; }); document.querySelectorAll(".subject-view").forEach((panel) => { panel.hidden = panel.id !== `${tab.dataset.view}View`; }); });
-    tab.addEventListener("keydown", (event) => { if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return; event.preventDefault(); const tabs = [...document.querySelectorAll(".subject-tab")]; const current = tabs.indexOf(tab); const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (current + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length; tabs[next].click(); tabs[next].focus(); });
+    tab.addEventListener("keydown", (event) => { if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return; event.preventDefault(); const tabs = [...document.querySelectorAll(".subject-tab:not([hidden])")]; const current = tabs.indexOf(tab); const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (current + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length; tabs[next].click(); tabs[next].focus(); });
   });
+  const original = el("subjectOriginalPractice");
+  original.hidden = !["0625", "9618"].includes(subjectCode);
+  if (!original.hidden) original.href = `./original-practice.html?subject=${subjectCode}`;
   el("subjectLanguage").addEventListener("click", () => { setLanguage(getLanguage() === "en" ? "zh-CN" : "en"); renderAll(); });
   el("closeQuestion").addEventListener("click", () => el("questionDialog").close()); el("questionDialog").addEventListener("click", (event) => { if (event.target === event.currentTarget) event.currentTarget.close(); });
 }
 async function init() {
   if (!token) { location.href = "./login.html"; return; } setup(); status("subjectLoading"); renderAll();
   try {
-    await api.getCurrentUser(token); const data = await api.getCatalogSubjectOverview(subjectCode, token); state.subject = { ...state.subject, ...data.subject };
+    await api.getCurrentUser(token);
+    const [data, transition, byod] = await Promise.all([
+      api.getCatalogSubjectOverview(subjectCode, token),
+      api.getCambridgeTransition().catch(() => null),
+      api.getByodStatus(token).catch(() => null),
+    ]);
+    state.legacyPapersAvailable = transition?.legacyPapersAvailable !== false;
+    el("subjectByod").hidden = byod?.available !== true;
+    state.subject = { ...state.subject, ...data.subject };
     state.components = list(data.components); state.resources = list(data.resources); state.syllabus = list(data.syllabus); state.syllabusResources = list(data.syllabusResources).length ? data.syllabusResources : state.resources.filter((resource) => resource.kind === "syllabus"); state.textbooks = list(data.textbooks).length ? data.textbooks : state.resources.filter((resource) => resource.kind === "textbook"); state.readiness = data.readiness || {};
-    state.questions = list(data.questions); state.counts = data.counts || {}; state.papers = list(data.papers); if (!state.papers.length) state.papers = list(await api.getCatalogPapers(subjectCode)); status("");
+    state.questions = list(data.questions); state.counts = data.counts || {}; state.papers = list(data.papers); if (state.legacyPapersAvailable && !state.papers.length) state.papers = list(await api.getCatalogPapers(subjectCode)); status("");
+    if (!state.legacyPapersAvailable && requestedView === "papers") status("subjectRetiredPapers");
     if (requestedView === "papers") {
       const paper = state.papers.find((item) => item.slug === requestedPaper);
       if (paper) { state.filters.year = String(paper.year); state.openSessions.add(`${paper.year}-${examSeason(paper.season)}`); }
     }
   } catch (error) { if (unauthorized(error)) return; state.failed = true; status("subjectLoadFailed", { message: error.message }, true); }
   renderAll();
-  if (requestedView === "papers") {
+  if (state.legacyPapersAvailable && requestedView === "papers") {
     document.querySelector('.subject-tab[data-view="papers"]')?.click();
     const sourceCard = [...document.querySelectorAll(".paper-card")].find((card) => card.dataset.paperSlug === requestedPaper);
     sourceCard?.scrollIntoView({ block: "center" });
   }
+  if (requestedView === "thresholds") el("thresholdsTab").click();
 }
 init();

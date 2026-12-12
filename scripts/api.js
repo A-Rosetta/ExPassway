@@ -129,6 +129,12 @@
     async getStorageMode() {
       return request("/api/meta/storage");
     },
+    async getCambridgeTransition() {
+      return request("/api/meta/cambridge-transition");
+    },
+    async getByodStatus(token = currentToken()) {
+      return request("/api/byod/status", { token });
+    },
     async getCatalogSubjects() {
       return request("/api/catalog/subjects");
     },
@@ -593,6 +599,9 @@
       });
       const query = params.toString();
       return request(`/api/discussions${query ? `?${query}` : ""}`, { token });
+    },
+    async getCompetitionResources() {
+      return request("/api/discussions/competition-resources");
     },
     async createDiscussion(token, input) {
       return request("/api/discussions", {

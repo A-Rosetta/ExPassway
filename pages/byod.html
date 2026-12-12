@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Private document study · ExpAssWay</title>
+  <script src="../scripts/theme-init.js?v=20260730-1"></script>
+  <link rel="stylesheet" href="../assets/styles.css?v=20261005-2" />
+  <link rel="stylesheet" href="../assets/site-design.css?v=20261006-2" />
+  <link rel="stylesheet" href="../assets/byod.css" />
+</head>
+<body class="student-ui site-ui byod-page">
+  <header class="site-topbar">
+    <div class="site-topbar__inner">
+      <a class="home-brand" href="../index.html"><span class="home-brand__mark" aria-hidden="true">E</span>ExpAssWay</a>
+      <nav class="site-header-controls" aria-label="Site controls">
+        <button class="btn-secondary" type="button" data-language-toggle>中文</button>
+        <button id="themeToggle" class="btn-secondary" type="button" data-i18n-title="subjectTheme"></button>
+      </nav>
+    </div>
+  </header>
+  <main class="byod-shell">
+    <section class="byod-intro" aria-labelledby="byodTitle">
+      <h1 id="byodTitle" data-byod="title">Private document study</h1>
+      <p data-byod="intro">Select one question for a hint, an explanation and an AI reference answer. Your original file stays in your browser.</p>
+    </section>
+    <p id="byodStatus" class="byod-status" role="status" aria-live="polite">Checking access…</p>
+    <a id="byodSignIn" class="byod-sign-in" href="login.html?next=byod.html" data-byod="signIn" hidden>Sign in</a>
+    <form id="byodForm" class="byod-grid" hidden>
+      <div class="byod-card">
+        <h2 data-byod="selectHeading">Select a question</h2>
+        <label class="byod-field">
+          <span data-byod="fileLabel">PDF, PNG or JPEG</span>
+          <input id="byodFile" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" aria-describedby="byodFileHelp" />
+        </label>
+        <p id="byodFileHelp" class="byod-muted" data-byod="fileHelp">PDF up to 24 MB. PNG or JPEG up to 12 MB. Use a document with no personal information in the selection.</p>
+        <div id="byodPreview" hidden>
+          <label id="byodPageField" class="byod-field" hidden>
+            <span data-byod="pageLabel">PDF page</span>
+            <select id="byodPage"></select>
+          </label>
+          <div id="byodSelectionPanel">
+            <p class="byod-muted" id="byodCropHelp" data-byod="cropHelp">Drag around one question, or use the crop controls. Include any diagrams and all information needed to solve it.</p>
+            <div id="byodCanvasWrap" class="byod-canvas" aria-hidden="true">
+              <canvas id="byodCanvas"></canvas>
+              <div id="byodCropBox" class="byod-crop-box" hidden></div>
+            </div>
+            <details class="byod-crop-controls">
+              <summary data-byod="cropControls">Adjust the crop using percentages</summary>
+              <div class="byod-crop-fields">
+                <label><span data-byod="left">Left</span><input id="byodLeft" type="number" min="0" max="99" step="0.1" value="0" /></label>
+                <label><span data-byod="top">Top</span><input id="byodTop" type="number" min="0" max="99" step="0.1" value="0" /></label>
+                <label><span data-byod="right">Right</span><input id="byodRight" type="number" min="1" max="100" step="0.1" value="100" /></label>
+                <label><span data-byod="bottom">Bottom</span><input id="byodBottom" type="number" min="1" max="100" step="0.1" value="100" /></label>
+              </div>
+              <button id="byodApplyCrop" type="button" class="btn-secondary" data-byod="applyCrop">Apply crop</button>
+            </details>
+            <button id="byodFull" type="button" class="btn-secondary" data-byod="full">Use whole preview</button>
+          </div>
+        </div>
+      </div>
+      <div class="byod-card">
+        <h2 data-byod="assistHeading">Get help</h2>
+        <label class="byod-field">
+          <span data-byod="rightsLabel">Permission to use the material</span>
+          <select id="byodRights" required>
+            <option value="" data-byod="chooseRights">Select an option</option>
+            <option value="own-work" data-byod="ownWork">I created the material myself</option>
+            <option value="ai-permission" data-byod="approvedWork">I have explicit permission for this site and its provider to process it with AI</option>
+          </select>
+        </label>
+        <p class="byod-muted" data-byod="rightsHelp">This pilot excludes Cambridge exam papers, mark schemes and excerpts. When you submit, only the selected image is sent to the study assistant.</p>
+        <div class="byod-actions">
+          <button id="byodSubmit" class="btn" type="submit" data-byod="submit" disabled>Get a hint</button>
+          <button id="byodClear" class="btn-secondary" type="button" data-byod="clear">Clear document and result</button>
+        </div>
+        <section id="byodResult" class="byod-result" aria-live="polite" hidden>
+          <h3 data-byod="hint">Hint</h3>
+          <p id="byodHint"></p>
+          <details id="byodStepsBox">
+            <summary data-byod="steps">Show the steps</summary>
+            <ol id="byodSteps"></ol>
+          </details>
+          <details id="byodAnswerBox">
+            <summary data-byod="answer">Show the AI reference answer</summary>
+            <p id="byodAnswer"></p>
+          </details>
+        </section>
+      </div>
+    </form>
+  </main>
+  <script src="../scripts/i18n.js?v=20261006-2"></script>
+  <script src="../scripts/site-ui.js?v=20261006-8"></script>
+  <script src="../scripts/byod.js" defer></script>
+</body>
+</html>

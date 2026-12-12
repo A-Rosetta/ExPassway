@@ -1,4 +1,5 @@
-(function () {
+(async function () {
+  if (!await window.ALevelCambridgeTransition.start()) return;
   const USER_ID_KEY = "alevel.userId";
   const PRACTICE_KEY = "alevel.notebookPractice";
   const { t, applyPage } = window.ALevelI18n;

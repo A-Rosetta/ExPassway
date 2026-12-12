@@ -144,6 +144,13 @@ const bulkDownloadRoot = typeof window !== "undefined" ? window : globalThis;
   }
 
   async function downloadAllSubjects(api, onProgress = () => {}) {
+    async function requireAvailable() {
+      const response = await fetch("/api/meta/cambridge-transition", { cache: "no-store" });
+      if (!response.ok || !(await response.json())?.data?.legacyPracticeAvailable) {
+        throw new Error("The Cambridge past-paper export is unavailable.");
+      }
+    }
+    await requireAvailable();
     const subjects = await api.getCatalogSubjects();
     const grouped = [];
     const failures = [];
@@ -179,6 +186,7 @@ const bulkDownloadRoot = typeof window !== "undefined" ? window : globalThis;
     const manifest = JSON.parse(manifestEntry.data);
     manifest.failedImages = failures;
     manifestEntry.data = JSON.stringify(manifest, null, 2);
+    await requireAvailable();
     return { blob: createZip(built.entries), manifest };
   }
 

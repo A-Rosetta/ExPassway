@@ -405,6 +405,10 @@ async function publishJob(job, workDirectory) {
 }
 
 async function main() {
+  if (process.env.CAMBRIDGE_LEGACY_IMPORTS_ENABLED !== "true") {
+    console.log("Cambridge past-paper imports and publication are paused.");
+    return;
+  }
   const requestedAction = argument("--action", "auto");
   const requestedJobId = argument("--job-id");
   if (!VALID_ACTIONS.has(requestedAction)) throw new Error("action must be auto, process, or publish");

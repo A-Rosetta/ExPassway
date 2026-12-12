@@ -1,3 +1,4 @@
+import "./fixtures/pre-retirement-clock.mjs";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { Miniflare } from "miniflare";
@@ -125,9 +126,15 @@ try {
     GITHUB_ACTIONS_TOKEN: "test-github-token",
     SUPABASE_URL: "https://supabase.test",
     SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key",
+    CAMBRIDGE_LEGACY_IMPORTS_ENABLED: "true",
+    CAMBRIDGE_LEGACY_AI_APPROVED: "true",
   };
   const adminToken = await issueToken(admin);
   const studentToken = await issueToken(student);
+
+  const paused = await api({ ...env, CAMBRIDGE_LEGACY_IMPORTS_ENABLED: undefined }, adminToken, "/api/admin/imports", { method: "POST" });
+  assert.equal(paused.response.status, 409);
+  assert.equal(paused.payload.error.code, "CAMBRIDGE_IMPORTS_PAUSED");
 
   {
     const forbidden = await api(env, studentToken, "/api/admin/records");

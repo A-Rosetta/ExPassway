@@ -1,12 +1,19 @@
 import { handleAdminApiRequest } from "./admin-api.js";
 import { handleAuthApiRequest } from "./auth-api.js";
+import { handleByodRequest } from "./byod-api.js";
 import { handleCommunityApiRequest, handleCommunityImageRequest } from "./community-api.js";
 import { handleContentRequest, handleQuestionHintRequest } from "./content-api.js";
 import { cleanupChatData, handleChatApiRequest, handleChatWebSocketRequest } from "./chat-api.js";
 import { ChatRoom } from "./chat-room.js";
 import { handleLearningApiRequest } from "./learning-api.js";
+import { handleOriginalPracticeRequest } from "./original-practice-api.js";
 import { handleReadApiRequest } from "./read-api.js";
 import { handleStructuredPracticeRequest } from "./structured-practice-api.js";
+import {
+  cambridgeTransition,
+  legacyAssetRequest,
+  retiredCambridgeResponse,
+} from "../shared/cambridge-transition.js";
 
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
@@ -29,6 +36,8 @@ const CONTENT_SECURITY_POLICY = [
 
 function defaultCacheControl(request, response) {
   const url = new URL(request.url);
+  if (legacyAssetRequest(url.pathname)) return "private, no-store";
+  if (url.pathname.startsWith("/api/byod/") || url.pathname.startsWith("/api/original-practice/")) return "private, no-store";
   if (url.pathname.startsWith("/api/content/resources/")
     || /^\/api\/catalog\/(?:resources\/|subjects\/\d{4}\/resources\/)/.test(url.pathname)) {
     return "private, no-store";
@@ -79,8 +88,38 @@ async function routeRequest(request, env) {
     return Response.redirect(url.toString(), 308);
   }
 
+  const examAsset = legacyAssetRequest(url.pathname);
+  if (examAsset) {
+    const transition = cambridgeTransition(env);
+    const allowed = examAsset.staticPath
+      ? transition.staticGranted(examAsset.staticPath)
+      : transition.paperGranted(examAsset.paperSlug, examAsset.use);
+    if (!allowed) return retiredCambridgeResponse(request.method);
+  }
+
+  if (url.pathname === "/api/meta/cambridge-transition" && ["GET", "HEAD"].includes(request.method)) {
+    const transition = cambridgeTransition(env);
+    const payload = {
+      legacyPapersAvailable: transition.open,
+      legacyPracticeAvailable: transition.unrestricted,
+      legacyPaperPracticeAvailable: url.searchParams.has("paper") && transition.paperGranted(url.searchParams.get("paper"), "practice"),
+      retirementAt: transition.retirementAt,
+    };
+    return new Response(request.method === "HEAD" ? null : JSON.stringify({ ok: true, data: payload }), {
+      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, no-store" },
+    });
+  }
+
   if (url.pathname.startsWith("/api/auth/")) {
     return handleAuthApiRequest(request, env);
+  }
+
+  if (url.pathname.startsWith("/api/byod/")) {
+    return handleByodRequest(request, env);
+  }
+
+  if (url.pathname.startsWith("/api/original-practice/")) {
+    return handleOriginalPracticeRequest(request, env);
   }
 
   if (url.pathname.startsWith("/api/chat/ws/")) {

@@ -400,7 +400,15 @@ export async function createQuestionPaperPdf(groups, options = {}) {
   for (const group of groups || []) {
     const section = group.section || {};
     const title = sectionTitle(section);
-    if (y > PAGE_BOTTOM - 15) y = addPageHeading(doc, section);
+    const firstQuestion = group.questions?.[0];
+    const startsWithIllustration = options.includeMcqStemWithImages === true
+      && !isStructuredQuestion(firstQuestion) && firstQuestion?.images?.length;
+    if (startsWithIllustration && y > PAGE_BOTTOM - 72) {
+      doc.addPage();
+      y = 24;
+    } else if (y > PAGE_BOTTOM - 15) {
+      y = addPageHeading(doc, section);
+    }
     doc.setFont("helvetica", "bold");
     doc.setFontSize(11);
     y = writeTextBlock(doc, title || "Questions", MARGIN, y, CONTENT_WIDTH, section) + 2;
@@ -440,12 +448,21 @@ export async function createQuestionPaperPdf(groups, options = {}) {
       }
       doc.setFont("helvetica", "bold");
       doc.setFontSize(10);
-      const neededHeight = images.length ? Math.min(images[0].height + 5, PAGE_BOTTOM - 35) : 16;
+      const includeStem = !sources.length || options.includeMcqStemWithImages === true;
+      const neededHeight = images.length ? Math.min(images[0].height + (includeStem ? 16 : 5), PAGE_BOTTOM - 35) : 16;
       if (y + neededHeight > PAGE_BOTTOM) y = addPageHeading(doc, currentSection, true);
       const marks = questionMarks(question);
       doc.text(`Question ${questionNumber} [${marks} ${marks === 1 ? "mark" : "marks"}]`, MARGIN, y);
       y += 5;
 
+      if (includeStem) {
+        if (!String(question.stem || "").trim()) {
+          throw new Error(`Question ${questionNumber} has no ${sources.length ? "readable text" : "image or readable text"}.`);
+        }
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(10);
+        y = writeTextBlock(doc, question.stem, MARGIN, y, CONTENT_WIDTH, currentSection) + 2;
+      }
       if (sources.length) {
         for (const [index, image] of images.entries()) {
           const { bytes, width, height: naturalHeight } = image;
@@ -457,13 +474,9 @@ export async function createQuestionPaperPdf(groups, options = {}) {
           y += imageHeight + 6;
         }
       }
-      if (!sources.length) {
-        if (!String(question.stem || "").trim()) {
-          throw new Error(`Question ${questionNumber} has no image or readable text.`);
-        }
+      if (includeStem) {
         doc.setFont("helvetica", "normal");
         doc.setFontSize(10);
-        y = writeTextBlock(doc, question.stem, MARGIN, y, CONTENT_WIDTH, currentSection) + 2;
         for (const [letter, text] of optionRows(question.options)) {
           y = writeTextBlock(doc, `${letter}. ${text}`, MARGIN + 4, y, CONTENT_WIDTH - 4, currentSection);
         }

@@ -6,6 +6,7 @@ import {
   routeNotFound,
   success,
 } from "./auth-api.js";
+import { cambridgeTransition } from "../shared/cambridge-transition.js";
 
 const CORS_PREFLIGHT_HEADERS = {
   "Access-Control-Allow-Headers": "Authorization, Content-Type",
@@ -14,6 +15,7 @@ const CORS_PREFLIGHT_HEADERS = {
 };
 const STATUSES = new Set(["open", "solved", "locked", "hidden"]);
 const ALLOWED_TAGS = new Set(["paper", "topic", "question", "solved", "teacher-note"]);
+const COMPETITION_TAG = "competition";
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const IMAGE_TYPES = new Map([
   ["image/jpeg", { extension: "jpg", matches: (bytes) => (
@@ -77,6 +79,41 @@ function normalizeTags(value, questionKey, topic) {
   if (questionKey) allowed.push("question");
   if (topic) allowed.push("topic");
   return [...new Set(allowed)];
+}
+
+function competitionEnabled(env) {
+  return env.COMPETITION_COMMUNITY_ENABLED === "true";
+}
+
+function competitionResources(env) {
+  if (!competitionEnabled(env)) return { enabled: false, resources: [] };
+  const entries = parseJson(env.COMPETITION_APPROVED_RESOURCES, []);
+  const resources = Array.isArray(entries) ? entries.flatMap((entry) => {
+    try {
+      const url = new URL(entry.url);
+      if (typeof entry.title !== "string" || !entry.title.trim() || url.protocol !== "https:" || url.username || url.password) return [];
+      return [{ url: url.href, title: entry.title, titleZh: typeof entry.titleZh === "string" ? entry.titleZh : "" }];
+    } catch {
+      return [];
+    }
+  }) : [];
+  return { enabled: true, resources };
+}
+
+function isCompetitionThread(row) {
+  const tags = parseJson(row.tags, []);
+  return Array.isArray(tags) && tags.includes(COMPETITION_TAG);
+}
+
+function threadAvailable(row, env, transition) {
+  if (isCompetitionThread(row)) return competitionEnabled(env);
+  return transition.unrestricted || !(row.question_key || row.paper_slug) || transition.paperGranted(row.paper_slug, "practice");
+}
+
+function requireCompetitionText(text) {
+  if (/!\s*\[|<\s*(?:a|img)\b|(?:https?|ftp):|\bwww\.|(?:^|\s)\/\/\w|\]\s*\(\s*[^)]+\)/i.test(text)) {
+    throw new AuthError(400, "Use text in competition posts. Approved links are listed under Organizer resources.", "COMPETITION_TEXT_ONLY");
+  }
 }
 
 async function requireCommunityWrite(db, user) {
@@ -158,18 +195,20 @@ function threadSelect() {
   `;
 }
 
-async function getThread(db, threadId, viewer) {
+async function getThread(env, threadId, viewer, transition = cambridgeTransition(env)) {
   const moderator = viewer.role === "admin" || viewer.role === "teacher";
-  return db.prepare(`
+  const row = await env.DB.prepare(`
     ${threadSelect()}
     WHERE t.id = ?
       AND (? = 1 OR t.status <> 'hidden')
       AND (? = 1 OR t.approved = 1)
     LIMIT 1
   `).bind(viewer.id, threadId, moderator ? 1 : 0, moderator ? 1 : 0).first();
+  return row && threadAvailable(row, env, transition) ? row : null;
 }
 
-async function listThreads(db, viewer, url) {
+async function listThreads(env, viewer, url) {
+  const transition = cambridgeTransition(env);
   const moderator = viewer.role === "admin" || viewer.role === "teacher";
   const clauses = [];
   const values = [viewer.id];
@@ -178,6 +217,10 @@ async function listThreads(db, viewer, url) {
     values.push(value);
   };
   if (!moderator) clauses.push("t.status <> 'hidden'", "t.approved = 1");
+  const competitions = url.searchParams.get("section") === "competitions";
+  if (competitions && !competitionEnabled(env)) return [];
+  clauses.push(`${competitions ? "" : "NOT "}EXISTS(SELECT 1 FROM json_each(t.tags) WHERE value = 'competition')`);
+  if (!transition.open) clauses.push("COALESCE(t.paper_slug, '') = ''", "COALESCE(t.question_key, '') = ''");
   const questionKey = limitedText(url.searchParams.get("questionKey"), 200);
   const subjectCode = limitedText(url.searchParams.get("syllabus"), 4);
   const subject = limitedText(url.searchParams.get("subject"), 120);
@@ -245,13 +288,13 @@ async function listThreads(db, viewer, url) {
   }[sort] || "t.created_at DESC";
   values.push(toLimit(url.searchParams.get("limit")));
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
-  const rows = await db.prepare(`
+  const rows = await env.DB.prepare(`
     ${threadSelect()}
     ${where}
     ORDER BY t.sticky DESC, ${orderBy}, t.id DESC
     LIMIT ?
   `).bind(...values).all();
-  return rows.results.map(mapThread);
+  return rows.results.filter((row) => threadAvailable(row, env, transition)).map(mapThread);
 }
 
 async function listPosts(db, threadId, viewer) {
@@ -273,13 +316,24 @@ async function listPosts(db, threadId, viewer) {
 
 async function createThread(request, env, viewer) {
   const body = await readJsonBody(request);
-  const questionKey = limitedText(body.questionKey, 200);
-  const topic = limitedText(body.topic, 120);
+  const competition = body.section === "competitions";
+  if (competition && !competitionEnabled(env)) throw new AuthError(404, "Competition discussions are not available.", "NOT_FOUND");
+  const questionKey = competition ? null : limitedText(body.questionKey, 200);
+  const topic = competition ? null : limitedText(body.topic, 120);
   const title = limitedText(body.title, 140, "title", true);
   const postBody = limitedText(body.body, 4000, "body", true);
+  if (competition) {
+    requireCompetitionText(title);
+    requireCompetitionText(postBody);
+  }
   const question = questionKey
     ? await env.DB.prepare("SELECT * FROM question_bank WHERE id = ? LIMIT 1").bind(questionKey).first()
     : null;
+  const paperSlug = competition ? null : question?.paper_slug || limitedText(body.paperSlug, 80);
+  const transition = cambridgeTransition(env);
+  if (!competition && !threadAvailable({ question_key: questionKey, paper_slug: paperSlug }, env, transition)) {
+    throw new AuthError(410, "Discussion is linked to a past paper that is no longer available.", "CAMBRIDGE_PAPERS_RETIRED");
+  }
   const now = new Date().toISOString();
   const threadId = crypto.randomUUID();
   const postId = crypto.randomUUID();
@@ -294,17 +348,17 @@ async function createThread(request, env, viewer) {
       threadId,
       questionKey,
       title,
-      limitedText(body.board, 80),
-      limitedText(body.subject, 120),
-      limitedText(body.paper, 80),
+      competition ? null : limitedText(body.board, 80),
+      competition ? null : limitedText(body.subject, 120),
+      competition ? null : limitedText(body.paper, 80),
       topic,
-      JSON.stringify(normalizeTags(body.tags, questionKey, topic)),
+      JSON.stringify(competition ? [COMPETITION_TAG] : normalizeTags(body.tags, questionKey, topic)),
       viewer.id,
       now,
       now,
       now,
-      question?.subject_code || limitedText(body.subjectCode, 4),
-      question?.paper_slug || limitedText(body.paperSlug, 80),
+      competition ? null : question?.subject_code || limitedText(body.subjectCode, 4),
+      paperSlug,
       question?.question_no == null ? null : Number(question.question_no)
     ),
     env.DB.prepare(`
@@ -312,12 +366,13 @@ async function createThread(request, env, viewer) {
       VALUES (?, ?, ?, ?, ?, ?)
     `).bind(postId, threadId, viewer.id, postBody, now, now),
   ]);
-  return mapThread(await getThread(env.DB, threadId, viewer));
+  return mapThread(await getThread(env, threadId, viewer, transition));
 }
 
 async function createPost(request, env, viewer, thread) {
   const body = await readJsonBody(request);
   const content = limitedText(body.body, 4000, "body", true);
+  if (thread.tags.includes(COMPETITION_TAG)) requireCompetitionText(content);
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   await env.DB.batch([
@@ -409,6 +464,9 @@ export async function handleCommunityApiRequest(request, env) {
     return new Response(null, { status: 204, headers: CORS_PREFLIGHT_HEADERS });
   }
   try {
+    if (url.pathname === "/api/discussions/competition-resources" && request.method === "GET") {
+      return success(competitionResources(env), request.method);
+    }
     if (request.method === "POST" && url.pathname === "/api/discussions/images") {
       return success(await uploadImage(request, env), request.method, 201);
     }
@@ -417,7 +475,7 @@ export async function handleCommunityApiRequest(request, env) {
       ? { id: "", role: "visitor" }
       : (await requireCurrentUser(request, env)).user;
     if (url.pathname === "/api/discussions" && request.method === "GET") {
-      return success(await listThreads(env.DB, user, url), request.method);
+      return success(await listThreads(env, user, url), request.method);
     }
     if (url.pathname === "/api/discussions" && request.method === "POST") {
       await requireCommunityWrite(env.DB, user);
@@ -478,7 +536,7 @@ export async function handleCommunityApiRequest(request, env) {
     const threadAction = url.pathname.match(/^\/api\/discussions\/([^/]+)\/(posts|follow|moderation)$/);
     if (threadAction) {
       const threadId = decodeURIComponent(threadAction[1]);
-      const threadRow = await getThread(env.DB, threadId, user);
+      const threadRow = await getThread(env, threadId, user);
       if (!threadRow) throw new AuthError(404, "Discussion thread not found.", "DISCUSSION_NOT_FOUND");
       const thread = mapThread(threadRow);
       if (threadAction[2] === "posts" && request.method === "POST") {
@@ -518,14 +576,14 @@ export async function handleCommunityApiRequest(request, env) {
         await env.DB.prepare(`
           UPDATE discussion_threads SET status = ?, sticky = ?, approved = ?, updated_at = ? WHERE id = ?
         `).bind(status, sticky ? 1 : 0, approved ? 1 : 0, new Date().toISOString(), threadId).run();
-        return success(mapThread(await getThread(env.DB, threadId, user)), request.method);
+        return success(mapThread(await getThread(env, threadId, user)), request.method);
       }
     }
 
     const threadDetail = url.pathname.match(/^\/api\/discussions\/([^/]+)$/);
     if (threadDetail && request.method === "GET") {
       const threadId = decodeURIComponent(threadDetail[1]);
-      const row = await getThread(env.DB, threadId, user);
+      const row = await getThread(env, threadId, user);
       if (!row) throw new AuthError(404, "Discussion thread not found.", "DISCUSSION_NOT_FOUND");
       return success({
         thread: mapThread(row),

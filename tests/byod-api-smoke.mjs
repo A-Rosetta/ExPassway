@@ -1,0 +1,88 @@
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { Miniflare } from "miniflare";
+import { handleByodRequest } from "../cloudflare/byod-api.js";
+
+const AUTH_SECRET = "byod-test-only-auth-secret-not-used-outside-tests";
+const PROVIDER = "https://approved.test/v1/responses";
+const jpeg = Buffer.from("/9j/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAAYABgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAn/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AJVAAAAAAAA//9k=", "base64");
+const mf = new Miniflare({ modules: true, script: "export default { fetch: () => new Response() };", d1Databases: { DB: "byod-test" } });
+const actualFetch = globalThis.fetch;
+
+function token(user) {
+  const now = Math.floor(Date.now() / 1000);
+  const payload = Buffer.from(JSON.stringify({ sub: user, iat: now, exp: now + 3600 })).toString("base64url");
+  return `Bearer ${payload}.${createHmac("sha256", AUTH_SECRET).update(payload).digest("base64url")}`;
+}
+
+try {
+  const db = await mf.getD1Database("DB");
+  await db.prepare("CREATE TABLE users (id TEXT PRIMARY KEY, disabled_at TEXT)").run();
+  await db.prepare("INSERT INTO users(id) VALUES ('learner'), ('another'), ('invited-other')").run();
+  await db.prepare(`CREATE TABLE ai_call_cooldowns (
+    user_id TEXT PRIMARY KEY REFERENCES users(id), reservation_id TEXT NOT NULL, called_at INTEGER NOT NULL
+  )`).run();
+  const options = {
+    DB: db, AUTH_SECRET, BYOD_ENABLED: "true", BYOD_PROCESSOR_APPROVED: "true", BYOD_INVITED_USER_IDS: "learner, invited-other",
+    BYOD_API_KEY: "byod-test-key", BYOD_MODEL: "byod-test-model", BYOD_RESPONSES_URL: PROVIDER,
+  };
+  const call = (path, headers, overrides = {}, body = null) => handleByodRequest(new Request(`https://www.example.test/api/byod/${path}`, {
+    headers, method: body === null ? "GET" : "POST", body, ...(body instanceof ReadableStream ? { duplex: "half" } : {}),
+  }), { ...options, ...overrides });
+  const auth = { Authorization: token("learner") };
+  const upload = { ...auth, "X-BYOD-Rights": "own-work", "Content-Type": "image/jpeg" };
+  assert.deepEqual((await (await call("status", auth, { BYOD_PROCESSOR_APPROVED: "false" })).json()).data, { available: false });
+  assert.deepEqual((await (await call("status", auth, { BYOD_RESPONSES_URL: "https://www.rayinai.com/v1/responses" })).json()).data, { available: false });
+  assert.deepEqual((await (await call("status", auth, { BYOD_INVITED_USER_IDS: "" })).json()).data, { available: false });
+  assert.deepEqual((await (await call("status", { Authorization: token("another") })).json()).data, { available: false });
+  assert.deepEqual((await (await call("status", auth)).json()).data, { available: true });
+  assert.equal((await call("assist", upload, { BYOD_ENABLED: "false" }, jpeg)).status, 503);
+  assert.equal((await call("assist", { ...upload, Authorization: token("another") }, {}, jpeg)).status, 403);
+  assert.equal((await call("assist", { ...upload, Authorization: "Bearer invalid" }, {}, jpeg)).status, 401);
+  assert.equal((await call("assist", { ...upload, Origin: "https://other.test" }, {}, jpeg)).status, 403);
+  assert.equal((await call("assist", { ...upload, "X-BYOD-Rights": "unknown" }, {}, jpeg)).status, 400);
+  assert.equal((await call("assist", { ...upload, "Content-Type": "application/pdf" }, {}, jpeg)).status, 415);
+  assert.equal((await call("assist", upload, {}, new Uint8Array([255, 216, 255, 217]))).status, 422);
+  assert.equal((await call("assist", { ...upload, "Content-Length": "4000000" }, {}, jpeg)).status, 413);
+  assert.equal((await call("assist", upload, {}, new ReadableStream({
+    start(controller) { controller.enqueue(new Uint8Array(3 * 1024 * 1024 + 1)); controller.close(); },
+  }))).status, 413);
+  assert.deepEqual((await db.prepare("SELECT * FROM ai_call_cooldowns").all()).results, []);
+
+  const marker = Buffer.from("private jpeg annotation");
+  const withMarker = Buffer.concat([jpeg.subarray(0, 2), Buffer.from([255, 254, 0, marker.length + 2]), marker, jpeg.subarray(2)]);
+  let calls = 0;
+  globalThis.fetch = async (url, init) => {
+    if (url !== PROVIDER) return actualFetch(url, init);
+    assert.equal(init.method, "POST");
+    assert.equal(init.redirect, "error");
+    assert.equal(init.headers.Authorization, "Bearer byod-test-key");
+    const sent = JSON.parse(init.body);
+    assert.equal(sent.store, false);
+    assert.equal(sent.model, "byod-test-model");
+    assert.equal(sent.input.length, 1);
+    assert.equal(sent.input[0].content[1].image_url, `data:image/jpeg;base64,${jpeg.toString("base64")}`);
+    assert(!init.body.includes("learner"), "The provider receives no account ID.");
+    assert.equal(sent.text.format.strict, true);
+    calls += 1;
+    if (calls === 1) return Response.json({ output_text: JSON.stringify({ kind: "answer", hint: "Count the squares.", steps: ["Count both rows."], answer: "Six.", message: "" }) });
+    return Response.json({ output_text: JSON.stringify({ kind: "unclear", hint: "", steps: [], answer: "", message: "Show the entire question." }) });
+  };
+  const [first, second] = await Promise.all([call("assist", upload, {}, withMarker), call("assist", upload, {}, withMarker)]);
+  assert.deepEqual([first.status, second.status].sort(), [200, 429]);
+  const ok = first.ok ? first : second;
+  const limited = first.ok ? second : first;
+  assert.match(limited.headers.get("Retry-After"), /^\d+$/);
+  assert.equal(ok.headers.get("Cache-Control"), "private, no-store");
+  assert.equal(ok.headers.has("Access-Control-Allow-Origin"), false);
+  assert.deepEqual((await ok.json()).data, { kind: "answer", hint: "Count the squares.", steps: ["Count both rows."], answer: "Six." });
+  const other = await call("assist", { ...upload, Authorization: token("invited-other"), "X-BYOD-Rights": "ai-permission" }, {}, jpeg);
+  assert.deepEqual((await other.json()).data, { kind: "unclear", message: "Show the entire question." });
+  assert.equal(calls, 2);
+  assert.deepEqual((await db.prepare("SELECT user_id FROM ai_call_cooldowns ORDER BY user_id").all()).results.map((row) => row.user_id), ["invited-other", "learner"]);
+  assert.equal((await call("results/learner", auth)).status, 404, "No result history or share route is exposed.");
+  console.log("BYOD API permission gates, image sanitation, cooldown concurrency, account isolation, and result checks passed.");
+} finally {
+  globalThis.fetch = actualFetch;
+  await mf.dispose();
+}

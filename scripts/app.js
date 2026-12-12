@@ -14,6 +14,7 @@
   let pdfDownloadPapers = [];
   let pdfPaperLoadId = 0;
   let pdfDownloadStatusKey = "";
+  let legacyPapersAvailable = true;
   let homeQualification = HOME_QUALIFICATIONS.includes(localStorage.getItem(HOME_QUALIFICATION_KEY))
     ? localStorage.getItem(HOME_QUALIFICATION_KEY)
     : "IGCSE";
@@ -109,7 +110,7 @@
       subjectCode: subject.code,
       paper: subject.capabilities?.structured ? "Structured" : "MCQ",
     }));
-    location.href = subject.capabilities?.resources
+    location.href = !legacyPapersAvailable || subject.capabilities?.resources
       ? `pages/subject.html?subject=${encodeURIComponent(subject.code)}`
       : ["0610", "0620", "0625", "0654", "0455"].includes(subject.code)
       ? `pages/biology.html?subject=${encodeURIComponent(subject.code)}`
@@ -124,9 +125,12 @@
     const label = getEl("qualificationToggleLabel");
     const toggle = getEl("qualificationToggle");
     const eyebrow = document.querySelector(".home-eyebrow");
+    const original = getEl("homeOriginalPractice");
+    if (original) original.href = `pages/original-practice.html?subject=${homeQualification === "IGCSE" ? "0625" : "9618"}`;
     if (label) label.textContent = homeQualification === "IGCSE" ? "IGCSE" : "A Level";
     if (eyebrow) {
-      eyebrow.textContent = t(homeQualification === "IGCSE" ? "homeCourseEyebrow" : "homeCourseEyebrowALevel");
+      eyebrow.textContent = !legacyPapersAvailable && homeQualification === "IGCSE"
+        ? "Cambridge IGCSE" : t(homeQualification === "IGCSE" ? "homeCourseEyebrow" : "homeCourseEyebrowALevel");
     }
     document.querySelectorAll("#qualificationMenu [data-qualification]").forEach((option) => {
       option.setAttribute("aria-checked", String(option.dataset.qualification === homeQualification));
@@ -250,9 +254,9 @@
       }
       const action = document.createElement("span");
       action.className = "course-card__action";
-      action.textContent = t(subject.capabilities?.resources ? "subjectOpenHub" : "openSubjectPicker");
+      action.textContent = t(!legacyPapersAvailable || subject.capabilities?.resources ? "subjectOpenHub" : "openSubjectPicker");
       action.setAttribute("aria-hidden", "true");
-      details.append(title, qualification, stats, action);
+      details.append(title, qualification, ...(!legacyPapersAvailable ? [] : [stats]), action);
       course.append(book, details);
       course.addEventListener("click", () => selectSubject(subject));
       grid.appendChild(course);
@@ -479,7 +483,18 @@
       });
     }
 
-    catalogSubjects = await loadSubjectCourses();
+    const api = window.ALevelApi;
+    const [subjects, transition, byod] = await Promise.all([
+      loadSubjectCourses(),
+      api.getCambridgeTransition().catch(() => null),
+      token ? api.getByodStatus(token).catch(() => null) : null,
+    ]);
+    catalogSubjects = subjects;
+    legacyPapersAvailable = transition?.legacyPapersAvailable !== false;
+    getEl("openChapterPaperBuilder").hidden = !legacyPapersAvailable || transition?.legacyPracticeAvailable === false;
+    getEl("openPdfDownload").hidden = !legacyPapersAvailable;
+    getEl("homeByod").hidden = byod?.available !== true;
+    renderQualificationControl();
     renderSubjectCourses(getQualificationSubjects());
     renderAdditionalSubjects();
     const moreSubjectsButton = getEl("toggleMoreSubjects");
@@ -489,7 +504,7 @@
       if (moreSubjectPanel) moreSubjectPanel.hidden = !expanded;
       moreSubjectsButton.setAttribute("aria-expanded", String(expanded));
     });
-    setupPdfDownloads();
+    if (legacyPapersAvailable) setupPdfDownloads();
 
     const savePetSettings = async () => {
       const petEnabled = getEl("petEnabled");

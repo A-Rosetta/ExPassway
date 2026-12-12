@@ -1,4 +1,5 @@
-(function () {
+(async function () {
+  if (!await window.ALevelCambridgeTransition.start()) return;
   const AUTH_TOKEN_KEY = "alevel.authToken";
   const { t, applyPage, getLanguage } = window.ALevelI18n;
   const subjectMap = {

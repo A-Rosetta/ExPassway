@@ -1,3 +1,4 @@
+import "./fixtures/pre-retirement-clock.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { Miniflare } from "miniflare";
@@ -31,14 +32,14 @@ async function issueToken(userId) {
   return `${payload}.${signature}`;
 }
 
-async function api(handler, db, token, path, options = {}) {
+async function api(handler, db, token, path, options = {}, bindings = {}) {
   const headers = new Headers(options.headers || {});
   if (token) headers.set("Authorization", `Bearer ${token}`);
   if (options.body) headers.set("Content-Type", "application/json");
   const response = await handler(new Request(`https://expassway.test${path}`, {
     ...options,
     headers,
-  }), { DB: db, AUTH_SECRET });
+  }), { DB: db, AUTH_SECRET, ...bindings });
   return {
     response,
     payload: await response.json().catch(() => null),
@@ -249,6 +250,24 @@ try {
     assert.equal(notebook.payload.data.length, 1);
     assert.equal(notebook.payload.data[0].wrongCount, 1);
     notebookEntryId = notebook.payload.data[0].id;
+
+    const afterCutoff = { CAMBRIDGE_RETIREMENT_AT: "2026-01-01T00:00:00Z" };
+    const historyArchive = await api(handleLearningApiRequest, db, token, `/api/users/${userId}/practices`, {}, afterCutoff);
+    const row = historyArchive.payload.data.find((item) => item.status === "submitted");
+    assert.equal(row.sourceRetired, true);
+    assert.equal(row.result.total, 1);
+    assert.equal(row.result.wrong, 1);
+    assert.equal(row.result.hintUsedQuestions, 1);
+    assert.deepEqual(row.questions, []);
+    assert.deepEqual(row.result.details, []);
+    assert.equal(row.answers, null);
+    const notebookArchive = await api(handleLearningApiRequest, db, token, `/api/users/${userId}/notebook`, {}, afterCutoff);
+    const entry = notebookArchive.payload.data[0];
+    assert.equal(entry.sourceRetired, true);
+    assert.equal(entry.wrongCount, 1);
+    assert.equal(entry.stem, "");
+    assert.equal(entry.answerText, "");
+    assert.equal(entry.hasQuestionImage, false);
 
     const mastered = await api(
       handleLearningApiRequest,
@@ -959,6 +978,10 @@ try {
   assert.equal(structuredSave.payload.data.totalMarks, 20);
   assert.equal(structuredSave.payload.data.blueprint.structuredQuestionCount, 2);
   const structuredId = structuredSave.payload.data.id;
+  const archivedSaved = await api(handleLearningApiRequest, db, token, `/api/paper-builder/papers/${structuredId}`, {}, { CAMBRIDGE_RETIREMENT_AT: "2026-01-01T00:00:00Z" });
+  assert.equal(archivedSaved.payload.data.sourceRetired, true);
+  assert.equal(archivedSaved.payload.data.totalMarks, 20);
+  assert.deepEqual(archivedSaved.payload.data.items, []);
   const reopenedStructured = await api(handleLearningApiRequest, db, token, `/api/paper-builder/papers/${structuredId}`);
   assert.deepEqual(reopenedStructured.payload.data.items.map((item) => item.questionId), ["cs-parent-two", "cs-parent-one"]);
   const reordered = await api(handleLearningApiRequest, db, token, `/api/paper-builder/papers/${structuredId}`, { method: "PATCH", body: JSON.stringify({ items: [...input.items].reverse() }) });

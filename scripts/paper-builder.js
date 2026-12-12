@@ -212,9 +212,11 @@ function initializePaperBuilder() {
     } finally {
       view.busy = false;
       document.querySelectorAll("main button, main input, main select").forEach((node) => { node.disabled = false; });
-      renderBasket();
-      renderResults();
-      renderSections();
+      if (view.legacyAvailable) {
+        renderBasket();
+        renderResults();
+        renderSections();
+      }
       renderSaved();
     }
   }
@@ -828,7 +830,7 @@ function initializePaperBuilder() {
         saved.updatedAt?.slice(0, 10),
       ].filter(Boolean).join(" · ")));
       const actions = element("div", "paper-builder-saved-actions");
-      actions.append(
+      if (view.legacyAvailable && !saved.sourceRetired) actions.append(
         button(t("paperBuilderOpenSaved"), () => perform(() => openSaved(saved.id))),
         button(t("paperBuilderCopy"), () => perform(async () => {
           if (!confirmDiscard()) { setStatus(""); return; }
@@ -847,7 +849,9 @@ function initializePaperBuilder() {
         button(t("paperBuilderDownload"), () => perform(async () => {
           const source = await api.getSavedPaper(view.token, saved.id);
           await downloadPaper(source);
-        })),
+        }))
+      );
+      actions.append(
         button(t("paperBuilderDelete"), () => perform(async () => {
           if (!window.confirm(t("paperBuilderConfirmDelete"))) { setStatus(""); return; }
           await api.deleteSavedPaper(view.token, saved.id);
@@ -918,7 +922,8 @@ function initializePaperBuilder() {
     return { questionPdf, answerPdf };
   }
 
-  function saveArchive(archive, name) {
+  async function saveArchive(archive, name) {
+    await window.ALevelCambridgeTransition.assertExportAvailable();
     const url = URL.createObjectURL(archive);
     const link = element("a");
     link.href = url;
@@ -932,7 +937,7 @@ function initializePaperBuilder() {
   async function downloadPaper(value = paper) {
     setStatus(t("paperBuilderBuildingPdf"));
     const { questionPdf, answerPdf } = await paperPdfs(value);
-    saveArchive(createPaperZip(questionPdf, answerPdf), "ExPassway-" + (value.paperCode || value.subjectCode) + ".zip");
+    await saveArchive(createPaperZip(questionPdf, answerPdf), "ExPassway-" + (value.paperCode || value.subjectCode) + ".zip");
     setStatus(t("paperBuilderDownloadReady", { questions: questionPdf.questionCount, answers: answerPdf.answerCount }));
   }
 
@@ -940,7 +945,7 @@ function initializePaperBuilder() {
     setStatus(t("paperBuilderBuildingPdf"));
     const pdfs = await paperPdfs(value, documentKind);
     const result = documentKind === "question" ? pdfs.questionPdf : pdfs.answerPdf;
-    saveArchive(new Blob([result.bytes], { type: "application/pdf" }),
+    await saveArchive(new Blob([result.bytes], { type: "application/pdf" }),
       "ExPassway-" + (value.paperCode || value.subjectCode) + "-" + documentKind + ".pdf");
     setStatus(isChinese() ? "PDF 已生成。" : "PDF generated.");
   }
@@ -1058,7 +1063,7 @@ function initializePaperBuilder() {
       setStatus(t("paperBuilderBuildingPdf"));
       const source = await paperPdfs(view.sourcePaper);
       const equivalent = await paperPdfs(view.equivalent);
-      saveArchive(createEquivalentPaperZip(source.questionPdf, source.answerPdf, equivalent.questionPdf, equivalent.answerPdf),
+      await saveArchive(createEquivalentPaperZip(source.questionPdf, source.answerPdf, equivalent.questionPdf, equivalent.answerPdf),
         "ExPassway-" + view.sourcePaper.paperCode + "-AB.zip");
       setStatus("");
     }));
@@ -1105,6 +1110,19 @@ function initializePaperBuilder() {
   async function initialize() {
     view.token = localStorage.getItem("alevel.authToken") || "";
     if (!view.token) { window.location.href = "./login.html"; return; }
+    view.legacyAvailable = await window.ALevelCambridgeTransition.start({
+      preserveHistory: true,
+      beforeClose: () => { paper.dirty = false; },
+    });
+    if (!view.legacyAvailable) {
+      for (const selector of [".paper-builder-document-fields", ".paper-builder-modes", "#paperBuilderManualPanel", "#paperBuilderSidebar", "#paperBuilderBasketToggle"]) {
+        document.querySelector(selector)?.remove();
+      }
+      byId("paperBuilderSavedPanel").hidden = false;
+      await perform(loadSavedList);
+      if (!byId("paperBuilderStatus").textContent) setStatus(window.ALevelCambridgeTransition.archiveMessage());
+      return;
+    }
     bindEvents();
     for (let year = new Date().getFullYear(); year >= 2000; year -= 1) byId("paperBuilderYear").add(new Option(String(year), String(year)));
     for (const [season, label] of [["m", "Feb/Mar"], ["s", "May/Jun"], ["w", "Oct/Nov"]]) byId("paperBuilderSeason").add(new Option(label, season));

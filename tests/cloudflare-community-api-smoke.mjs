@@ -298,6 +298,50 @@ try {
     assert.equal(detail.payload.data.posts.length, 1);
   }
 
+  {
+    const competitionPath = "/api/discussions/competition-resources";
+    const competitionInput = { section: "competitions", title: "Counting strategies", body: "I grouped the possibilities by parity." };
+    assert.deepEqual((await api(env, "", competitionPath)).payload.data, { enabled: false, resources: [] });
+    assert.equal((await api(env, tokens.student, "/api/discussions", {
+      method: "POST", body: JSON.stringify(competitionInput),
+    })).response.status, 404);
+
+    const enabled = {
+      ...env,
+      COMPETITION_COMMUNITY_ENABLED: "true",
+      COMPETITION_APPROVED_RESOURCES: JSON.stringify([
+        { title: "Organizer", titleZh: "主办方", url: "https://organizer.example/event" },
+        { title: "Unusable", url: "http://organizer.example/insecure" },
+      ]),
+    };
+    assert.deepEqual((await api(enabled, "", competitionPath)).payload.data, {
+      enabled: true,
+      resources: [{ title: "Organizer", titleZh: "主办方", url: "https://organizer.example/event" }],
+    });
+    const archivedEnv = { ...enabled, CAMBRIDGE_RETIREMENT_AT: "2000-01-01T00:00:00Z" };
+    assert.equal((await api(archivedEnv, tokens.admin, `/api/discussions/${threadId}`)).response.status, 404);
+    assert.deepEqual((await api(archivedEnv, tokens.admin, "/api/discussions")).payload.data, []);
+    const created = await api(archivedEnv, tokens.student, "/api/discussions", {
+      method: "POST", body: JSON.stringify({ ...competitionInput, questionKey: "ignored", paperSlug: "ignored" }),
+    });
+    assert.equal(created.response.status, 201);
+    assert.deepEqual(created.payload.data.tags, ["competition"]);
+    assert.equal(created.payload.data.questionKey, null);
+    const id = created.payload.data.id;
+    assert.deepEqual((await api(archivedEnv, "", "/api/discussions?section=competitions")).payload.data.map((thread) => thread.id), [id]);
+    assert.deepEqual((await api(archivedEnv, "", "/api/discussions")).payload.data, []);
+    assert.equal((await api(archivedEnv, tokens.other, `/api/discussions/${id}/posts`, {
+      method: "POST", body: JSON.stringify({ body: "I found a second approach." }),
+    })).response.status, 201);
+    for (const body of ["[Source](https://unapproved.example)", "![Scan](/api/community-images/scan.png)", "<img src=x>"]) {
+      const reply = await api(archivedEnv, tokens.other, `/api/discussions/${id}/posts`, {
+        method: "POST", body: JSON.stringify({ body }),
+      });
+      assert.equal(reply.payload.error.code, "COMPETITION_TEXT_ONLY");
+    }
+    assert.equal((await api(env, "", `/api/discussions/${id}`)).response.status, 404);
+  }
+
   const foreignKeys = await db.prepare("PRAGMA foreign_key_check").all();
   assert.deepEqual(foreignKeys.results, []);
   console.log("Cloudflare D1 community and R2 image API smoke checks passed.");

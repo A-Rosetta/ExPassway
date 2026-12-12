@@ -1,0 +1,19 @@
+# 9618 Computer Science original practice authoring
+
+Applicable exams are 2027–2029. Use the site's chapter codes as grouping references. The pilot covers short structured questions, calculation, SQL and pseudocode. The learning goals and marking rules below are house-written.
+
+| Chapter | Learning goal | Pilot format |
+| --- | --- | --- |
+| 1 | Interpret unsigned words and calculate uncompressed pixel storage. | Convert a binary value and show how the image data size follows from its dimensions and bit depth. |
+| 8 | Trace a relationship between tables and return a precise set of records. | Identify a foreign key and write a short SQL query with explicit predicates. |
+| 9 | Trace an algorithm and modify its behavior while preserving index and boundary rules. | Trace a concrete input and write pseudocode for a related requirement. |
+
+- Give a compact original setting, explicit data and two or more short parts. State assumptions such as one-based indexing, exact status values, byte units or storage excluding headers. Use representative and boundary cases that fit the wording exactly.
+- Introductory parts use one familiar rule or calculation. Intermediate parts combine two or more requirements. Use concise code and test it against ordinary, boundary and no-match inputs when relevant.
+- Write a reference answer and one independently checkable criterion per mark. State where a correct alternate approach earns a mark. Accept harmless pseudocode syntax and SQL formatting differences. For numerical parts, explicitly distinguish working, conversion and answer marks and state required units.
+- Use compact tables and indented code where the information structure matters. Keep English and Chinese problem wording equivalent. The self-marking flow shows the answer and rubric after the learner submits their work.
+- Write the revision note around the concept with a different example and a targeted misconception. Link its questions through the same chapter index.
+
+Generate from this specification, approved original examples and sources cleared for AI use. Track sources in the draft. An independent reviewer solves and tests each question before viewing the key. The subject editor confirms syllabus-year fit, source clearance, marking and bilingual equivalence before publication.
+
+Preview via `/pages/original-practice.html?subject=9618&review=1` with an admin account. After editorial sign-off, set `approved: true` for each accepted note and question in the private source and follow the [editorial workflow](../../README.md) to replace the private bucket object. The public API exposes approved entries individually.

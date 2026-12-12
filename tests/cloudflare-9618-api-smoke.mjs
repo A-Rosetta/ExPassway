@@ -1,3 +1,4 @@
+import "./fixtures/pre-retirement-clock.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { Miniflare } from "miniflare";
@@ -52,7 +53,16 @@ try {
     assert(fks.results.some((item) => item.table === "question_bank"), `${table} FK preserved`);
   }
   assert.deepEqual((await db.prepare("PRAGMA foreign_key_check").all()).results, []);
-  const env = { DB: db, CONTENT_BUCKET: bucket, AUTH_SECRET };
+  const env = {
+    DB: db, CONTENT_BUCKET: bucket, AUTH_SECRET, CAMBRIDGE_LEGACY_IMPORTS_ENABLED: "true",
+    SUBJECT_RESOURCE_RIGHTS: JSON.stringify({
+      downloads: ["syllabus"], directories: ["syllabus", "textbook"], thresholds: ["9702/2026/s"],
+      links: [
+        "https://www.cambridgeinternational.org/Images/physics-9702-june-2026-grade-threshold-table.pdf",
+        "https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-advanced/cambridge-international-as-and-a-levels/grade-threshold-tables/june-2026/",
+      ],
+    }),
+  };
   const call = async (handler, path, options = {}) => {
     const response = await handler(new Request(`https://expassway.test${path}`, options), env);
     return { response, payload: await response.clone().json().catch(() => null) };

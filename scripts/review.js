@@ -165,7 +165,7 @@
       try {
         const rows = await window.ALevelApi.getUserPractices(userId, { limit: 100 });
         const match = (rows || []).find(
-          (row) => row.status === "submitted" && paperSlugFromQuestions(row.questions) === paperSlug
+          (row) => row.status === "submitted" && (row.sourcePaperSlug || paperSlugFromQuestions(row.questions)) === paperSlug
         );
         if (match?.result) {
           const record = { result: match.result, questions: match.questions || [] };
@@ -460,8 +460,8 @@
     const accuracy = Number(result.accuracy || 0).toFixed(1);
     const total = Number(result.total || 0);
     const details = Array.isArray(result.details) ? result.details : [];
-    const correct = details.filter((detail) => detail.correct).length;
-    const unanswered = details.filter((detail) => detail.selectedIndex === -1).length;
+    const correct = result.sourceRetired ? Number(result.correct || 0) : details.filter((detail) => detail.correct).length;
+    const unanswered = result.sourceRetired ? Number(result.unanswered || 0) : details.filter((detail) => detail.selectedIndex === -1).length;
     const wrong = Math.max(0, total - correct - unanswered);
     const pieStops = [];
     let offset = 0;
@@ -502,7 +502,7 @@
       <p class="tip">${t("submittedAt", { time: result.submittedAt ? new Date(result.submittedAt).toLocaleString() : "-" })}</p>
       <p class="tip">${t("timeSpent", { time: formatElapsed(result.elapsedSeconds || 0) })}</p>
       <div class="review-answer-overview">
-        <div class="review-answer-table-card">
+        ${result.sourceRetired ? "" : `<div class="review-answer-table-card">
           <h3>${t("answerStatusTitle")}</h3>
           <div class="table-wrap">
             <table class="data-table answer-status-table">
@@ -516,7 +516,7 @@
               <tbody>${answerRows}</tbody>
             </table>
           </div>
-        </div>
+        </div>`}
         <div class="review-chart-card">
           <h3>${t("resultDistribution")}</h3>
           <div class="review-pie-wrap">
@@ -639,10 +639,11 @@
   applyPage();
 
   (async function init() {
+    const legacyAvailable = await window.ALevelCambridgeTransition.start({ preserveHistory: true });
     const summary = byId("reviewSummary");
     summary.innerHTML = `<p class='tip'>${t("submittingAndScoring")}</p>`;
 
-    const justSubmitted = await runSubmitInReview();
+    const justSubmitted = legacyAvailable ? await runSubmitInReview() : null;
     if (justSubmitted) {
       renderResult(justSubmitted.result, justSubmitted.questions || []);
       const tips = document.createElement("p");
@@ -652,13 +653,21 @@
     } else {
       const requestedPaper = new URLSearchParams(location.search).get("paper") || "";
       const paperRecord = requestedPaper ? await loadPaperResult(requestedPaper) : null;
-      const result = requestedPaper ? paperRecord?.result : readJson("alevel.lastResult", null);
-      const questions = requestedPaper ? (paperRecord?.questions || []) : readJson("alevel.generatedPaper", []);
+      const storedResult = requestedPaper ? paperRecord?.result : readJson("alevel.lastResult", null);
+      const result = legacyAvailable ? storedResult : window.ALevelCambridgeTransition.archivedResult(storedResult);
+      const questions = legacyAvailable
+        ? (requestedPaper ? paperRecord?.questions || [] : readJson("alevel.generatedPaper", [])) : [];
       if (!result || !Array.isArray(result.details)) {
         byId("reviewSummary").innerHTML = `<p class='bad'>${t("noRecentSubmission")}</p>`;
         byId("wrongQuestions").innerHTML = "";
       } else {
         renderResult(result, questions);
+        if (!legacyAvailable) {
+          const archived = document.createElement("p");
+          archived.className = "tip";
+          archived.textContent = window.ALevelCambridgeTransition.archiveMessage();
+          byId("reviewSummary").append(archived);
+        }
       }
     }
 
