@@ -20,6 +20,9 @@ export async function renderPhysicsMock({ number, set = "1", review, token, sign
   renderPhysicsPaper({
     ...view, paper, signal, title: set === "1" ? title : view.say(`Mock ${set} · ${title}`, `第 ${set} 套模拟卷 · ${title}`),
     fileId: `mock-${set}-paper-${paper.number}`,
+    renderAiControls: (question, options) => view.renderAiControls(question, {
+      ...options, mock: { mock: Number(number), set: Number(set) },
+    }),
     questionText: (value) => typeof value === "string" ? value : value.en,
     renderTable: (table) => view.renderTable({ ...table, headersZh: table.headers }),
     submitPaper: (choices) => request("/submit", {
@@ -32,7 +35,7 @@ export async function renderPhysicsMock({ number, set = "1", review, token, sign
 
 export function renderPhysicsPaper({
   paper, title, fileId = paper.id, backHref, studyNote, submitPaper, loadSetup, loadAnswers, resetView, signal,
-  pdfControl, saveQuestionsPdf, saveAnswersPdf, container, node, say, questionText, diagramUrl, renderTable, statusText,
+  pdfControl, saveQuestionsPdf, saveAnswersPdf, container, node, say, questionText, diagramUrl, renderTable, statusText, renderAiControls,
 }) {
   const timed = paper.minutes > 0;
   const storageKey = `expassway.${timed ? "mock" : "topic"}.${paper.id}`;
@@ -92,7 +95,7 @@ export function renderPhysicsPaper({
   }
   downloads.append(
     pdfControl(say("Question paper", "试题卷"), () => saveQuestionsPdf(scope, paper, instructions, questionText, timed), {
-      buttonText: say("Save question PDF", "保存试题 PDF"), buttonClass: "btn-primary",
+      buttonText: say("Save question PDF", "保存试题 PDF"),
     }),
     pdfControl(say("Answers and marking points", "答案与给分点"), async () => {
       const result = await readMarking();
@@ -156,6 +159,7 @@ export function renderPhysicsPaper({
       card.append(figure);
     }
     if (question.table) card.append(renderTable(question.table));
+    const answerFields = [];
     if (question.type === "mcq") {
       const choices = node("fieldset", "practice-choice-options");
       choices.append(node("legend", "practice-muted", say("Choose one answer", "选择一项答案")));
@@ -184,6 +188,7 @@ export function renderPhysicsPaper({
         answer.placeholder = part.graph ? say("Record axes, units or calculations here", "在此记录坐标轴、单位或计算") : "";
         answer.addEventListener("input", () => { attempt.fields[key] = answer.value; save(); });
         fields.push(answer);
+        answerFields.push({ partId: part.id, input: answer, graph: part.graph });
         label.append(answer);
         card.append(label);
         if (part.graph) card.append(makeGraph({ node, button, say, fields, attempt, key, save }));
@@ -193,7 +198,7 @@ export function renderPhysicsPaper({
     const marking = node("section", "practice-grade-result mock-marking");
     marking.hidden = true;
     results.set(question.id, marking);
-    card.append(marking);
+    card.append(renderAiControls(question, { answerFields }), marking);
     questions.append(card);
   }
   sheet.append(questions);

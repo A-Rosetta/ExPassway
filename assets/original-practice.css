@@ -60,6 +60,23 @@
   white-space: normal;
 }
 
+.original-ai {
+  margin-block-start: 12px;
+}
+
+.original-ai-status {
+  margin: 0;
+}
+
+.original-ai-status:not(:empty) {
+  margin-block-start: 8px;
+}
+
+.original-ai-result h4,
+.original-ai-result h5 {
+  margin: 0 0 6px;
+}
+
 .original-heading :is(h1, h2) {
   margin: 0;
   font-size: clamp(1.9rem, 4.8vw, 2.8rem);
@@ -518,6 +535,7 @@
 
   .original-shell .original-pdf-actions,
   .original-shell .original-pdf-action,
+  .original-shell .original-ai,
   .original-shell .mock-marking-preview,
   .original-practice-page:has(.mock-paper) .practice-topbar,
   .subject-hub-page:has(#practiceView:not([hidden]) .mock-paper) .subject-topbar,

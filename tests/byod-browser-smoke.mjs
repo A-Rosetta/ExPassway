@@ -13,10 +13,8 @@ import { handleByodRequest } from "../cloudflare/byod-api.js";
 import { buildByodAssets } from "../tools/build-byod-assets.mjs";
 
 const AUTH_SECRET = "byod-browser-test-secret-that-will-never-be-used-in-production";
-const PROVIDER = "https://byod-approved.test/v1/responses";
 const ROOT = new URL("../", import.meta.url);
 const scratch = await mkdtemp(join(tmpdir(), "expassway-byod-test-"));
-const originalFetch = globalThis.fetch;
 const mf = new Miniflare({ modules: true, script: "export default { fetch: () => new Response() };", d1Databases: { DB: "byod-browser-test" } });
 const mime = { html: "text/html", css: "text/css", js: "text/javascript", mjs: "text/javascript", wasm: "application/wasm" };
 let server;
@@ -44,19 +42,17 @@ try {
   await db.prepare("CREATE TABLE users (id TEXT PRIMARY KEY, disabled_at TEXT)").run();
   await db.prepare("INSERT INTO users VALUES ('learner', NULL), ('other', NULL)").run();
   await db.prepare("CREATE TABLE ai_call_cooldowns (user_id TEXT PRIMARY KEY, reservation_id TEXT, called_at INTEGER)").run();
-  const env = { DB: db, AUTH_SECRET, BYOD_ENABLED: "true", BYOD_PROCESSOR_APPROVED: "true", BYOD_INVITED_USER_IDS: "learner",
-    BYOD_API_KEY: "test-key", BYOD_MODEL: "test-model", BYOD_RESPONSES_URL: PROVIDER };
-  const csp = (await readFile(new URL("_headers", ROOT), "utf8")).match(/^\s*Content-Security-Policy:\s*(.+)$/m)[1].trim();
   const providerRequests = [];
-  globalThis.fetch = async (url, init) => {
-    if (url !== PROVIDER) return originalFetch(url, init);
-    const content = JSON.parse(init.body).input[0].content;
-    providerRequests.push(jpegSize(content[1].image_url));
-    const fixture = providerRequests.length === 1
-      ? { kind: "answer", hint: "Start by multiplying two by three.", steps: ["2 × 3 = 6", "6 + 1 = 7"], answer: "7", message: "" }
-      : { kind: "unclear", hint: "", steps: [], answer: "", message: "Include the missing diagram." };
-    return Response.json({ output_text: JSON.stringify(fixture) });
-  };
+  const env = { DB: db, AUTH_SECRET, BYOD_ENABLED: "true", BYOD_PROCESSOR_APPROVED: "true", BYOD_INVITED_USER_IDS: "learner",
+    BYOD_PROVIDER: "workers-ai", BYOD_ACCESS: "invited",
+    BYOD_AI: { async run(_model, { messages }) {
+      providerRequests.push(jpegSize(messages[1].content[1].image_url.url));
+      const fixture = providerRequests.length === 1
+        ? { kind: "answer", hint: "Start by multiplying two by three.", steps: ["2 × 3 = 6", "6 + 1 = 7"], answer: "7", message: "" }
+        : { kind: "unclear", hint: "", steps: [], answer: "", message: "Include the missing diagram." };
+      return { choices: [{ message: { content: JSON.stringify(fixture) } }] };
+    } } };
+  const csp = (await readFile(new URL("_headers", ROOT), "utf8")).match(/^\s*Content-Security-Policy:\s*(.+)$/m)[1].trim();
 
   server = createServer(async (incoming, outgoing) => {
     try {
@@ -95,6 +91,7 @@ try {
   await session.goto(url);
   await session.evaluate((value) => localStorage.setItem("alevel.authToken", value), token("learner"));
   await page.locator("#byodForm").waitFor();
+  await page.getByText(/Cloudflare Workers AI processes the selected image/).waitFor();
   const blockedFixture = new jsPDF();
   blockedFixture.text("Cambridge Assessment International Education - fake question paper", 20, 20);
   await page.locator("#byodFile").setInputFiles({ name: "synthetic-identifier-test.pdf", mimeType: "application/pdf", buffer: Buffer.from(blockedFixture.output("arraybuffer")) });
@@ -176,6 +173,7 @@ try {
   assert.equal(providerRequests.length, 2, "Local JPEG previews also send no document.");
   await session.evaluate((value) => localStorage.setItem("alevel.authToken", value), token("other"));
   await page.getByText(/AI assistance is not enabled for your account/).waitFor();
+  assert.equal(await page.locator("#byodProcessor").isVisible(), false);
   assert.equal(await page.locator("#byodForm").isVisible(), true);
   assert.equal(await page.locator("#byodFile").inputValue(), "");
   assert.equal(await page.locator("#byodCanvas").isVisible(), false);
@@ -191,7 +189,6 @@ try {
   assert.deepEqual(errors, []);
   console.log("BYOD Chromium desktop/mobile local PDF rendering and restricted-text checks, cropped transmission, progressive help, PNG/JPEG, unclear feedback, and account cleanup passed.");
 } finally {
-  globalThis.fetch = originalFetch;
   await browser?.close();
   if (server) await new Promise((resolve) => server.close(resolve));
   await mf.dispose();

@@ -1,4 +1,5 @@
 import { AuthError, failure, requireCurrentUser, success } from "./auth-api.js";
+import { originalPracticeFeedback, readOriginalAiInput } from "./original-practice-ai.js";
 import {
   normalizeOriginalPracticeBank,
   originalPracticeBankMaxBytes,
@@ -100,20 +101,36 @@ function selectContent(subject, topics, review) {
   return { subject, topics: selectedTopics, available, review, status };
 }
 
+async function handleAiRequest(request, env, subject, action) {
+  if (request.method !== "POST") {
+    return uncached(failure(405, "METHOD_NOT_ALLOWED", "Unsupported practice request.", request.method));
+  }
+  const { user } = await requireCurrentUser(request, env);
+  const input = await readOriginalAiInput(request, action);
+  const bank = await loadBank(env.PRIVATE_IMPORTS_BUCKET, subject.code);
+  const questions = input.mock === undefined
+    ? selectContent(subject, bank?.topics ?? null, false).topics.flatMap((topic) => topic.questions)
+    : publicMockPapers(bank, false).find((paper) => paper.number === input.mock && paper.set === (input.set ?? 1))?.questions || [];
+  const question = questions.find((item) => item.id === input.questionId);
+  if (!question) throw new AuthError(404, "Published practice question not found.", "ORIGINAL_QUESTION_NOT_FOUND");
+  return uncached(success(await originalPracticeFeedback(request, env, user.id, action, question, input), request.method));
+}
+
 export async function handleOriginalPracticeRequest(request, env) {
   const { method } = request;
   const url = new URL(request.url);
-  const match = /^\/api\/original-practice\/(\d{4})(?:\/mocks\/([1-6])(?:\/(submit|setup|answers))?)?\/?$/.exec(url.pathname);
-  const [, code, number, action] = match || [];
+  const match = /^\/api\/original-practice\/(\d{4})(?:\/mocks\/([1-6])(?:\/(submit|setup|answers))?|\/ai\/(hint|grade))?\/?$/.exec(url.pathname);
+  const [, code, number, action, aiAction] = match || [];
   const set = url.searchParams.get("set") ?? "1";
   const subject = originalPracticeSubjects[code];
   if (!subject || (number && code !== "0625")) return uncached(failure(404, "ORIGINAL_SUBJECT_NOT_FOUND", "Subject not found.", method));
   if (number && !/^[1-3]$/.test(set)) return uncached(failure(404, "ORIGINAL_MOCK_NOT_FOUND", "Mock paper not available.", method));
-  if (action === "submit" ? method !== "POST" : method !== "GET" && method !== "HEAD") {
+  if (!aiAction && (action === "submit" ? method !== "POST" : method !== "GET" && method !== "HEAD")) {
     return uncached(failure(405, "METHOD_NOT_ALLOWED", "Unsupported practice request.", method));
   }
   const review = url.searchParams.get("review") === "1";
   try {
+    if (aiAction) return await handleAiRequest(request, env, subject, aiAction);
     if (review) {
       const { user } = await requireCurrentUser(request, env);
       if (user.role !== "admin") {
@@ -138,7 +155,11 @@ export async function handleOriginalPracticeRequest(request, env) {
       ...(papers.length > 0 && { mockPapers: papers.map(mockSummary) }) }, method));
   } catch (error) {
     if (error instanceof AuthError) {
-      return uncached(failure(error.status, error.code, error.message, method));
+      const response = uncached(failure(error.status, error.code, error.message, method, error.details));
+      if (error.status === 429 && error.details?.retryAfterSeconds) {
+        response.headers.set("Retry-After", String(error.details.retryAfterSeconds));
+      }
+      return response;
     }
     return uncached(failure(503, "ORIGINAL_PRACTICE_UNAVAILABLE", "Original practice is temporarily unavailable.", method));
   }

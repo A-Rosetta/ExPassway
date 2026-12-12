@@ -14,7 +14,8 @@
       applyCrop: "应用选区", full: "选择整张预览", assistHeading: "获取辅导", rightsLabel: "材料使用权限",
       localHeading: "本地预览", localMode: "你的账号暂未开通 AI 辅导。你仍可在浏览器里预览资料和框选题目。",
       chooseRights: "请选择", ownWork: "材料由我本人创作", approvedWork: "我获得了明确许可，允许本站及其供应商使用 AI 处理材料",
-      rightsHelp: "本试点仅接受上述材料，暂未开放 Cambridge 试卷、评分细则及其摘录。提交时仅发送选中的题图。",
+      rightsHelp: "仅可提交符合上述条件的自编或获准材料。Cambridge 试卷、评分细则及其摘录不适用。提交时仅发送选区内的题图。",
+      workersAiDisclosure: "提交时，选区内的题图由 Cloudflare Workers AI 处理。原始文件留在浏览器中。",
       submit: "获取提示", clear: "清除文档和结果", hint: "提示", steps: "查看分步解析", answer: "查看 AI 参考答案",
       checking: "正在检查访问权限…", loginRequired: "登录后即可打开文档预览。", unavailable: "暂时无法验证你的登录状态，请重新登录后再试。",
       loading: "正在本地预览…", fileType: "请选择 PDF、PNG 或 JPEG 文件。", fileSize: "文件过大，请选择较小的文档。",
@@ -30,6 +31,7 @@
       restrictedPdf: "The local check found Cambridge exam material. Choose other material you created or have explicit permission to process with AI.",
       working: "Preparing a hint…", failed: "Study assistance is temporarily unavailable. Try again shortly.", finished: "Your hint is ready.",
       rate: "Wait {seconds} seconds before trying again.", cleared: "The document and result have been cleared from this page.", session: "Your sign-in changed. Reopen this page to continue.",
+      workersAiDisclosure: "Cloudflare Workers AI processes the selected image when you submit. The original file stays in your browser.",
     },
   };
 
@@ -84,11 +86,12 @@
     byId("Submit").disabled = !canAssist || !documentReady || !selection || !rights.value || Boolean(assistance);
   }
 
-  function setAssistAccess(available) {
+  function setAssistAccess(available, processor = "") {
     canAssist = available;
     byId("LocalHeading").hidden = available;
     byId("LocalMode").hidden = available;
     for (const id of ["AssistHeading", "RightsField", "RightsHelp", "Submit"]) byId(id).hidden = !available;
+    byId("Processor").hidden = !available || processor !== "cloudflare-workers-ai";
     rights.required = available;
     rights.disabled = !available;
     updateSubmit();
@@ -164,7 +167,7 @@
     if (candidate !== token()) return;
     const canPreview = status?.previewAvailable === true;
     accessToken = canPreview ? candidate : "";
-    setAssistAccess(canPreview && status?.available === true);
+    setAssistAccess(canPreview && status?.available === true, status?.processor);
     form.hidden = !canPreview;
     byId("SignIn").hidden = canPreview;
     setStatus(canPreview ? "" : "unavailable");

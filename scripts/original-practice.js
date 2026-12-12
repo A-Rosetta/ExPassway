@@ -204,7 +204,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
   }
 
   function renderStructured(form, question, reveal) {
-    question.parts.forEach((part) => {
+    const answerFields = question.parts.map((part) => {
       const label = node("label", "practice-answer-part");
       label.append(node("strong", "practice-answer-label", `(${part.id}) ${markLabel(part.criteria.length)}`));
       label.append(node("span", "practice-content-text original-prompt", localized(part.prompt)));
@@ -213,6 +213,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
       answer.rows = part.language ? 5 : 3;
       label.append(answer);
       form.append(label);
+      return { partId: part.id, input: answer, graph: part.graph };
     });
     form.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -239,6 +240,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
       updateScore();
       reveal.hidden = false;
     });
+    return answerFields;
   }
 
   function renderStructuredMarking(target, question, makeCheckbox) {
@@ -263,6 +265,117 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
     }
   }
 
+  function renderAiControls(question, { answerFields = [], mock } = {}) {
+    const signal = routeController.signal;
+    const gradableFields = answerFields.filter(({ graph }) => !graph);
+    const hasGraph = gradableFields.length < answerFields.length;
+    const panel = node("div", "original-ai");
+    const actions = node("div", "practice-answer-actions");
+    const hint = node("button", "btn-secondary", say("AI hint", "AI 提示"));
+    hint.type = "button";
+    const grade = gradableFields.length ? node("button", "btn-secondary", say("AI grading", "AI 批改")) : null;
+    if (grade) grade.type = "button";
+    actions.append(hint);
+    if (grade) actions.append(grade);
+    const status = node("p", "original-ai-status practice-muted");
+    status.setAttribute("role", "status");
+    const hintResult = node("div", "practice-grade-result original-ai-result");
+    const gradeResult = node("div", "practice-grade-result original-ai-result");
+    panel.append(actions, status, hintResult, gradeResult);
+    const signIn = node("a", "", say("Sign in to use AI feedback.", "登录后可使用 AI 提示和批改。"));
+    signIn.href = "./login.html";
+    let pending = "";
+    let answerRevision = 0;
+
+    for (const { input } of gradableFields) {
+      input.addEventListener("input", () => {
+        answerRevision += 1;
+        if (!gradeResult.childElementCount && pending !== "grade") return;
+        gradeResult.replaceChildren();
+        status.textContent = say("Answer changed. Request AI grading again for the updated answer.", "答案已修改。请重新请求 AI 批改。");
+      });
+    }
+
+    async function requestAi(action) {
+      if (pending || signal.aborted) return;
+      const token = originalPracticeToken();
+      if (!token) {
+        status.replaceChildren(signIn);
+        return;
+      }
+      const answers = gradableFields.map(({ partId, input }) => ({ partId, text: input.value.trim() })).filter(({ text }) => text);
+      const grading = action === "grade";
+      if (grading && answers.length === 0) {
+        status.textContent = say("Write at least one answer before requesting AI grading.", "请至少填写一项答案，再请求 AI 批改。");
+        return;
+      }
+      const submittedRevision = answerRevision;
+      pending = action;
+      hint.disabled = true;
+      if (grade) grade.disabled = true;
+      status.textContent = grading ? say("Grading your answer…", "正在批改答案…") : say("Loading AI hint…", "正在生成 AI 提示…");
+      try {
+        const response = await fetch(`/api/original-practice/${encodeURIComponent(code)}/ai/${action}`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          cache: "no-store",
+          signal: AbortSignal.any([signal, AbortSignal.timeout(75_000)]),
+          body: JSON.stringify({
+            questionId: question.id, language: say("en", "zh-CN"), ...mock, ...(grading && { answers }),
+          }),
+        });
+        const payload = await response.json();
+        if (signal.aborted) return;
+        if (originalPracticeToken() !== token || [401, 403].includes(response.status)) {
+          status.replaceChildren(signIn);
+          return;
+        }
+        if (response.status === 429) {
+          const seconds = Number(response.headers.get("Retry-After") ?? payload?.error?.details?.retryAfterSeconds);
+          status.textContent = seconds > 0
+            ? say(`Please wait ${Math.ceil(seconds)} seconds before another AI request.`, `请等待 ${Math.ceil(seconds)} 秒后再使用 AI。`)
+            : say("Please wait before another AI request.", "请稍候再使用 AI。");
+          return;
+        }
+        const result = payload?.data;
+        if (!response.ok || !result) throw new Error("AI feedback is unavailable.");
+        if (grading) {
+          if (submittedRevision !== answerRevision) return;
+          if (!Number.isInteger(result.earnedMarks) || !Number.isInteger(result.maxMarks) || !Array.isArray(result.parts)) {
+            throw new Error("AI grading is unavailable.");
+          }
+          gradeResult.replaceChildren(
+            node("h4", "", say(`AI grading · ${result.earnedMarks} / ${result.maxMarks}`, `AI 批改 · ${result.earnedMarks} / ${result.maxMarks}`)),
+            ...(hasGraph ? [node("p", "practice-muted", say("Use the marking points to self-assess graphs.", "图表题请对照给分点自评。"))] : []),
+            node("p", "practice-grade-feedback", result.feedback),
+            ...result.parts.map((part) => {
+              const section = node("section", "practice-part-feedback");
+              section.append(node("h5", "", `(${part.partId}) ${part.earnedMarks} / ${part.maxMarks}`),
+                node("p", "practice-grade-feedback", part.feedback));
+              return section;
+            }),
+          );
+        } else {
+          if (typeof result.hint !== "string" || !result.hint.trim()) throw new Error("AI hint is unavailable.");
+          hintResult.replaceChildren(node("h4", "", say("AI hint", "AI 提示")),
+            node("p", "practice-grade-feedback", result.hint));
+        }
+        status.textContent = grading ? say("AI grading is ready.", "AI 批改已完成。") : say("AI hint is ready.", "AI 提示已生成。");
+      } catch {
+        if (!signal.aborted && (!grading || submittedRevision === answerRevision)) {
+          status.textContent = say("AI feedback is temporarily unavailable. Please try again.", "AI 反馈暂时不可用，请重试。");
+        }
+      } finally {
+        pending = "";
+        hint.disabled = false;
+        if (grade) grade.disabled = false;
+      }
+    }
+    hint.addEventListener("click", () => { void requestAi("hint"); });
+    grade?.addEventListener("click", () => { void requestAi("grade"); });
+    return panel;
+  }
+
   function renderQuestion(question, index, topic) {
     const item = node("article", "practice-question original-question");
     const heading = say(`Question ${index + 1} · ${markLabel(totalMarks(question))}`, `第 ${index + 1} 题 · ${markLabel(totalMarks(question))}`);
@@ -282,8 +395,9 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
     const reveal = node("div", "practice-grade-result");
     reveal.hidden = true;
     reveal.setAttribute("aria-live", "polite");
+    let answerFields;
     if (question.type === "mcq") renderMcq(form, question, reveal);
-    else renderStructured(form, question, reveal);
+    else answerFields = renderStructured(form, question, reveal);
     const actions = node("div", "practice-answer-actions");
     const submit = node("button", "btn-primary", question.type === "mcq"
       ? say("Check answer", "检查答案") : say("Show answer and marks", "查看答案和给分点"));
@@ -322,7 +436,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
       item.append(node("p", "original-review-meta", `${question.id} · ${difficulty} · ${editorialLabel(question)}`));
     }
     form.append(actions);
-    item.append(form, preview, reveal);
+    item.append(form, renderAiControls(question, { answerFields }), preview, reveal);
     return item;
   }
 
@@ -614,9 +728,9 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
       });
     }
 
-    function pdfControl(label, exportFile, { showLabel = true, buttonText = "", buttonClass = "btn-secondary" } = {}) {
+    function pdfControl(label, exportFile, { showLabel = true, buttonText = "" } = {}) {
       const entry = node("div", "original-pdf-action");
-      const button = node("button", buttonClass, buttonText || say("Save PDF", "保存 PDF"));
+      const button = node("button", "btn-secondary", buttonText || say("Save PDF", "保存 PDF"));
       button.type = "button";
       if (!buttonText) button.setAttribute("aria-label", say(`Save PDF: ${label}`, `保存 PDF：${label}`));
       bindPdf(button, exportFile);
@@ -754,6 +868,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
       const { showIndex, renderNoteDownload, ...paperDownloads } = practiceDownloads(subject, topics);
       const view = {
         container: content, node, say, localized, diagramUrl, renderTable, statusText, signal, ...paperDownloads,
+        renderAiControls,
         backHref: routeHref(), resetView: () => { void refreshRoute({ force: true, focus: true }); },
       };
       if (code === "0625" && mock) {

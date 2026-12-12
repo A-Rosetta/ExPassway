@@ -62,7 +62,10 @@ const practical = {
         svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 180" width="260" height="180"><path d="M100 20V145H160V20M100 78H160M108 98h10m-10 15h10m-10 15h10M80 150h100" fill="none" stroke="black" stroke-width="2"/></svg>',
       },
     }),
-    parts: [{ id: "a", prompt: copy(index === 0 ? "Plot temperature against time." : "Explain the result."), marks, graph: index === 0 }],
+    parts: [
+      { id: "a", prompt: copy(index === 0 ? "Plot temperature against time." : "Explain the result."), marks: index === 1 ? 2 : marks, graph: index === 0 },
+      ...(index === 1 ? [{ id: "b", prompt: copy("Plot a second set of measurements."), marks: 9, graph: true }] : []),
+    ],
   })),
 };
 const practicalMarking = practical.questions.map(({ id, parts }) => ({ id, parts: parts.map((part) => ({
@@ -84,6 +87,9 @@ const browser = await chromium.launch({ headless: true });
 const errors = [];
 const submissions = [];
 const answerRequests = [];
+const aiRequests = [];
+let aiGate;
+let nextAiFailure;
 let bankRequests = 0;
 let failNextMarking = false;
 
@@ -115,6 +121,25 @@ try {
     if (url.origin !== new URL(entry).origin) return route.fulfill({ status: 200, body: "" });
     const path = url.pathname;
     const respond = (data) => route.fulfill({ json: { data } });
+    const aiPath = /^\/api\/original-practice\/(\d{4})\/ai\/(hint|grade)$/.exec(path);
+    if (aiPath) {
+      assert.equal(route.request().method(), "POST");
+      assert.equal(route.request().headers().authorization, "Bearer practice-fixture");
+      const [, code, action] = aiPath;
+      const body = route.request().postDataJSON();
+      aiRequests.push({ code, action, ...body });
+      if (aiGate) await aiGate;
+      if (nextAiFailure) {
+        const status = nextAiFailure;
+        nextAiFailure = undefined;
+        return route.fulfill({ status, headers: status === 429 ? { "Retry-After": "13" } : {}, json: { error: {} } });
+      }
+      if (action === "hint") return respond({ hint: "Think about the relationship required by the question." });
+      return respond({
+        earnedMarks: 1, maxMarks: 2, feedback: "Good first step. Explain your choice.",
+        parts: [{ partId: "a", earnedMarks: 1, maxMarks: 2, feedback: "Correct first point." }],
+      });
+    }
     if (path === bankUrl) {
       bankRequests++;
       return respond({ subject, mockPapers: [...mockPapers, ...secondMock, ...thirdMock], topics, status: "published" });
@@ -204,7 +229,7 @@ try {
     assert.equal(await questionsControl.isEnabled(), true);
     const questionBackground = await questionsControl.evaluate((button) => getComputedStyle(button).backgroundColor);
     const answerBackground = await answersControl.evaluate((button) => getComputedStyle(button).backgroundColor);
-    assert.notEqual(questionBackground, answerBackground);
+    assert.equal(questionBackground, answerBackground, "Question and answer downloads use the same glass treatment.");
     const questionBounds = await questionsControl.boundingBox();
     const answerBounds = await answersControl.boundingBox();
     assert.ok(answerBounds.x >= questionBounds.x + questionBounds.width, "The answer PDF is right of the question PDF.");
@@ -232,6 +257,7 @@ try {
   await page.getByRole("link", { name: /Paper 1 ·/ }).click();
   await page.getByRole("button", { name: "Start timed paper" }).waitFor();
   await checkDownloadPair();
+  assert.equal(await page.getByRole("button", { name: "AI hint" }).count(), 0, "Timed questions and their AI controls are hidden before start.");
   const startToolbar = page.locator(".mock-toolbar").first();
   assert.equal(await startToolbar.evaluate((el) => getComputedStyle(el).backgroundColor), "rgba(0, 0, 0, 0)");
   await capture("mock-standalone-before-start.png");
@@ -262,6 +288,17 @@ try {
   assert.equal(await page.locator("#mock-q1 input").first().isVisible(), false);
   await page.emulateMedia({ media: "screen" });
   await start();
+  const unauthenticatedHint = page.locator("#mock-q1").getByRole("button", { name: "AI hint" });
+  await unauthenticatedHint.click();
+  await page.locator("#mock-q1").getByRole("link", { name: "Sign in to use AI feedback." }).waitFor();
+  assert.equal(aiRequests.length, 0);
+  await page.evaluate(() => localStorage.setItem("alevel.authToken", "practice-fixture"));
+  await unauthenticatedHint.click();
+  await page.locator("#mock-q1").getByText("Think about the relationship required by the question.").waitFor();
+  assert.deepEqual(aiRequests.at(-1), {
+    code: "0625", action: "hint", questionId: "mock-mcq-1", language: "en", mock: 1, set: 1,
+  });
+  assert.equal(await page.locator("#mock-q1").getByRole("button", { name: "AI grading" }).count(), 0);
   assert.equal(await answersControl.isEnabled(), true);
   assert.notEqual(await startToolbar.evaluate((el) => getComputedStyle(el).backgroundColor), "rgba(0, 0, 0, 0)");
   assert.match(await page.locator("#mockClock").textContent(), /^(45:00|44:5\d)$/);
@@ -309,7 +346,7 @@ try {
   await marking.getByRole("button", { name: "Retry loading marking" }).click();
   await marking.getByText("Award mark 12 for this point.", { exact: true }).waitFor();
   assert.equal(await viewMarking.evaluate((summary) => summary === document.activeElement), true);
-  assert.equal(await marking.getByText("Worked answer for the practical fixture.", { exact: true }).count(), 4);
+  assert.equal(await marking.getByText("Worked answer for the practical fixture.", { exact: true }).count(), 5);
   assert.equal(await marking.getByRole("checkbox").count(), 0, "The marking preview is read-only.");
   const blankPractical = await save(candidateLabel, "expassway-exam-practice-0625-mock-1-paper-6-questions.pdf");
   assert.match(blankPractical.text, /Plot temperature against time\./);
@@ -321,7 +358,7 @@ try {
     "The candidate PDF includes a vector graph grid and ruled answer spaces.");
   await page.emulateMedia({ media: "print" });
   assert.equal(await marking.isVisible(), false);
-  const blankGraph = page.locator(".mock-plot");
+  const blankGraph = page.locator("#mock-q1 .mock-plot");
   assert.equal(await blankGraph.isVisible(), true);
   assert.equal(await blankGraph.locator("canvas").isVisible(), false);
   assert.match(await blankGraph.evaluate((el) => getComputedStyle(el, "::before").backgroundImage), /linear-gradient/);
@@ -334,7 +371,21 @@ try {
   await page.emulateMedia({ media: "screen" });
   await viewMarking.click();
   await start();
-  const canvas = page.getByLabel("Plotting grid");
+  const graphQuestion = page.locator("#mock-q1");
+  assert.equal(await graphQuestion.getByRole("button", { name: "AI grading" }).count(), 0);
+  assert.equal(await graphQuestion.getByRole("button", { name: "AI hint" }).isVisible(), true);
+  const practicalAi = page.locator("#mock-q2");
+  await practicalAi.getByRole("textbox").first().fill("Temperature falls as time passes.");
+  await practicalAi.getByRole("textbox").last().fill("Notes about the graph.");
+  await practicalAi.getByRole("button", { name: "AI grading" }).click();
+  await practicalAi.getByRole("heading", { name: "AI grading · 1 / 2" }).waitFor();
+  assert.equal(await practicalAi.getByText("Use the marking points to self-assess graphs.").isVisible(), true);
+  assert.deepEqual(aiRequests.at(-1), {
+    code: "0625", action: "grade", questionId: "mock-structured-2", language: "en", mock: 6, set: 1,
+    answers: [{ partId: "a", text: "Temperature falls as time passes." }],
+  });
+  assert.equal(submissions.length, 1);
+  const canvas = graphQuestion.getByLabel("Plotting grid");
   await canvas.scrollIntoViewIfNeeded();
   assert.equal(await canvas.evaluate((el) => getComputedStyle(el).touchAction), "none");
   const { x, y, width, height } = await canvas.boundingBox();
@@ -357,7 +408,7 @@ try {
   await page.reload();
   await canvas.waitFor();
   assert.equal(await inkPixels(), drawnPixels);
-  await page.getByRole("button", { name: "Clear graph" }).click();
+  await graphQuestion.getByRole("button", { name: "Clear graph" }).click();
   assert.equal(await inkPixels(), 0);
   await page.clock.fastForward(60 * 60_000);
   await page.getByText("Self-assessed score 0 / 40").waitFor();
@@ -396,6 +447,13 @@ try {
   assert.equal(await page.locator("textarea").count(), 5);
   await page.locator("#mock-q1").getByRole("radio", { name: "A. One" }).check();
   await page.locator("#mock-q41 textarea").fill("My result with units.");
+  const topicAi = page.locator("#mock-q41");
+  await topicAi.getByRole("button", { name: "AI grading" }).click();
+  await topicAi.getByRole("heading", { name: "AI grading · 1 / 2" }).waitFor();
+  assert.deepEqual(aiRequests.at(-1), {
+    code: "0625", action: "grade", questionId: "paper-topic-written-0", language: "en",
+    answers: [{ partId: "a", text: "My result with units." }],
+  });
   await page.reload();
   assert.equal(await page.locator("#mock-q41 textarea").inputValue(), "My result with units.");
   await submit();
@@ -447,11 +505,44 @@ try {
   assert.equal(await computerWritten.locator("pre").textContent(), "SELECT Title FROM Books;");
   assert.equal(await computerWritten.getByText("Selects Title.", { exact: true }).isVisible(), true);
   assert.equal(await computerWritten.getByRole("checkbox").count(), 0);
+  const computerGradeButton = computerWritten.getByRole("button", { name: "AI grading" });
+  const requestsWithoutAnswer = aiRequests.length;
+  await computerGradeButton.click();
+  await computerWritten.getByText("Write at least one answer before requesting AI grading.").waitFor();
+  assert.equal(aiRequests.length, requestsWithoutAnswer);
   await computerWritten.getByRole("textbox").fill("SELECT Title FROM Books;");
+  const { promise: delayedGrade, resolve: finishGrade } = Promise.withResolvers();
+  aiGate = delayedGrade;
+  const gradeRequest = page.waitForRequest((request) => new URL(request.url()).pathname === "/api/original-practice/9618/ai/grade");
+  await computerGradeButton.click();
+  await gradeRequest;
+  assert.equal(await computerGradeButton.isDisabled(), true);
+  await computerWritten.getByRole("textbox").fill("SELECT Title FROM Books WHERE ID = 1;");
+  finishGrade();
+  aiGate = undefined;
+  await computerWritten.getByText("Answer changed. Request AI grading again for the updated answer.").waitFor();
+  await page.waitForFunction(() => !document.querySelector("#computer-topic-written .original-ai button:last-child").disabled);
+  assert.equal(await computerWritten.getByRole("heading", { name: "AI grading · 1 / 2" }).count(), 0);
+  await computerGradeButton.click();
+  await computerWritten.getByRole("heading", { name: "AI grading · 1 / 2" }).waitFor();
+  assert.deepEqual(aiRequests.at(-1), {
+    code: "9618", action: "grade", questionId: "computer-topic-written", language: "en",
+    answers: [{ partId: "a", text: "SELECT Title FROM Books WHERE ID = 1;" }],
+  });
   await computerWritten.getByRole("button", { name: "Show answer and marks" }).click();
   assert.equal(await writtenPreviewButton.getAttribute("aria-expanded"), "false");
   await computerWritten.getByRole("checkbox", { name: "Selects Title." }).check();
   assert.equal(await computerWritten.getByText("Self-assessed score: 1 / 2", { exact: true }).isVisible(), true);
+  assert.equal(await computerWritten.getByRole("heading", { name: "AI grading · 1 / 2" }).isVisible(), true);
+  const computerHint = computerMcq.getByRole("button", { name: "AI hint" });
+  nextAiFailure = 429;
+  await computerHint.click();
+  await computerMcq.getByText("Please wait 13 seconds before another AI request.").waitFor();
+  nextAiFailure = 503;
+  await computerHint.click();
+  await computerMcq.getByText("AI feedback is temporarily unavailable. Please try again.").waitFor();
+  await computerHint.click();
+  await computerMcq.getByText("Think about the relationship required by the question.").waitFor();
   const computerAnswers = await save("Save PDF: All practice answers", "expassway-exam-practice-9618-answers.pdf");
   assert.match(computerAnswers.text, /Computer Science/);
   assert.match(computerAnswers.text, /1\. A\. One/);
@@ -515,6 +606,11 @@ try {
   assert.ok(inlineToolbar.y >= 0 && inlineToolbar.y <= 1 && subjectTopbar.y + subjectTopbar.height <= 0);
   const choice = practice.locator("#mock-q2").getByRole("radio", { name: "A. One" });
   await choice.check();
+  await practice.locator("#mock-q2").getByRole("button", { name: "AI hint" }).click();
+  await practice.locator("#mock-q2").getByText("Think about the relationship required by the question.").waitFor();
+  assert.deepEqual(aiRequests.at(-1), {
+    code: "0625", action: "hint", questionId: "mock-mcq-2", language: "en", mock: 1, set: 2,
+  });
   await choice.evaluate((radio) => { radio.dataset.sameAttemptElement = "true"; });
   await page.getByRole("tab", { name: "Syllabus" }).click();
   assert.equal(await practice.isVisible(), false);
@@ -543,7 +639,10 @@ try {
     `${bankUrl}/mocks/6/answers`,
     `${bankUrl}/mocks/1/answers?set=2`,
   ], "Mock marking and PDF downloads reuse a successful answer request per paper view.");
-  assert.deepEqual(errors, []);
+  const injectedAiErrors = errors.filter((error) =>
+    /status of (429|503) \(.+\) https:\/\/physics-course\.test\/api\/original-practice\/9618\/ai\/hint$/.test(error));
+  assert.equal(injectedAiErrors.length, 2);
+  assert.deepEqual(errors.filter((error) => !injectedAiErrors.includes(error)), []);
   console.log("Practice browser smoke passed (standalone and subject, navigation, attempt state, marking, downloads and print).");
 } finally {
   await browser.close();

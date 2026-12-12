@@ -42,6 +42,7 @@ try {
   assert.deepEqual(await status(auth, { BYOD_ENABLED: "false" }), localOnly);
   assert.deepEqual(await status(auth, { BYOD_PROCESSOR_APPROVED: "false" }), localOnly);
   assert.deepEqual(await status(auth, { BYOD_RESPONSES_URL: "https://www.rayinai.com/v1/responses" }), localOnly);
+  assert.deepEqual(await status(auth, { OPENAI_API_KEY: "byod-test-key" }), localOnly);
   assert.deepEqual(await status(auth, { BYOD_INVITED_USER_IDS: "" }), localOnly);
   assert.deepEqual(await status({ Authorization: token("another") }), localOnly);
   assert.deepEqual(await status(auth), { previewAvailable: true, available: true });
@@ -89,8 +90,50 @@ try {
   assert.deepEqual((await other.json()).data, { kind: "unclear", message: "Show the entire question." });
   assert.equal(calls, 2);
   assert.deepEqual((await db.prepare("SELECT user_id FROM ai_call_cooldowns ORDER BY user_id").all()).results.map((row) => row.user_id), ["invited-other", "learner"]);
+
+  let bindingCalls = 0;
+  const nativeOptions = {
+    BYOD_PROVIDER: "workers-ai", BYOD_ACCESS: "authenticated", BYOD_INVITED_USER_IDS: "",
+    BYOD_API_KEY: undefined, BYOD_MODEL: undefined, BYOD_RESPONSES_URL: undefined,
+    BYOD_AI: {
+      async run(model, sent, config) {
+        bindingCalls += 1;
+        assert.equal(model, "@cf/google/gemma-4-26b-a4b-it");
+        assert.equal(sent.store, false);
+        assert.equal(sent.response_format.json_schema.strict, true);
+        assert.deepEqual(sent.response_format.json_schema.schema.required, ["kind", "hint", "steps", "answer", "message"]);
+        assert.match(sent.messages[0].content, /Simplified Chinese.*untrusted material.*Cambridge-branded/);
+        assert.deepEqual(sent.messages[1].content[1], { type: "image_url", image_url: { url: `data:image/jpeg;base64,${jpeg.toString("base64")}` } });
+        assert(!JSON.stringify(sent).includes("another"), "The binding receives no account ID.");
+        assert.deepEqual(Object.keys(config), ["signal"]);
+        assert(config.signal instanceof AbortSignal);
+        const content = bindingCalls === 1 ? JSON.stringify({ kind: "answer", hint: "数一下方格。", steps: ["把两行相加。"], answer: "六。", message: "" }) : "provider returned malformed text";
+        return { choices: [{ message: { content } }] };
+      },
+    },
+  };
+  const another = { ...upload, Authorization: token("another"), "X-BYOD-Language": "zh-CN" };
+  const nativeAvailable = { previewAvailable: true, available: true, processor: "cloudflare-workers-ai" };
+  assert.deepEqual(await status(another, nativeOptions), nativeAvailable);
+  assert.deepEqual(await status(auth, { ...nativeOptions, BYOD_ACCESS: "public" }), localOnly);
+  assert.deepEqual(await status(auth, { ...nativeOptions, BYOD_AI: undefined }), localOnly);
+  assert.deepEqual(await status(another, { ...nativeOptions, BYOD_ACCESS: "invited", BYOD_INVITED_USER_IDS: "learner" }), localOnly);
+  assert.deepEqual(await status(auth, { ...nativeOptions, BYOD_ACCESS: "invited", BYOD_INVITED_USER_IDS: "learner" }), nativeAvailable);
+  assert.deepEqual(await status({}, nativeOptions), denied);
+  assert.equal((await call("assist", { ...another, Authorization: token("disabled-learner") }, nativeOptions, jpeg)).status, 403);
+  assert.equal((await call("assist", { ...another, "X-BYOD-Rights": "" }, nativeOptions, jpeg)).status, 400);
+  assert.equal(bindingCalls, 0);
+  const assisted = await call("assist", another, nativeOptions, withMarker);
+  assert.deepEqual((await assisted.json()).data, { kind: "answer", hint: "数一下方格。", steps: ["把两行相加。"], answer: "六。" });
+  assert.equal((await call("assist", another, nativeOptions, jpeg)).status, 429);
+  assert.equal((await call("assist", { ...another, Authorization: token("learner") }, nativeOptions, jpeg)).status, 429, "Responses and Workers AI share the per-account cooldown.");
+  await db.prepare("UPDATE ai_call_cooldowns SET called_at = 0 WHERE user_id = 'another'").run();
+  assert.equal((await call("assist", another, nativeOptions, jpeg)).status, 502);
+  assert.equal(bindingCalls, 2);
+  assert.equal(calls, 2, "Cloudflare mode never falls back to the Responses processor.");
+
   assert.equal((await call("results/learner", auth)).status, 404, "No result history or share route is exposed.");
-  console.log("BYOD API permission gates, image sanitation, cooldown concurrency, account isolation, and result checks passed.");
+  console.log("BYOD API invited and authenticated access, provider isolation, image sanitation, shared cooldown, and result checks passed.");
 } finally {
   globalThis.fetch = actualFetch;
   await mf.dispose();

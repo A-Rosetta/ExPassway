@@ -79,7 +79,7 @@ function authorization(id) {
   return { Authorization: `Bearer ${payload}.${signature}` };
 }
 
-async function request(path, options = {}) {
+async function request(path, options = {}, overrides = {}) {
   const response = await handleOriginalPracticeRequest(new Request(`https://expassway.test/api/original-practice/${path}`, options), {
     AUTH_SECRET: authSecret,
     DB: {
@@ -95,9 +95,11 @@ async function request(path, options = {}) {
         return { size: Buffer.byteLength(json), json: async () => JSON.parse(json) };
       },
     },
+    ...overrides,
   });
   assert.equal(response.headers.get("Cache-Control"), "private, no-store");
-  return { status: response.status, ...(options.method === "HEAD" ? { body: await response.text() } : await response.json()) };
+  return { status: response.status, ...(options.method === "HEAD" ? { body: await response.text() } : await response.json()),
+    ...(response.headers.has("Retry-After") && { retryAfter: Number(response.headers.get("Retry-After")) }) };
 }
 
 function assertCandidatePayload(data) {
@@ -230,4 +232,81 @@ const computingMock = await request("9618/mocks/1");
 assert.equal(computingMock.status, 404);
 assert.equal(computingMock.error.code, "ORIGINAL_SUBJECT_NOT_FOUND");
 
-console.log("Physics mock validation, separate answer keys, draft access, scoring, rubric and 9618 compatibility smoke passed.");
+const learner = authorization("student");
+const upstreamRequests = [];
+let modelReply;
+let reserved = false;
+const aiEnv = {
+  OPENAI_API_KEY: "mock-key", OPENAI_HINT_MODEL: "mock-model", OPENAI_API_BASE_URL: "https://www.rayinai.com",
+  DB: {
+    prepare(sql) {
+      return { bind: (id) => ({
+        first: () => sql.includes("ai_call_cooldowns") ? { called_at: Date.now() } : { id, role: "student" },
+        run() {
+          assert.match(sql, /INSERT INTO ai_call_cooldowns/);
+          if (reserved) return { meta: { changes: 0 } };
+          reserved = true;
+          return { meta: { changes: 1 } };
+        },
+      }) };
+    },
+  },
+};
+const originalFetch = globalThis.fetch;
+try {
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "https://www.rayinai.com/v1/responses");
+    const modelRequest = JSON.parse(options.body);
+    assert.equal(modelRequest.store, false);
+    assert.equal(modelRequest.stream, true);
+    const context = JSON.parse(modelRequest.input[0].content[0].text);
+    upstreamRequests.push(context);
+    const completed = { type: "response.completed", response: { status: "completed", output_text: JSON.stringify(modelReply) } };
+    return new Response(`data: ${JSON.stringify(completed)}\n\n`, { headers: { "Content-Type": "text/event-stream" } });
+  };
+  const ai = (path, body, headers = learner, overrides = aiEnv) => request(path, {
+    method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ language: "en", ...body }),
+  }, overrides);
+  const mcqQuestion = mcq.data.questions[0].id;
+  const writtenQuestion = computingQuestion.id;
+  assert.equal((await ai("0625/ai/hint", { questionId: mcqQuestion, mock: 1 }, {})).status, 401);
+  assert.equal((await ai("0625/ai/hint?review=1", { questionId: paper(physicsBank, 4).questions[0].id, mock: 4 }, authorization("editor"))).status, 404);
+  assert.equal((await ai("0625/ai/hint", { questionId: mcqQuestion, mock: 2 })).status, 404);
+  assert.equal((await ai("0625/ai/hint", { questionId: mcqQuestion, mock: 1, set: 3 })).status, 404);
+  assert.equal((await ai("0625/ai/hint", { questionId: mcqQuestion, set: 1 })).status, 400);
+  assert.equal((await ai("0625/ai/hint", { questionId: mcqQuestion, mock: 1 }, learner, { ...aiEnv, OPENAI_API_KEY: "" })).status, 503);
+  assert.equal((await ai("0625/ai/grade", { questionId: mcqQuestion, mock: 1, answers: [{ partId: "a", text: "A" }] })).status, 409);
+  assert.equal((await ai("9618/ai/grade", { questionId: writtenQuestion, answers: [{ partId: "a", text: " " }] })).status, 400);
+  assert.equal((await ai("9618/ai/grade", { questionId: writtenQuestion, answers: [{ partId: "a", text: "x".repeat(70000) }] })).status, 413);
+  assert.equal((await ai("0625/ai/grade", { questionId: theory.data.questions[0].id, mock: 3, answers: [{ partId: "b", text: "Graph" }] })).status, 400);
+  assert.equal(upstreamRequests.length, 0);
+  assert.equal(reserved, false);
+
+  modelReply = { hint: "Compare the properties named in the question." };
+  const hint = await ai("0625/ai/hint", { questionId: mcqQuestion, mock: 1 });
+  assert.equal(hint.status, 200);
+  assert.deepEqual(hint.data, modelReply);
+  assert.deepEqual(upstreamRequests[0].options, ["First", "Second", "Third", "Fourth"]);
+  assert.doesNotMatch(JSON.stringify(upstreamRequests[0]), /MOCK_GRADING_ONLY|correctIndex/);
+  const cooldown = await ai("9618/ai/grade", { questionId: writtenQuestion, answers: [{ partId: "a", text: "Typed solution" }] });
+  assert.equal(cooldown.status, 429);
+  assert.equal(cooldown.error.code, "AI_GRADING_RATE_LIMITED");
+  assert.equal(cooldown.retryAfter, 30);
+
+  reserved = false;
+  modelReply = { parts: [{ partId: "a", earnedMarks: 1, feedback: "Correct explanation." }], feedback: "Good." };
+  const written = { questionId: writtenQuestion, answers: [{ partId: "a", text: "Typed solution" }] };
+  const grade = await ai("9618/ai/grade", written);
+  assert.equal(grade.status, 200);
+  assert.equal(grade.data.maxMarks, 1);
+  assert.equal(grade.data.earnedMarks, 1);
+  assert.deepEqual(upstreamRequests.at(-1).grading[0].criteria, ["Computing criterion"]);
+  assert.equal(upstreamRequests.at(-1).grading[0].studentAnswer, "Typed solution");
+  reserved = false;
+  modelReply.parts[0].earnedMarks = 3;
+  assert.equal((await ai("9618/ai/grade", written)).status, 502);
+} finally {
+  globalThis.fetch = originalFetch;
+}
+
+console.log("Physics mock validation, answer keys, draft access, scoring and authenticated original AI provider checks passed.");
