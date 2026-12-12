@@ -1,9 +1,10 @@
 import { AuthError } from "./auth-api.js";
+import { readResponsesOutput, usesRayinResponsesStream } from "./responses-output.js";
 import { hasStructuredContent, parseContent } from "../shared/structured-content.js";
 import { structuredAnswerParts } from "../shared/structured-practice.js";
 import { subjectHubDefinition } from "../shared/subject-catalogue.js";
 
-export const STRUCTURED_GRADING_MODEL = "gpt-6-luna";
+export const STRUCTURED_GRADING_MODEL = "gpt-5.6-luna";
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const MAX_TOTAL_IMAGE_BYTES = 16 * 1024 * 1024;
 const MAX_IMAGES = 32;
@@ -177,13 +178,6 @@ export function officialMcqGrade(question, parts, answers, language) {
   return { parts: [{ ...parts[0], earnedMarks, feedback }], earnedMarks, feedback, model: "official-answer-key", responseId: null };
 }
 
-function extractOutputText(payload) {
-  if (typeof payload?.output_text === "string") return payload.output_text;
-  return (Array.isArray(payload?.output) ? payload.output : []).flatMap((item) => (
-    Array.isArray(item?.content) ? item.content : []
-  )).filter((item) => item.type === "output_text" && typeof item.text === "string").map((item) => item.text).join("");
-}
-
 function validateGrading(value, parts, answers) {
   const invalid = () => { throw new AuthError(502, "AI grading returned an invalid result. Please try again.", "AI_GRADING_INVALID_RESULT"); };
   if (!value || typeof value !== "object" || Array.isArray(value)
@@ -234,11 +228,10 @@ export async function requestStructuredGrading(env, content, parts, answers, lan
         body: JSON.stringify({
           model: STRUCTURED_GRADING_MODEL,
           store: false,
+          ...(usesRayinResponsesStream(baseUrl) ? { stream: true } : {}),
           max_output_tokens: 8000,
-          input: [
-            { role: "system", content: [{ type: "input_text", text: instructions }] },
-            { role: "user", content },
-          ],
+          instructions,
+          input: [{ role: "user", content }],
           text: { format: {
             type: "json_schema", name: "structured_question_grading", strict: true,
             schema: {
@@ -257,17 +250,14 @@ export async function requestStructuredGrading(env, content, parts, answers, lan
         signal: controller.signal,
       });
       if (!response.ok) throw new AuthError(502, "AI grading is temporarily unavailable. Please try again.", "AI_GRADING_UNAVAILABLE");
-      const payload = await response.json().catch(() => null);
-      if (payload?.status === "incomplete" || payload?.error) {
-        throw new AuthError(502, "AI grading did not finish. Please try again.", "AI_GRADING_INVALID_RESULT");
-      }
-      let parsed;
-      try { parsed = JSON.parse(extractOutputText(payload)); } catch (_error) {
-        throw new AuthError(502, "AI grading returned an invalid result. Please try again.", "AI_GRADING_INVALID_RESULT");
-      }
-      return { ...validateGrading(parsed, parts, answers), model: STRUCTURED_GRADING_MODEL, responseId: typeof payload.id === "string" ? payload.id.slice(0, 200) : null };
+      return readResponsesOutput(response);
     })();
-    return await Promise.race([operation, timeoutPromise]);
+    const payload = await Promise.race([operation, timeoutPromise]);
+    let parsed;
+    try { parsed = JSON.parse(payload?.output_text || ""); } catch (_error) {
+      throw new AuthError(502, "AI grading returned an invalid result. Please try again.", "AI_GRADING_INVALID_RESULT");
+    }
+    return { ...validateGrading(parsed, parts, answers), model: STRUCTURED_GRADING_MODEL, responseId: typeof payload.id === "string" ? payload.id.slice(0, 200) : null };
   } catch (error) {
     if (error instanceof AuthError) throw error;
     if (error?.name === "AbortError") throw new AuthError(504, "AI grading timed out. Please try again.", "AI_GRADING_TIMEOUT");

@@ -10,7 +10,9 @@ The first question-bank pilot is `9618_s24_qp_13`, paired with `9618_s24_ms_13`:
 
 The syllabus area also holds supporting guides, including the pseudocode guide. Past-paper sessions contain exam documents and a per-paper **Practice This Paper** link when complete questions are available. Structured practice uses its own API and attempt records; it must never send structured answers into MCQ judging or correctness analytics.
 
-Practice opens only the first parent question, with every official MS collapsed. Each original leaf subpart has a text answer; code whitespace is preserved. Grading uses the published question and official MS with the same API connection as AI hints and model `gpt-6-luna`. Results are AI practice scores, with bounded official part marks, feedback, and server-calculated totals. Blank answers earn zero, and a question without usable official MS cannot be graded. Keep result validation, user-scoped request IDs, duplicate-request handling, and per-user limits in place when changing the prompt or provider.
+Practice opens only the first parent question, with every official MS collapsed. Each original leaf subpart has a text answer, and code whitespace is preserved. Grading uses the published question and official MS. Grading and hints use Rayin's `gpt-5.6-luna` and read streamed Responses API events before returning validated JSON. Set the Cloudflare `OPENAI_API_KEY` secret to a Rayin credential with access to this model. The independent legacy AI permission setting controls AI access for Cambridge materials.
+
+Results are AI practice scores, with bounded official part marks, feedback, and server-calculated totals. Blank answers earn zero, and a question without usable official MS cannot be graded. Keep result validation, user-scoped request IDs, duplicate-request handling, and per-user limits in place when changing the prompt or provider.
 
 ## Prepared package and validation
 

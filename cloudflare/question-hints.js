@@ -1,5 +1,6 @@
 import { AuthError } from "./auth-api.js";
 import { aiCallCooldownError, reserveAiCallStatement } from "./ai-call-cooldown.js";
+import { readResponsesOutput, usesRayinResponsesStream } from "./responses-output.js";
 
 export const HINT_PROMPT_VERSION = "igcse-progressive-v1";
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -75,8 +76,7 @@ async function fingerprintQuestion(question, image) {
   return [...digest].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-function buildPrompt(question, language, retryFeedback = "") {
-  const options = parseJson(question.options, []);
+function buildInstructions(language, retryFeedback) {
   return [
     "You are a careful Cambridge IGCSE tutor creating progressive hints for one multiple-choice question.",
     `Write exactly three short hints in ${language === "en" ? "English" : "Simplified Chinese"}.`,
@@ -86,21 +86,17 @@ function buildPrompt(question, language, retryFeedback = "") {
     "Never state or quote the correct option, its letter, or the final numeric answer.",
     "Never narrow the choices to a single remaining option. Do not mention that you know the answer.",
     "Use the supplied question image as primary evidence; extracted text may omit diagram layout.",
-    `Question text: ${question.stem}`,
-    `Options: ${JSON.stringify(options)}`,
-    `Private answer reference for alignment only; never reveal it: ${JSON.stringify(options[question.answer] || "")}`,
     retryFeedback ? `The previous output failed validation: ${retryFeedback}. Correct only that problem.` : "",
   ].filter(Boolean).join("\n");
 }
 
-function extractOutputText(payload) {
-  if (typeof payload?.output_text === "string") return payload.output_text;
-  for (const item of payload?.output || []) {
-    for (const content of item?.content || []) {
-      if (typeof content?.text === "string") return content.text;
-    }
-  }
-  return "";
+function buildQuestionText(question) {
+  const options = parseJson(question.options, []);
+  return [
+    `Question text: ${question.stem}`,
+    `Options: ${JSON.stringify(options)}`,
+    `Private answer reference for alignment only; never reveal it: ${JSON.stringify(options[question.answer] || "")}`,
+  ].join("\n");
 }
 
 function validateHints(value, question) {
@@ -135,19 +131,25 @@ async function requestOpenAI(env, question, language, image) {
   const model = String(env.OPENAI_HINT_MODEL || "");
   const baseUrl = String(env.OPENAI_API_BASE_URL || "https://api.openai.com").replace(/\/+$/, "");
   if (!apiKey || !model) throw new AuthError(503, "OpenAI hint generation is not configured.", "AI_HINTS_NOT_CONFIGURED");
+  const stream = usesRayinResponsesStream(baseUrl);
+  const questionText = buildQuestionText(question);
   let retryFeedback = "";
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 45000);
     let response;
+    let payload;
     try {
       response = await fetch(`${baseUrl}/v1/responses`, {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           model,
+          store: false,
+          ...(stream ? { stream: true } : {}),
+          instructions: buildInstructions(language, retryFeedback),
           input: [{ role: "user", content: [
-            { type: "input_text", text: buildPrompt(question, language, retryFeedback) },
+            { type: "input_text", text: questionText },
             { type: "input_image", image_url: image.dataUrl, detail: "high" },
           ] }],
           text: { format: {
@@ -164,19 +166,19 @@ async function requestOpenAI(env, question, language, image) {
         }),
         signal: controller.signal,
       });
+      if (response.ok) payload = await readResponsesOutput(response);
     } catch (error) {
       if (error?.name === "AbortError") throw new AuthError(504, "OpenAI hint generation timed out.", "AI_HINT_TIMEOUT");
       throw new AuthError(502, "OpenAI hint generation could not be reached.", "AI_HINT_UNAVAILABLE");
     } finally {
       clearTimeout(timeout);
     }
-    const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
       throw new AuthError(502, "OpenAI hint generation failed.", "AI_HINT_UNAVAILABLE", { upstreamStatus: response.status });
     }
     let parsed;
     try {
-      parsed = JSON.parse(extractOutputText(payload));
+      parsed = JSON.parse(payload?.output_text || "");
     } catch (_error) {
       retryFeedback = "the response was not valid JSON";
       continue;

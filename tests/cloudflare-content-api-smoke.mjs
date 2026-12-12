@@ -8,6 +8,29 @@ import { handleReadApiRequest } from "../cloudflare/read-api.js";
 
 const AUTH_SECRET = "test-only-auth-secret-with-at-least-32-bytes";
 const RELEASE_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const GENERATED_HINTS = [
+  "Inspect the information shown in the diagram.",
+  "Compare each choice with the relevant biological concept.",
+  "Use the remaining evidence to decide which choice fits best.",
+];
+
+function hintResponse(id, hints = GENERATED_HINTS) {
+  const event = {
+    type: "response.completed",
+    response: {
+      id,
+      status: "completed",
+      output: [{
+        type: "message",
+        role: "assistant",
+        content: [{ type: "output_text", text: JSON.stringify({ hints }) }],
+      }],
+    },
+  };
+  return new Response(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`, {
+    headers: { "Content-Type": "text/event-stream" },
+  });
+}
 
 async function issueToken(user) {
   const now = Math.floor(Date.now() / 1000);
@@ -114,7 +137,8 @@ try {
     CONTENT_BUCKET: bucket,
     AUTH_SECRET,
     OPENAI_API_KEY: "test-openai-key",
-    OPENAI_HINT_MODEL: "test-hint-model",
+    OPENAI_API_BASE_URL: "https://www.rayinai.com/",
+    OPENAI_HINT_MODEL: "gpt-5.6-luna",
     CAMBRIDGE_LEGACY_AI_APPROVED: "true",
   };
 
@@ -187,7 +211,7 @@ try {
   }
 
   const token = await issueToken(user);
-  async function hint(questionId, language = "en") {
+  async function hint(questionId, language = "en", environment = env) {
     const response = await handleQuestionHintRequest(new Request(
       `https://expassway.test/api/question-hints/${questionId}`,
       {
@@ -195,7 +219,7 @@ try {
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({ language }),
       }
-    ), env);
+    ), environment);
     return { response, payload: await json(response) };
   }
 
@@ -226,22 +250,47 @@ try {
 
     await db.prepare("UPDATE app_settings SET value = 'true' WHERE key = 'ai_hint_live_generation'").run();
     const originalFetch = globalThis.fetch;
-    globalThis.fetch = async (input) => {
-      assert.equal(String(input), "https://api.openai.com/v1/responses");
-      return Response.json({
-        id: "response-test",
-        output_text: JSON.stringify({ hints: [
-          "Inspect the information shown in the diagram.",
-          "Compare each choice with the relevant biological concept.",
-          "Use the remaining evidence to decide which choice fits best.",
-        ] }),
+    let providerCalls = 0;
+    globalThis.fetch = async (input, init) => {
+      providerCalls += 1;
+      assert.equal(String(input), "https://www.rayinai.com/v1/responses");
+      assert.equal(init.method, "POST");
+      assert.equal(new Headers(init.headers).get("Authorization"), `Bearer ${env.OPENAI_API_KEY}`);
+      const body = JSON.parse(init.body);
+      assert.equal(body.model, env.OPENAI_HINT_MODEL);
+      assert.equal(body.stream, true);
+      assert.equal(body.store, false);
+      assert.match(body.instructions, /Never state or quote the correct option/);
+      assert.match(body.input[0].content[0].text, /Question text: Versioned image/);
+      assert.deepEqual(body.input[0].content[1], {
+        type: "input_image",
+        image_url: `data:image/png;base64,${Buffer.from("versioned-image").toString("base64")}`,
+        detail: "high",
       });
+      assert.equal(body.text.format.name, "question_hints");
+      assert.equal(body.text.format.strict, true);
+      if (providerCalls === 1) {
+        assert.doesNotMatch(body.instructions, /previous output failed validation/);
+        return hintResponse("response-rejected", ["Choose option A.", ...GENERATED_HINTS.slice(1)]);
+      }
+      assert.match(body.instructions, /previous output failed validation: a hint revealed an option letter/);
+      return hintResponse("response-accepted");
     };
     try {
+      const gated = await hint("versioned-question", "en", { ...env, CAMBRIDGE_LEGACY_AI_APPROVED: "false" });
+      assert.equal(gated.response.status, 409);
+      assert.equal(gated.payload.error.code, "LEGACY_AI_UNAVAILABLE");
+      assert.equal(providerCalls, 0);
+      assert.equal(await db.prepare("SELECT reservation_id FROM ai_call_cooldowns WHERE user_id = ?").bind(user.id).first(), null);
+
       const generated = await hint("versioned-question");
       assert.equal(generated.response.status, 200);
       assert.equal(generated.payload.data.source, "generated");
-      assert.equal(generated.payload.data.hints.length, 3);
+      assert.deepEqual(generated.payload.data.hints, GENERATED_HINTS);
+      assert.equal(providerCalls, 2);
+      const cached = await db.prepare("SELECT model, response_id FROM question_hint_sets WHERE question_id = ? AND language = ?")
+        .bind("versioned-question", "en").first();
+      assert.deepEqual(cached, { model: env.OPENAI_HINT_MODEL, response_id: "response-accepted" });
     } finally {
       globalThis.fetch = originalFetch;
     }
@@ -260,11 +309,7 @@ try {
     let retryCalls = 0;
     globalThis.fetch = async () => {
       retryCalls += 1;
-      return Response.json({ id: "hint-response", output_text: JSON.stringify({ hints: [
-        "Inspect the information shown in the diagram.",
-        "Compare each choice with the relevant biological concept.",
-        "Use the remaining evidence to decide which choice fits best.",
-      ] }) });
+      return hintResponse("hint-response");
     };
     try {
       const expireCooldown = () => db.prepare("UPDATE ai_call_cooldowns SET called_at = ? WHERE user_id = ?").bind(Date.now() - 30000, user.id).run();
