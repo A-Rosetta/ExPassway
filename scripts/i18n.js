@@ -3,7 +3,7 @@
 
   const messages = {
     "zh-CN": {
-      homePageTitle: "ExPassway",
+      homePageTitle: "ExPassWay",
       homeBrand: "ExPassway",
       homeNotebook: "错题本",
       homeAnalysis: "学习分析",
@@ -1420,7 +1420,7 @@
       paperBuilderDataUnavailable: "当前题目已停用，请移除或替换后保存。",
     },
     en: {
-      homePageTitle: "ExPassway",
+      homePageTitle: "ExPassWay",
       homeBrand: "ExPassway",
       homeNotebook: "Notebook",
       homeAnalysis: "Analysis",

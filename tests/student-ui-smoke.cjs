@@ -1429,7 +1429,7 @@ const pageSpecs = [
     glass: false,
     verify: async (page) => {
       assert.equal(await page.locator(".home-brand__mark").textContent(), "E");
-      assert.equal(await page.locator("[data-i18n='homeBrand']").textContent(), "ExPassway");
+      assert.equal(await page.locator(".home-brand > span:last-child").textContent(), "ExPassWay");
       assert.equal(await page.locator("#subjectCourses .course-card").count(), 4);
       assert.equal(await page.locator("#openChapterPaperBuilder").getAttribute("href"), "pages/paper-builder.html");
     },

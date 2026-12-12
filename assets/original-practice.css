@@ -38,6 +38,18 @@
   white-space: nowrap;
 }
 
+.mock-pdf-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+}
+
+.mock-pdf-actions .original-pdf-action {
+  flex-direction: column;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+
 .original-heading h1 {
   margin: 0;
   font-size: clamp(1.9rem, 4.8vw, 2.8rem);
@@ -465,6 +477,7 @@
 
   .original-practice-page .original-pdf-actions,
   .original-practice-page .original-pdf-action,
+  .original-practice-page .mock-pdf-hint,
   .original-practice-page:has(.mock-paper) .practice-topbar,
   .original-shell:has(.mock-paper) .original-heading,
   .original-shell:has(.mock-paper) #originalStatus,

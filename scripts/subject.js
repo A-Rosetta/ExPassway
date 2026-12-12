@@ -458,5 +458,6 @@ async function init() {
     sourceCard?.scrollIntoView({ block: "center" });
   }
   if (requestedView === "thresholds") el("thresholdsTab").click();
+  if (requestedView === "forum") el("forumTab").click();
 }
 init();

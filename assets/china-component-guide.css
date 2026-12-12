@@ -23,7 +23,6 @@
 .china-component-controls label { display: grid; gap: 6px; min-width: 0; }
 .china-component-control-label { color: var(--muted, #687386); font-size: .82rem; font-weight: 700; }
 .china-component-controls select { width: 100%; min-width: 0; }
-.china-component-threshold-shortcut { margin-bottom: 12px; }
 .china-component-status { margin: 0 0 10px; color: var(--muted, #687386); font-size: .88rem; }
 .china-component-table-wrap { overflow-x: auto; }
 .china-component-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
@@ -33,7 +32,7 @@
 .china-component-empty { border: 1px dashed var(--line, #dfe3ea); padding: 26px 18px; color: var(--muted, #687386); text-align: center; }
 .china-component-note { margin: 14px 0 24px; color: var(--muted, #687386); line-height: 1.55; }
 .china-component-thresholds { border-top: 1px solid var(--line, #dfe3ea); padding-top: 20px; margin-top: 22px; }
-.china-component-threshold-summary { cursor: pointer; margin-bottom: 8px; scroll-margin-top: 18px; }
+.china-component-threshold-summary { cursor: pointer; margin-bottom: 8px; }
 .china-component-threshold-summary h3 { display: inline; margin: 0; font-size: 1.1rem; }
 .china-component-threshold-intro { margin: 0 0 12px; color: var(--muted, #687386); line-height: 1.5; }
 .china-component-threshold-status { margin: 0 0 12px; color: var(--muted, #687386); font-size: .88rem; }

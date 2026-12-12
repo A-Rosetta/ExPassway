@@ -139,7 +139,20 @@ try {
   };
   const answersControl = page.getByRole("button", { name: "Save PDF: Answers and marking points", exact: true });
   const candidateLabel = "Save PDF: Question paper";
+  const questionsControl = page.getByRole("button", { name: candidateLabel, exact: true });
+  const answerDownloadHint = page.getByText("Submit this paper to unlock the answers PDF.", { exact: true });
   const notesLabel = "Save PDF: Revision notes";
+  async function checkLockedAnswerDownload() {
+    assert.equal(await answersControl.isVisible(), true);
+    assert.equal(await answersControl.isDisabled(), true);
+    assert.equal(await questionsControl.isEnabled(), true);
+    assert.equal(await answerDownloadHint.isVisible(), true);
+    assert.equal(await answersControl.getAttribute("aria-describedby"), await answerDownloadHint.getAttribute("id"));
+    const questionBounds = await questionsControl.boundingBox();
+    const answerBounds = await answersControl.boundingBox();
+    assert.ok(answerBounds.x >= questionBounds.x + questionBounds.width, "The answer PDF is right of the question PDF.");
+    assert.ok(Math.abs(answerBounds.y - questionBounds.y) <= 1, "The PDF buttons share a row.");
+  }
 
   await openCourse();
   const allQuestions = await save("Save PDF: All practice questions", "expassway-exam-practice-0625.pdf");
@@ -161,7 +174,9 @@ try {
   assert.equal(await page.locator("#syllabus-1").getAttribute("open"), "");
   await page.getByRole("link", { name: /Paper 1 ·/ }).click();
   await page.getByRole("button", { name: "Start timed paper" }).waitFor();
-  assert.equal(await answersControl.count(), 0);
+  await checkLockedAnswerDownload();
+  await answersControl.evaluate((button) => button.click());
+  assert.equal(submissions.length, 0);
   const blankMcq = await save(candidateLabel, "expassway-exam-practice-0625-mock-1-paper-1-questions.pdf");
   assert.match(blankMcq.text, /45 min/);
   assert.match(blankMcq.text, /Question 40 for the MCQ fixture\./);
@@ -173,7 +188,8 @@ try {
   assert.equal(await page.locator("#mock-q1 input").first().isVisible(), false);
   await page.emulateMedia({ media: "screen" });
   await start();
-  assert.equal(await answersControl.count(), 0);
+  assert.equal(await answersControl.isVisible(), true);
+  assert.equal(await answersControl.isDisabled(), true);
   assert.match(await page.locator("#mockClock").textContent(), /^(45:00|44:5\d)$/);
   assert.equal(await page.locator(".mock-question").count(), 40);
   assert.equal(await page.getByRole("radio").count(), 160);
@@ -190,6 +206,8 @@ try {
   await page.getByText("Score 1 / 40", { exact: true }).waitFor();
   assert.deepEqual(submissions[0].choices, [0, 1, ...Array(38).fill(null)]);
   assert.equal(await page.locator(".mock-marking:visible").count(), 40);
+  assert.equal(await answersControl.isEnabled(), true);
+  assert.equal(await answerDownloadHint.isVisible(), false);
   const markedMcq = await save("Save PDF: Answers and marking points", "expassway-exam-practice-0625-mock-1-paper-1-answers.pdf");
   assert.match(markedMcq.text, /40\. A\. One/);
   assert.match(markedMcq.text, /Worked MCQ explanation\./);
@@ -204,7 +222,7 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   await page.getByRole("link", { name: /Paper 6 ·/ }).click();
   await page.getByRole("button", { name: "Start timed paper" }).waitFor();
-  assert.equal(await answersControl.count(), 0);
+  await checkLockedAnswerDownload();
   const blankPractical = await save(candidateLabel, "expassway-exam-practice-0625-mock-1-paper-6-questions.pdf");
   assert.match(blankPractical.text, /Plot temperature against time\./);
   assert.match(blankPractical.text, /Temperature \/ °C/);
@@ -223,7 +241,7 @@ try {
   const { text: printedText } = await readPdf(await page.pdf({ preferCSSPageSize: true }));
   assert.match(printedText, /Question 1 for the practical fixture\./);
   assert.match(printedText, /Question 4 for the practical fixture\./);
-  assert.doesNotMatch(printedText, /Start timed paper|Clear graph|Worked answer/);
+  assert.doesNotMatch(printedText, /Start timed paper|Clear graph|Worked answer|unlock the answers PDF/);
   await page.emulateMedia({ media: "screen" });
   await start();
   const canvas = page.getByLabel("Plotting grid");
@@ -307,6 +325,9 @@ try {
   assert.equal(submissions[2].set, "2");
   const secondMockAnswers = await save("Save PDF: Answers and marking points", "expassway-exam-practice-0625-mock-2-paper-1-answers.pdf");
   assert.match(secondMockAnswers.text, /Mock 2/);
+  await page.getByRole("button", { name: "Start a new attempt" }).click();
+  await page.getByRole("button", { name: "Start timed paper" }).waitFor();
+  await checkLockedAnswerDownload();
 
   await page.goto(entry.replace("0625", "9618"));
   const computerTopics = page.locator("#practiceByTopic");
@@ -320,6 +341,11 @@ try {
   await page.getByRole("button", { name: "Switch to Chinese" }).click();
   const chineseNotes = await save("保存 PDF：全部复习笔记", "expassway-exam-practice-0625-revision-notes.pdf", "保存 PDF");
   assert.ok(chineseNotes.operators.includes(OPS.paintImageXObject), "Chinese PDF text is rendered as images by the shared exporter.");
+  await page.goto(`${entry}&mock=1&set=2`);
+  const chineseAnswers = page.getByRole("button", { name: "保存 PDF：答案与给分点", exact: true });
+  await chineseAnswers.waitFor();
+  assert.equal(await chineseAnswers.isDisabled(), true);
+  assert.equal(await page.getByText("交卷后即可下载答案 PDF。", { exact: true }).isVisible(), true);
   assert.deepEqual(errors, []);
   console.log("Practice browser smoke passed (desktop and mobile, mock sets, topic papers, marking, downloads and print layout).");
 } finally {

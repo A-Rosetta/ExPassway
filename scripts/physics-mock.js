@@ -66,14 +66,16 @@ export function renderPhysicsPaper({
     ? say("Answer all questions. Choose one answer, A, B, C or D, for each question. Each correct answer scores one mark.", "回答所有问题。每道选择题选出 A、B、C、D 中的一项，答对得一分。")
     : say("Answer all questions. Show your working and include units where appropriate. The number of marks is shown for each part.", "回答所有问题。请写出过程，并在适当处注明单位。各小问标有分值。"));
   heading.append(node("p", "", instructions));
-  const downloads = node("div", "original-pdf-actions");
+  const downloads = node("div", timed ? "original-pdf-actions mock-pdf-actions" : "original-pdf-actions");
   const scope = { title, fileId };
   const saveQuestions = pdfControl(say("Question paper", "试题卷"), () => saveQuestionsPdf(scope, paper, instructions, questionText, timed));
   const saveAnswers = pdfControl(say("Answers and marking points", "答案与给分点"), () => saveAnswersPdf(scope, paper, markSheet, questionText));
-  downloads.append(saveQuestions);
-  if (timed) toolbar.insertBefore(saveAnswers, clock);
-  else downloads.append(saveAnswers);
+  const answerButton = saveAnswers.querySelector("button");
+  const downloadHint = node("p", "practice-muted mock-pdf-hint", say("Submit this paper to unlock the answers PDF.", "交卷后即可下载答案 PDF。"));
+  downloadHint.id = "mockAnswerDownloadHint";
+  downloads.append(saveQuestions, saveAnswers);
   heading.append(downloads);
+  if (timed) heading.append(downloadHint);
   sheet.append(heading);
   if (studyNote) sheet.append(studyNote);
   const questions = node("div", "mock-questions");
@@ -174,7 +176,12 @@ export function renderPhysicsPaper({
     finishBelow.hidden = finish.hidden;
     finish.disabled = finishBelow.disabled = requesting;
     reset.hidden = !markSheet;
-    saveAnswers.hidden = timed && !markSheet;
+    if (timed) {
+      answerButton.disabled = !markSheet;
+      downloadHint.hidden = Boolean(markSheet);
+      if (markSheet) answerButton.removeAttribute("aria-describedby");
+      else answerButton.setAttribute("aria-describedby", downloadHint.id);
+    }
     clock.hidden = !active || (!timed && !attempt.finished);
     if (attempt.finished) clock.textContent = say("Submitted", "已交卷");
     questions.hidden = !active;

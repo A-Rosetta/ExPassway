@@ -43,6 +43,7 @@ export function createThresholdLookup(target, { allRegions = false } = {}) {
   const tables = element("div", "china-component-threshold-tables");
   const notes = element("div", "china-component-threshold-notes");
   target.append(status, tables, notes);
+  const thresholdRequests = new Map();
   let request = 0;
 
   return async (subject, year, season) => {
@@ -54,8 +55,17 @@ export function createThresholdLookup(target, { allRegions = false } = {}) {
     status.textContent = t("subjectThresholdsLoading");
 
     try {
-      const getThresholds = allRegions ? window.ALevelApi.getGradeThresholds : window.ALevelApi.getChinaComponentThresholds;
-      const data = await getThresholds.call(window.ALevelApi, subject.code, year, season);
+      const key = `${subject.code}/${year}/${season}`;
+      if (!thresholdRequests.has(key)) {
+        const api = window.ALevelApi;
+        const getThresholds = allRegions ? api.getGradeThresholds : api.getChinaComponentThresholds;
+        const loading = getThresholds.call(api, subject.code, year, season).catch((error) => {
+          thresholdRequests.delete(key);
+          throw error;
+        });
+        thresholdRequests.set(key, loading);
+      }
+      const data = await thresholdRequests.get(key);
       if (current !== request) return;
       const componentRows = data?.componentThresholds || [];
       const optionRows = data?.optionThresholds || [];

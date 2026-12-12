@@ -21,9 +21,23 @@
 .subject-status { min-height: 22px; margin: 18px 0 8px; color: var(--text-muted, #687386); }
 .subject-status:empty, .subject-components:empty { display: none; }
 .subject-status.bad { color: #b94343; }
-.subject-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line, #dfe3ea); }
+.subject-navigation { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; border-bottom: 1px solid var(--line, #dfe3ea); }
+.subject-tabs { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 2px 4px; min-width: 0; }
 .subject-tabs .subject-tab { flex: 0 0 auto; width: auto; border: 0; border-bottom: 3px solid transparent; padding: 14px 16px; background: transparent; color: inherit; cursor: pointer; font: inherit; white-space: nowrap; overflow-wrap: normal; }
-.subject-tab.is-active { border-bottom-color: var(--accent); color: var(--accent); font-weight: 700; }
+.subject-tabs .subject-tab.is-active { border-bottom-color: var(--accent); color: var(--accent); font-weight: 700; }
+.subject-tabs .subject-tab[hidden] { display: none; }
+.subject-forum-tab { margin-inline-start: auto; }
+.subject-hub-page .subject-navigation .subject-practice-link:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  white-space: nowrap;
+  background-image:
+    radial-gradient(ellipse at 0% 10%, var(--glow-green), transparent 73%),
+    radial-gradient(ellipse at 100% 10%, var(--glow-mauve), transparent 73%),
+    radial-gradient(ellipse at 45% 115%, var(--glow-pink), transparent 73%);
+  box-shadow: var(--surface-shadow-small), 0 0 14px color-mix(in srgb, var(--glow-mauve), transparent 40%);
+}
 .subject-view { padding-top: 24px; }
 .subject-resource-section { margin-bottom: 14px; border: 1px solid var(--line, #dfe3ea); border-radius: 12px; background: var(--surface-raised, #fff); }
 .subject-resource-summary { display: flex; align-items: center; gap: 14px; padding: 20px; list-style: none; cursor: pointer; }
@@ -42,7 +56,7 @@
 .syllabus-topic { padding: 14px 16px; border: 1px solid var(--line, #dfe3ea); border-radius: 12px; }
 .syllabus-topic :is(h3, h4) { margin: 0 0 5px; font-size: 1rem; }
 .syllabus-topic p { margin: 0; color: var(--text-muted, #687386); line-height: 1.55; }
-.subject-forum { margin-top: 28px; padding: 20px; border: 1px solid var(--line, #dfe3ea); border-radius: 12px; background: var(--surface-raised, #fff); }
+.subject-forum { padding: 20px; border: 1px solid var(--line, #dfe3ea); border-radius: 12px; background: var(--surface-raised, #fff); }
 .subject-forum__heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; }
 .subject-forum__heading h2 { margin: 0; font-size: 1.18rem; }
 .subject-forum__list { margin-top: 14px; }
@@ -156,7 +170,7 @@
   .subject-actions { width: 100%; overflow-x: auto; }
   .subject-shell { padding-top: 28px; }
   .subject-forum { padding: 16px; }
-  .subject-tabs .subject-tab { padding-inline: 11px; }
+  .subject-tabs .subject-tab { padding-inline: clamp(6px, 2vw, 11px); font-size: .9rem; }
   .subject-resource-summary { gap: 10px; padding: 16px; }
   .subject-resource-content { padding: 0 16px 16px; }
   .paper-session-grid, .paper-session-body { grid-template-columns: minmax(0, 1fr); }
@@ -167,5 +181,33 @@
   .paper-year-chip { min-width: 66px; padding: 10px 13px; }
   .paper-year-navigation { gap: 7px; }
   .paper-toolbar label { min-width: 0; flex: 1; }
+}
+@media (max-width: 540px) {
+  .subject-navigation { gap: 4px 8px; }
+  .subject-tabs {
+    display: grid;
+    flex-basis: 0;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .subject-tabs .subject-tab {
+    margin-inline-start: 0;
+    width: 100%;
+    padding: 8px clamp(4px, 1.75vw, 8px);
+    font-size: .85rem;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .subject-hub-page .subject-navigation .subject-practice-link:not([hidden]) {
+    justify-content: center;
+    max-width: 81px;
+    padding: 7px 9px;
+    font-size: .85rem;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+  }
 }
 @media (prefers-reduced-motion: reduce) { .session-expand { transition: none; } }

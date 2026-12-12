@@ -59,6 +59,7 @@ async function main() {
         let data;
         if (url.pathname === "/api/auth/me" && method === "GET") data = { id: "chat-owner", email: "student@example.test", displayName: "History Owner", role: "student", language, hasPassword: false, pet: { enabled: false, skin: "codex-glass", position: { x: 0.9, y: 0.8 } } };
         else if (url.pathname === "/api/catalog/subjects") data = [];
+        else if (url.pathname === "/api/meta/cambridge-transition") data = { legacyPapersAvailable: false };
         else if (url.pathname === "/api/chat/conversations" && method === "GET") data = [];
         else if (url.pathname === "/api/auth/me/passkeys" && method === "GET") data = rows;
         else if (url.pathname === "/api/chat/account/vault") { calls.vaultReads += 1; data = { userId: "chat-owner", keyVersion: "1", credentialId: original.credentialId, ciphertext: "retained-fixture-vault" }; }
@@ -75,28 +76,23 @@ async function main() {
       const iconAppearance = await chatIcon.evaluate((icon) => {
         const rect = icon.getBoundingClientRect();
         const style = getComputedStyle(icon);
-        const background = style.backgroundColor.match(/^rgba?\(([^)]+)\)$/);
-        const colorParts = background?.[1].split(",").map(Number) || [];
         return { width: rect.width, height: rect.height, opacity: Number(style.opacity),
-          backgroundAlpha: colorParts.length === 3 ? 1 : colorParts[3] || 0,
-          maskImage: style.maskImage === "none" ? style.webkitMaskImage : style.maskImage };
+          source: icon.currentSrc, loaded: icon.complete && icon.naturalWidth > 0 };
       });
       assert(iconAppearance.width > 0 && iconAppearance.height > 0 && iconAppearance.opacity > 0,
         "The chat icon must occupy visible space.");
-      assert(iconAppearance.backgroundAlpha > 0, "The mask needs a nontransparent foreground color.");
-      const maskUrl = iconAppearance.maskImage.match(/^url\(["']?([^"')]+)["']?\)$/)?.[1];
-      assert(maskUrl, "The chat icon must resolve a mask image URL.");
-      const maskResponse = svgResponses.get(maskUrl);
-      assert(maskResponse?.ok(), "The browser must successfully load the actual SVG used by the icon mask.");
-      assert.match(maskResponse.headers()["content-type"], /image\/svg\+xml/);
-      const maskBytes = await maskResponse.body();
-      assert(maskBytes.length > 0, "The mask response must contain SVG bytes.");
+      assert(iconAppearance.loaded, "The chat icon image must load.");
+      const iconResponse = svgResponses.get(iconAppearance.source);
+      assert(iconResponse?.ok(), "The browser must successfully load the SVG used by the icon.");
+      assert.match(iconResponse.headers()["content-type"], /image\/svg\+xml/);
+      const iconBytes = await iconResponse.body();
+      assert(iconBytes.length > 0, "The icon response must contain SVG bytes.");
       const usableSvg = await page.evaluate((source) => {
         const svg = new DOMParser().parseFromString(source, "image/svg+xml");
         return !svg.querySelector("parsererror") && svg.documentElement.localName === "svg"
           && Boolean(svg.querySelector("path, rect, circle, ellipse, polygon, polyline, text, use"));
-      }, maskBytes.toString("utf8"));
-      assert(usableSvg, "The loaded icon mask must be a valid SVG with drawable content.");
+      }, iconBytes.toString("utf8"));
+      assert(usableSvg, "The loaded icon must be a valid SVG with drawable content.");
       assert.equal(await page.locator("[data-chat-entry]").getAttribute("href"), "pages/chat.html");
       assert.equal(await page.locator("[data-chat-entry]").getAttribute("aria-label"), language === "en" ? "Chat" : "聊天");
       if (process.env.LOGIN_FLOW_SCREENSHOT_DIR) {
@@ -107,7 +103,7 @@ async function main() {
       await page.locator("#openProfile").click();
       await page.locator("#profileDialog").waitFor({ state: "visible" });
       await page.waitForFunction((length) => document.querySelectorAll(".profile-passkey-row").length === length, rows.length);
-      assert.equal(await page.title(), "ExPassway");
+      assert.equal(await page.title(), "ExPassWay");
       assert.equal(await page.locator("#passkeySettings").isVisible(), true);
       return { page, context, calls };
     }

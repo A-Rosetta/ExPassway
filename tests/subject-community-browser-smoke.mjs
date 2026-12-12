@@ -47,6 +47,7 @@ const subjectCodes = ["0455", "0610", "0620", "0625", "0654", "9618", "9696", "9
 const unavailableThresholdRequest = (url) => url.pathname === "/api/catalog/subjects/9702/china-thresholds"
   && url.searchParams.get("year") === "2024" && url.searchParams.get("season") === "May/June";
 let retired = false;
+let physicsChinaRequests = 0;
 let publicOnly = false;
 let posted = false;
 
@@ -81,11 +82,14 @@ try {
       year: 2026, season: "May/June",
       componentThresholds: [{ component: "21", maxMarks: 40, grades: { A: 34 } }, ...thresholds.metadata.chinaComponentThresholds],
     };
-    else if (!publicOnly && pathname === "/api/catalog/subjects/0625/china-thresholds") data = {
-      available: searchParams.get("year") === "2026" && searchParams.get("season") === "May/June",
-      year: 2026, season: "May/June", sourceUrl: "https://cambridge.example/threshold.pdf", componentThresholds: thresholds.metadata.chinaComponentThresholds,
-      optionThresholds: [{ option: "AX", components: ["22", "42", "62"], maxMarks: 200, grades: { A: 145 } }],
-    };
+    else if (!publicOnly && pathname === "/api/catalog/subjects/0625/china-thresholds") {
+      physicsChinaRequests += 1;
+      data = {
+        available: searchParams.get("year") === "2026" && searchParams.get("season") === "May/June",
+        year: 2026, season: "May/June", sourceUrl: "https://cambridge.example/threshold.pdf", componentThresholds: thresholds.metadata.chinaComponentThresholds,
+        optionThresholds: [{ option: "AX", components: ["22", "42", "62"], maxMarks: 200, grades: { A: 145 } }],
+      };
+    }
     else if (!publicOnly && pathname === "/api/catalog/subjects/0654/china-thresholds") data = {
       available: true, year: 2026, season: "May/June",
       optionThresholds: [{ option: "AX", components: ["22", "42", "62"], maxMarks: 200, grades: { "A*A*": 176, GG: 20 } }],
@@ -132,7 +136,8 @@ try {
 
   await page.goto(base);
   await page.getByRole("heading", { name: "My Subjects" }).waitFor();
-  assert.equal(await page.title(), "ExPassway");
+  assert.equal(await page.title(), "ExPassWay");
+  assert.equal(await page.getByRole("link", { name: "ExPassWay", exact: true }).textContent().then((text) => text.trim().replace(/\s+/g, " ")), "E ExPassWay");
   assert.equal(await page.locator("#homeOriginalPractice").count(), 0);
   assert.equal(await page.getByRole("link", { name: "Original practice and notes" }).count(), 0);
   const physicsCard = page.getByRole("button", { name: "Open the Physics subject hub" });
@@ -155,10 +160,22 @@ try {
   assert.match(await page.getByRole("link", { name: "Exam practice" }).getAttribute("href"), /original-practice\.html\?subject=0625$/);
   const heroActions = page.locator(".subject-hero__actions");
   await heroActions.getByRole("link", { name: "Study my document" }).waitFor();
-  const practiceBounds = await heroActions.locator("a#subjectExamPractice.btn-secondary").boundingBox();
-  const subtitleBounds = await page.locator("#subjectSubtitle").boundingBox();
-  assert.ok(practiceBounds.x >= subtitleBounds.x + subtitleBounds.width);
-  assert.ok(Math.abs((practiceBounds.y + practiceBounds.height / 2) - (subtitleBounds.y + subtitleBounds.height / 2)) <= 1);
+  const navigation = page.locator(".subject-navigation");
+  const practiceLink = navigation.getByRole("link", { name: "Exam practice" });
+  const syllabusTabButton = navigation.getByRole("tab", { name: "Syllabus" });
+  const thresholdTabButton = navigation.getByRole("tab", { name: "Grade thresholds" });
+  const forumTabButton = navigation.getByRole("tab", { name: "Subject discussions" });
+  const assertNavigation = async () => {
+    const [practice, syllabus, thresholds, forum] = await Promise.all(
+      [practiceLink, syllabusTabButton, thresholdTabButton, forumTabButton].map((control) => control.boundingBox()),
+    );
+    assert.ok(practice.x + practice.width <= syllabus.x);
+    assert.ok(syllabus.x + syllabus.width <= thresholds.x);
+    assert.ok(thresholds.x + thresholds.width <= forum.x);
+    assert.ok(Math.abs(practice.y + practice.height / 2 - (forum.y + forum.height / 2)) <= 1);
+  };
+  await assertNavigation();
+  assert.equal(await practiceLink.evaluate((link) => getComputedStyle(link).backgroundImage.match(/radial-gradient/g)?.length), 3);
   const actionYs = await heroActions.locator(".btn-secondary").evaluateAll((items) => items.map((item) => item.getBoundingClientRect().y));
   assert.ok(Math.max(...actionYs) - Math.min(...actionYs) < 4);
   await currentEdition.locator(".syllabus-topic p").first().waitFor();
@@ -195,8 +212,11 @@ try {
   assert.equal(await syllabusPanel.getByRole("link").count(), 0);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await capture("subject-syllabus-desktop.png");
-  const forumLink = page.locator("main > :last-child#subjectForum").getByRole("link", { name: subjectThread.title });
-  await forumLink.scrollIntoViewIfNeeded();
+  await syllabusTabButton.press("End");
+  assert.equal(await forumTabButton.getAttribute("aria-selected"), "true");
+  const forumPanel = page.getByRole("tabpanel", { name: "Subject discussions" });
+  const forumLink = forumPanel.getByRole("link", { name: subjectThread.title });
+  await forumLink.waitFor();
   await capture("subject-discussions-desktop.png");
   await forumLink.click();
   await page.locator("#communityThreadDetail").getByText("Compare the direction of the field at A and B.").waitFor();
@@ -239,7 +259,7 @@ try {
   assert.equal(await page.locator("#subjectByod + #openChinaComponentGuide").count(), 1);
   await lookup.waitFor();
   assert.equal((await byod.boundingBox()).y, (await lookup.boundingBox()).y);
-  assert.equal(await page.locator(".subject-hero #subjectExamPractice").isVisible(), true);
+  await assertNavigation();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await capture("subject-retired-mobile.png");
   await lookup.click();
@@ -251,11 +271,11 @@ try {
   const tableFits = await lookupDialog.locator("#chinaComponentTableWrap")
     .evaluate((table) => table.scrollWidth <= table.clientWidth + 1);
   assert.equal(tableFits, true);
-  assert.equal(await lookupDialog.locator("#chinaComponentThresholds").evaluate((details) => details.open), false);
+  const chinaDetails = lookupDialog.locator("#chinaComponentThresholds");
+  assert.equal(await chinaDetails.evaluate((details) => details.open), true);
+  assert.equal(await lookupDialog.getByRole("button", { name: "Grade threshold quick lookup" }).count(), 0);
   await capture("subject-china-components-mobile.png");
-  await lookupDialog.getByRole("button", { name: "Grade threshold quick lookup" }).click();
   const chinaThresholdSummary = lookupDialog.locator("#chinaComponentThresholds > summary");
-  assert.equal(await chinaThresholdSummary.evaluate((summary) => document.activeElement === summary), true);
   const raw = lookupDialog.getByRole("region", { name: "Individual components (raw marks)" });
   await raw.getByRole("cell", { name: "35" }).waitFor();
   assert.equal(await raw.getByRole("rowheader", { name: "21", exact: true }).count(), 0);
@@ -271,6 +291,7 @@ try {
     return value.left >= clip.left && value.right <= clip.right;
   }), true);
   assert.equal(await lookupDialog.getByRole("link").count(), 0);
+  await chinaThresholdSummary.scrollIntoViewIfNeeded();
   await capture("subject-china-threshold-lookup-mobile.png");
   await lookupSubject.selectOption("0654");
   await weighted.getByRole("columnheader", { name: "A*A*", exact: true }).waitFor();
@@ -292,12 +313,16 @@ try {
   assert.equal(await lookupDialog.getByRole("link").count(), 0);
   await lookupYear.selectOption("2026");
   await lookupSeries.selectOption("May/June");
+  await chinaThresholdSummary.click();
+  assert.equal(await chinaDetails.evaluate((details) => details.open), false);
   await lookupDialog.getByRole("button", { name: "Close component lookup" }).click();
   await lookupDialog.waitFor({ state: "hidden" });
   await lookup.click();
   await lookupDialog.getByRole("row", { name: /Paper 2.*Extended.*22.*Multiple Choice/ }).waitFor();
   assert.equal(await lookupSubject.inputValue(), subject.code);
-  assert.equal(await lookupDialog.locator("#chinaComponentThresholds").evaluate((details) => details.open), false);
+  assert.equal(await chinaDetails.evaluate((details) => details.open), true);
+  await raw.getByRole("cell", { name: "35" }).waitFor();
+  assert.equal(physicsChinaRequests, 1);
   await lookupDialog.getByRole("button", { name: "Close component lookup" }).click();
   await page.locator("#subjectLanguage").click();
   await page.getByRole("heading", { name: "物理", level: 1 }).waitFor();

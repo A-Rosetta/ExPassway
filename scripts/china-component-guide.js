@@ -81,10 +81,6 @@ function makeDialog() {
   tableWrap.id = "chinaComponentTableWrap";
   const note = create("p", "china-component-note");
   note.id = "chinaComponentNote";
-  const thresholdShortcut = create("button", "btn-secondary china-component-threshold-shortcut");
-  thresholdShortcut.type = "button";
-  thresholdShortcut.id = "jumpToChinaThresholds";
-  thresholdShortcut.setAttribute("aria-controls", "chinaComponentThresholds");
   const thresholds = create("details", "china-component-thresholds");
   thresholds.id = "chinaComponentThresholds";
   thresholds.setAttribute("aria-labelledby", "chinaComponentThresholdsTitle");
@@ -92,17 +88,11 @@ function makeDialog() {
   const thresholdHeading = create("h3");
   thresholdHeading.id = "chinaComponentThresholdsTitle";
   thresholdSummary.appendChild(thresholdHeading);
-  thresholdShortcut.addEventListener("click", () => {
-    thresholds.open = true;
-    thresholdSummary.focus({ preventScroll: true });
-    thresholdSummary.scrollIntoView({ block: "start" });
-  });
   const thresholdIntro = create("p", "china-component-threshold-intro");
   thresholdIntro.id = "chinaComponentThresholdIntro";
   thresholds.append(thresholdSummary, thresholdIntro);
   loadThresholds = createThresholdLookup(thresholds);
-  thresholds.addEventListener("toggle", updateThresholds);
-  shell.append(header, intro, controls, thresholdShortcut, status, tableWrap, note, thresholds);
+  shell.append(header, intro, controls, status, tableWrap, note, thresholds);
   dialog.appendChild(shell);
   document.body.appendChild(dialog);
 
@@ -146,13 +136,6 @@ function renderTable(session) {
   target.appendChild(table);
 }
 
-function updateThresholds() {
-  const thresholds = document.getElementById("chinaComponentThresholds");
-  if (!thresholds.open) return;
-  const subject = subjects.find((entry) => entry.code === state.code) || subjects[0];
-  loadThresholds(subject, state.year, state.season);
-}
-
 function render() {
   const subjectSelect = document.getElementById("chinaComponentSubject");
   const yearSelect = document.getElementById("chinaComponentYear");
@@ -180,7 +163,6 @@ function render() {
   document.querySelector("#chinaComponentSubject").previousElementSibling.textContent = text("Subject", "科目");
   document.querySelector("#chinaComponentYear").previousElementSibling.textContent = text("Year", "年份");
   document.querySelector("#chinaComponentSeason").previousElementSibling.textContent = text("Series", "季节");
-  document.getElementById("jumpToChinaThresholds").textContent = text("Grade threshold quick lookup", "分数线快查");
   document.getElementById("chinaComponentThresholdIntro").textContent = text(
     "Thresholds are grouped by subject, year and examination series. Raw component marks and weighted examination combinations use separate scales.",
     "分数线按科目、年份和考试季查询。单个组件原始分与考试组合加权分使用不同分数尺度。",
@@ -196,7 +178,7 @@ function render() {
   document.getElementById("chinaComponentNote").textContent = session
     ? (isZh() ? session.noticeZh : session.notice)
     : "";
-  updateThresholds();
+  loadThresholds(subject, state.year, state.season);
 }
 
 function setup() {
@@ -208,7 +190,7 @@ function setup() {
     button.addEventListener("click", () => {
       const code = button.dataset.subjectCode || knownSubject;
       if (code && subjects.some((subject) => subject.code === code)) state.code = code;
-      document.getElementById("chinaComponentThresholds").open = false;
+      document.getElementById("chinaComponentThresholds").open = true;
       render();
       dialog.showModal();
     });
