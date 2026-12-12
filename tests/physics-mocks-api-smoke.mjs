@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { handleOriginalPracticeRequest } from "../cloudflare/original-practice-api.js";
 import { normalizeOriginalPracticeBank } from "../shared/original-practice-content.js";
 import { PHYSICS_MOCK_COMPONENTS } from "../shared/physics-0625-blueprint.js";
@@ -70,9 +71,22 @@ const storage = new Map([
   ["editorial/original-practice/0625.json", physicsBank],
   ["editorial/original-practice/9618.json", computingBank],
 ]);
+const authSecret = "fixture-physics-answers-auth-secret";
+
+function authorization(id) {
+  const payload = Buffer.from(JSON.stringify({ sub: id, exp: Math.floor(Date.now() / 1000) + 60 })).toString("base64url");
+  const signature = createHmac("sha256", authSecret).update(payload).digest("base64url");
+  return { Authorization: `Bearer ${payload}.${signature}` };
+}
 
 async function request(path, options = {}) {
   const response = await handleOriginalPracticeRequest(new Request(`https://expassway.test/api/original-practice/${path}`, options), {
+    AUTH_SECRET: authSecret,
+    DB: {
+      prepare() {
+        return { bind: (id) => ({ first: () => ({ id, role: id === "editor" ? "admin" : "student" }) }) };
+      },
+    },
     PRIVATE_IMPORTS_BUCKET: {
       get(key) {
         const bank = storage.get(key);
@@ -83,7 +97,7 @@ async function request(path, options = {}) {
     },
   });
   assert.equal(response.headers.get("Cache-Control"), "private, no-store");
-  return { status: response.status, ...(await response.json()) };
+  return { status: response.status, ...(options.method === "HEAD" ? { body: await response.text() } : await response.json()) };
 }
 
 function assertCandidatePayload(data) {
@@ -106,6 +120,10 @@ assert.equal((await request("0625/mocks/1")).data.set, 1);
 const setTwo = await request("0625/mocks/1?set=2");
 assert.equal(setTwo.data.set, 2);
 assert.equal(setTwo.data.questions[0].id, additionalPaper.questions[0].id);
+const setTwoAnswers = await request("0625/mocks/1/answers?set=2");
+assert.equal(setTwoAnswers.status, 200);
+assert.equal(setTwoAnswers.data.marking[0].id, additionalPaper.questions[0].id);
+assert.equal((await request("0625/mocks/1/answers?set=3")).status, 404);
 assert.equal((await request("0625/mocks/1?set=3")).status, 404);
 assert.equal((await request("0625/mocks/1?set=4")).status, 404);
 const duplicatePaper = structuredClone(multiSet);
@@ -136,7 +154,13 @@ for (const number of [2, 4]) {
   assert.equal(hiddenPaper.status, 404);
   assert.equal(hiddenPaper.error.code, "ORIGINAL_MOCK_NOT_FOUND");
   assert.equal((await request(`0625/mocks/${number}/submit`, { method: "POST" })).status, 404);
+  assert.equal((await request(`0625/mocks/${number}/answers`)).status, 404);
 }
+assert.equal((await request("0625/mocks/4/answers?review=1")).status, 401);
+assert.equal((await request("0625/mocks/4/answers?review=1", { headers: authorization("student") })).status, 403);
+const draftAnswers = await request("0625/mocks/4/answers?review=1", { headers: authorization("editor") });
+assert.equal(draftAnswers.status, 200);
+assert.equal(draftAnswers.data.marking[0].id, paper(physicsBank, 4).questions[0].id);
 
 const mcq = await request("0625/mocks/1");
 assert.equal(mcq.status, 200);
@@ -154,6 +178,14 @@ assert.deepEqual(theory.data.questions[0].parts, [
 ]);
 assertCandidatePayload(theory);
 assert.equal((await request("0625/mocks/1/submit")).status, 405);
+assert.equal((await request("0625/mocks/1/answers", { method: "POST" })).status, 405);
+assert.deepEqual(await request("0625/mocks/1/answers", { method: "HEAD" }), { status: 200, body: "" });
+const mcqAnswers = await request("0625/mocks/1/answers");
+assert.equal(mcqAnswers.status, 200);
+assert.equal(mcqAnswers.data.marking.length, mcq.data.questions.length);
+assert.deepEqual(mcqAnswers.data.marking[0], {
+  id: mcq.data.questions[0].id, correctIndex: 0, explanation, topic: "1.2",
+});
 
 const choices = Array.from({ length: 40 }, (_, index) => index % 4);
 for (const body of [undefined, "not JSON", JSON.stringify({ choices: choices.slice(0, -1) }),
@@ -173,6 +205,7 @@ assert.equal(scored.data.score, 38);
 assert.equal(scored.data.marking.length, 40);
 assert.deepEqual(scored.data.marking.slice(0, 3).map(({ correctIndex, earned }) => [correctIndex, earned]), [[0, 0], [1, 0], [2, 1]]);
 assert.deepEqual(scored.data.marking[0].explanation, explanation);
+assert.deepEqual(scored.data.marking.map(({ earned: _earned, ...item }) => item), mcqAnswers.data.marking);
 
 const rubric = await request("0625/mocks/3/submit", { method: "POST" });
 assert.equal(rubric.status, 200);
@@ -183,6 +216,9 @@ assert.deepEqual(rubric.data.marking[0], {
   id: theory.data.questions[0].id,
   parts: [{ id: "a", answer, criteria: Array(12).fill(criterion) }, { id: "b", answer, criteria: Array(8).fill(criterion) }],
 });
+const theoryAnswers = await request("0625/mocks/3/answers");
+assert.equal(theoryAnswers.status, 200);
+assert.deepEqual(theoryAnswers.data, { marking: rubric.data.marking });
 
 const computing = await request("9618");
 assert.equal(computing.status, 200);
@@ -194,4 +230,4 @@ const computingMock = await request("9618/mocks/1");
 assert.equal(computingMock.status, 404);
 assert.equal(computingMock.error.code, "ORIGINAL_SUBJECT_NOT_FOUND");
 
-console.log("Physics mock validation, candidate privacy, scoring, rubric and 9618 compatibility smoke passed.");
+console.log("Physics mock validation, separate answer keys, draft access, scoring, rubric and 9618 compatibility smoke passed.");

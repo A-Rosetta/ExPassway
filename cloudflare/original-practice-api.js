@@ -63,15 +63,22 @@ async function submissionChoices(request, paper) {
   }
 }
 
-async function mockResult(request, paper) {
-  const choices = await submissionChoices(request, paper);
-  const marking = paper.questions.map((question, index) => {
+function mockMarking(paper) {
+  return paper.questions.map((question) => {
     if (question.type === "mcq") {
       const { id, correctIndex, explanation, topic } = question;
-      return { id, correctIndex, explanation, topic, earned: Number(correctIndex === choices[index]) };
+      return { id, correctIndex, explanation, topic };
     }
     return { id: question.id, parts: question.parts.map(({ id, answer, criteria }) => ({ id, answer, criteria })) };
   });
+}
+
+async function mockResult(request, paper) {
+  const choices = await submissionChoices(request, paper);
+  const answers = mockMarking(paper);
+  const marking = choices.length ? answers.map((item, index) => ({
+    ...item, earned: Number(item.correctIndex === choices[index]),
+  })) : answers;
   return {
     mode: choices.length ? "automatic" : "self-assessment",
     score: choices.length ? marking.reduce((total, item) => total + item.earned, 0) : null,
@@ -96,7 +103,7 @@ function selectContent(subject, topics, review) {
 export async function handleOriginalPracticeRequest(request, env) {
   const { method } = request;
   const url = new URL(request.url);
-  const match = /^\/api\/original-practice\/(\d{4})(?:\/mocks\/([1-6])(?:\/(submit|setup))?)?\/?$/.exec(url.pathname);
+  const match = /^\/api\/original-practice\/(\d{4})(?:\/mocks\/([1-6])(?:\/(submit|setup|answers))?)?\/?$/.exec(url.pathname);
   const [, code, number, action] = match || [];
   const set = url.searchParams.get("set") ?? "1";
   const subject = originalPracticeSubjects[code];
@@ -119,6 +126,7 @@ export async function handleOriginalPracticeRequest(request, env) {
       const paper = papers.find((candidate) => candidate.number === Number(number) && candidate.set === Number(set));
       if (!paper) return uncached(failure(404, "ORIGINAL_MOCK_NOT_FOUND", "Mock paper not available.", method));
       if (action === "submit") return uncached(success(await mockResult(request, paper), method));
+      if (action === "answers") return uncached(success({ marking: mockMarking(paper) }, method));
       if (action === "setup") {
         return uncached(paper.supervisor ? success({ supervisor: paper.supervisor }, method)
           : failure(404, "ORIGINAL_MOCK_SETUP_NOT_FOUND", "Teacher setup is unavailable.", method));

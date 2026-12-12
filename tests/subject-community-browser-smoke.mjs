@@ -163,6 +163,7 @@ try {
   assert.equal(await page.locator("#homeByod").count(), 0);
   await physicsCard.click();
   await page.waitForURL(`${base}/pages/subject.html?subject=0625`);
+  assert.equal(await page.getByRole("link", { name: "ExPassWay", exact: true }).locator("[data-i18n]").textContent(), "ExPassWay");
   const navigation = page.getByRole("tablist", { name: "Subject sections" });
   const practiceTab = navigation.getByRole("tab", { name: "Exam practice" });
   const syllabusTabButton = navigation.getByRole("tab", { name: "Syllabus" });

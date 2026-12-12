@@ -47,13 +47,17 @@
 .mock-pdf-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, max-content));
+  gap: 8px 12px;
+  margin-top: 12px;
 }
 
 .mock-pdf-actions .original-pdf-action {
-  flex-direction: column;
-  align-items: start;
-  justify-content: space-between;
-  flex-wrap: nowrap;
+  align-items: stretch;
+}
+
+.mock-pdf-actions .original-pdf-action button {
+  width: 100%;
+  white-space: normal;
 }
 
 .original-heading :is(h1, h2) {
@@ -297,7 +301,7 @@
   position: static;
 }
 
-.mock-toolbar:not(.mock-footer) {
+.mock-toolbar--active {
   position: sticky;
   top: env(safe-area-inset-top);
   z-index: 3;
@@ -489,7 +493,6 @@
 
   .original-shell .original-pdf-actions,
   .original-shell .original-pdf-action,
-  .original-shell .mock-pdf-hint,
   .original-practice-page:has(.mock-paper) .practice-topbar,
   .subject-hub-page:has(#practiceView:not([hidden]) .mock-paper) .subject-topbar,
   .subject-shell:has(#practiceView:not([hidden]) .mock-paper) > :not(#practiceView),

@@ -25,12 +25,13 @@ export async function renderPhysicsMock({ number, set = "1", review, token, sign
     submitPaper: (choices) => request("/submit", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ choices }),
     }),
+    loadAnswers: () => request("/answers"),
     loadSetup: paper.hasSupervisorGuide ? async () => (await request("/setup")).supervisor : null,
   });
 }
 
 export function renderPhysicsPaper({
-  paper, title, fileId = paper.id, backHref, studyNote, submitPaper, loadSetup, resetView, signal,
+  paper, title, fileId = paper.id, backHref, studyNote, submitPaper, loadSetup, loadAnswers, resetView, signal,
   pdfControl, saveQuestionsPdf, saveAnswersPdf, container, node, say, questionText, diagramUrl, renderTable, statusText,
 }) {
   const timed = paper.minutes > 0;
@@ -73,16 +74,18 @@ export function renderPhysicsPaper({
     ? say("Answer all questions. Choose one answer, A, B, C or D, for each question. Each correct answer scores one mark.", "回答所有问题。每道选择题选出 A、B、C、D 中的一项，答对得一分。")
     : say("Answer all questions. Show your working and include units where appropriate. The number of marks is shown for each part.", "回答所有问题。请写出过程，并在适当处注明单位。各小问标有分值。"));
   heading.append(node("p", "", instructions));
-  const downloads = node("div", timed ? "original-pdf-actions mock-pdf-actions" : "original-pdf-actions");
+  const downloads = node("div", "original-pdf-actions mock-pdf-actions");
   const scope = { title, fileId };
-  const saveQuestions = pdfControl(say("Question paper", "试题卷"), () => saveQuestionsPdf(scope, paper, instructions, questionText, timed));
-  const saveAnswers = pdfControl(say("Answers and marking points", "答案与给分点"), () => saveAnswersPdf(scope, paper, markSheet, questionText));
-  const answerButton = saveAnswers.querySelector("button");
-  const downloadHint = node("p", "practice-muted mock-pdf-hint", say("Submit this paper to unlock the answers PDF.", "交卷后即可下载答案 PDF。"));
-  downloadHint.id = "mockAnswerDownloadHint";
-  downloads.append(saveQuestions, saveAnswers);
+  downloads.append(
+    pdfControl(say("Question paper", "试题卷"), () => saveQuestionsPdf(scope, paper, instructions, questionText, timed), {
+      buttonText: say("Save question PDF", "保存试题 PDF"), buttonClass: "btn-primary",
+    }),
+    pdfControl(say("Answers and marking points", "答案与给分点"), async () => {
+      const result = markSheet ?? (loadAnswers && await loadAnswers());
+      if (!signal?.aborted) saveAnswersPdf(scope, paper, result, questionText);
+    }, { buttonText: say("Save answers PDF", "保存答案 PDF") }),
+  );
   heading.append(downloads);
-  if (timed) heading.append(downloadHint);
   sheet.append(heading);
   if (studyNote) sheet.append(studyNote);
   const questions = node("div", "mock-questions");
@@ -183,12 +186,7 @@ export function renderPhysicsPaper({
     finishBelow.hidden = finish.hidden;
     finish.disabled = finishBelow.disabled = requesting;
     reset.hidden = !markSheet;
-    if (timed) {
-      answerButton.disabled = !markSheet;
-      downloadHint.hidden = Boolean(markSheet);
-      if (markSheet) answerButton.removeAttribute("aria-describedby");
-      else answerButton.setAttribute("aria-describedby", downloadHint.id);
-    }
+    toolbar.classList.toggle("mock-toolbar--active", active && !attempt.finished);
     clock.hidden = !active || (!timed && !attempt.finished);
     if (attempt.finished) clock.textContent = say("Submitted", "已交卷");
     questions.hidden = !active;

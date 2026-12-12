@@ -575,13 +575,13 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
       });
     }
 
-    function pdfControl(label, exportFile, showLabel = true) {
+    function pdfControl(label, exportFile, { showLabel = true, buttonText = "", buttonClass = "btn-secondary" } = {}) {
       const entry = node("div", "original-pdf-action");
-      const button = node("button", "btn-secondary", say("Save PDF", "保存 PDF"));
+      const button = node("button", buttonClass, buttonText || say("Save PDF", "保存 PDF"));
       button.type = "button";
-      button.setAttribute("aria-label", say(`Save PDF: ${label}`, `保存 PDF：${label}`));
+      if (!buttonText) button.setAttribute("aria-label", say(`Save PDF: ${label}`, `保存 PDF：${label}`));
       bindPdf(button, exportFile);
-      if (showLabel) entry.append(node("span", "", label));
+      if (showLabel && !buttonText) entry.append(node("span", "", label));
       entry.append(button);
       return entry;
     }
@@ -617,7 +617,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
       showIndex,
       pdfControl,
       renderNoteDownload: (topic) => pdfControl(notesLabel, () =>
-        notesPdf({ title: localized(topic.title), fileId: topic.id }, [topic]), false),
+        notesPdf({ title: localized(topic.title), fileId: topic.id }, [topic]), { showLabel: false }),
       saveQuestionsPdf: (scope, paper, instructions, questionText, timed) => {
         const groups = paper.type === "mixed" ? [
           questionGroup(say("Section A · Multiple choice", "A 部分 · 选择题"), paper.questions.filter(({ type }) => type === "mcq"), questionText, timed),
@@ -627,7 +627,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
         return questionsPdf(scope, groups, cover);
       },
       saveAnswersPdf: (scope, paper, result, questionText) => {
-        if (paper.minutes && !result?.marking) return;
+        if (paper.minutes && !Array.isArray(result?.marking)) throw new Error("The marking sheet is unavailable.");
         answersPdf(scope, [answerSection("", paper.questions, 0, questionText, result?.marking)]);
       },
     };
