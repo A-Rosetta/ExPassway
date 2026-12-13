@@ -96,12 +96,14 @@ try {
     await analysis.getByText(/9\/14.*includes self-marking/).waitFor();
     assert.equal(new URL(page.url()).searchParams.get("view"), "analysis");
     assert.equal(await page.getByRole("tab", { name: "Analysis" }).getAttribute("aria-selected"), "true");
+    assert.equal(await analysis.getByRole("button", { name: "Notebook", exact: true }).count(), 0);
     assert(await analysis.getByText("Topics to review first").isVisible());
     if (screenshots) await page.screenshot({ path: join(tmpdir(), `expassway-subject-analysis-${width}.png`) });
     await page.evaluate(() => { window.learningPageMarker = true; });
     await analysis.getByRole("button", { name: "Review Mechanics" }).click();
     await notebook.getByText("Mechanics topic paper").waitFor();
     assert.equal(await notebook.getByRole("combobox", { name: "Topic" }).inputValue(), "Mechanics");
+    assert.equal(await notebook.getByRole("button", { name: "Analysis", exact: true }).count(), 0);
     assert.equal(await notebook.locator("details").count(), 1);
     const checkbox = await notebook.getByRole("checkbox", { name: "Hide Mastered" }).boundingBox();
     assert(checkbox && checkbox.height <= 20 && Math.abs(checkbox.height - checkbox.width) <= 1);

@@ -4,7 +4,7 @@ import { ModelProviderError, parseModelJson } from "./model-json.js";
 export const LUNA_MODEL = "gpt-5.6-luna";
 
 export function lunaConfig(env) {
-  const apiKey = String(env.OPENAI_API_KEY || "").trim();
+  const apiKey = String(env.LUNA_API_KEY || env.OPENAI_API_KEY || "").trim();
   const origin = String(env.OPENAI_API_BASE_URL || "").trim().replace(/\/+$/, "");
   if (!apiKey || !usesRayinResponsesStream(origin)) return null;
   const url = new URL(origin);

@@ -257,6 +257,7 @@ try {
   }
 
   await openCourse();
+  assert.equal(await page.locator("#originalMockPapers").getByText("Paper 5 requires a supervised laboratory.", { exact: false }).isVisible(), true);
   await capture("practice-index-pdfs-desktop.png");
   const allQuestions = await save("All practice questions PDF", "expassway-exam-practice-0625.pdf");
   assert.match(allQuestions.text, /Topical multiple choice 40\./);
@@ -684,6 +685,7 @@ try {
   await page.goto(subjectEntry);
   const practice = page.getByRole("tabpanel", { name: "Exam practice" });
   await practice.getByRole("heading", { name: "Full mock papers" }).waitFor();
+  assert.equal(await practice.locator("#originalMockPapers").getByText("Paper 5 requires a supervised laboratory.", { exact: false }).count(), 0);
   assert.equal(await page.locator("iframe").count(), 0);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   await page.evaluate(() => { window.inlinePracticeDocument = true; });

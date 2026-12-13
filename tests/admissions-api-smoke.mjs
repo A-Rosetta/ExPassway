@@ -106,9 +106,10 @@ try {
   assert.equal(modelCalls, 2);
 
   await DB.prepare("UPDATE ai_call_cooldowns SET called_at = 0 WHERE user_id = 'learner-b'").run();
-  const luna = { AI_PROVIDER: "luna", OPENAI_API_KEY: "synthetic-rayin-key", OPENAI_API_BASE_URL: "https://www.rayinai.com" };
-  globalThis.fetch = async (url, { body, redirect }) => {
+  const luna = { AI_PROVIDER: "luna", LUNA_API_KEY: "synthetic-rayin-key", OPENAI_API_KEY: "old-test-key", OPENAI_API_BASE_URL: "https://www.rayinai.com" };
+  globalThis.fetch = async (url, { body, headers, redirect }) => {
     assert.equal(url, "https://www.rayinai.com/v1/responses");
+    assert.equal(headers.Authorization, "Bearer synthetic-rayin-key");
     assert.equal(redirect, "error");
     const sent = JSON.parse(body);
     assert.equal(sent.model, "gpt-5.6-luna");

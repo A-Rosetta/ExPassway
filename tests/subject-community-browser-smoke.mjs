@@ -44,6 +44,10 @@ const thread = { id: "fixture-thread", title: "Counting strategies", tags: ["com
 const subjectThread = { ...thread, id: "fixture-physics-thread", title: "Comparing fields", subjectCode: "0625", tags: ["topic"] };
 const body = "Split the objects by parity.";
 const subjectCodes = ["0455", "0610", "0620", "0625", "0654", "9618", "9696", "9700", "9701", "9702", "9708"];
+const igcsePaperCounts = new Map([["0455", 2], ["0610", 6], ["0620", 6], ["0625", 6], ["0654", 6]]);
+const catalogueComponent = {
+  paperNumber: 3, name: "Advanced Practical Skills", paperType: "practical", durationMinutes: 120, totalMarks: 40,
+};
 const practiceSubjects = new Map([
   ["0625", { qualification: "IGCSE", name: { en: "Physics", zh: "物理" }, examYears: [2026, 2027, 2028] }],
   ["9618", { qualification: "AS & A Level", name: { en: "Computer Science", zh: "计算机科学" }, examYears: [2027, 2028, 2029] }],
@@ -92,7 +96,7 @@ try {
     else if (!publicOnly && pathname === "/api/catalog/subjects/0625/overview") data = {
       subject, resources: [syllabus, expiredSyllabus, thresholds, textbook], papers: retired ? [] : [pastPaper], questions: [],
     };
-    else if (pathname.endsWith("/overview")) data = { resources: [], papers: [], questions: [] };
+    else if (pathname.endsWith("/overview")) data = { components: [catalogueComponent], resources: [], papers: [], questions: [] };
     else if (!publicOnly && pathname === "/api/catalog/subjects/0625/grade-thresholds") data = {
       available: searchParams.get("year") === "2026" && searchParams.get("season") === "May/June",
       year: 2026, season: "May/June",
@@ -170,6 +174,15 @@ try {
   const forumTabButton = navigation.getByRole("tab", { name: "Subject discussions" });
   const practicePanel = page.getByRole("tabpanel", { name: "Exam practice" });
   await practicePanel.getByRole("link", { name: /Motion practice/ }).waitFor();
+  const components = page.getByRole("region", { name: "Paper components" });
+  assert.equal(await components.locator(".component-card").count(), 6);
+  assert.ok((await page.locator("#subjectTitle").boundingBox()).y < (await components.boundingBox()).y);
+  assert.ok((await components.boundingBox()).y < (await navigation.boundingBox()).y);
+  assert.deepEqual(await components.locator(".component-card__marks").allTextContents(), [
+    "45 minutes · 40 marks", "45 minutes · 40 marks", "75 minutes · 80 marks",
+    "75 minutes · 80 marks", "75 minutes · 40 marks", "60 minutes · 40 marks",
+  ]);
+  assert.match(await components.locator(".subject-components__route").textContent(), /Core candidates take Papers 1 and 3.*Paper 5 or Paper 6/);
   assert.equal(await practiceTab.getAttribute("aria-selected"), "true");
   assert.equal(await page.locator("iframe").count(), 0);
   await capture("subject-exam-practice-desktop.png");
@@ -396,6 +409,9 @@ try {
     assert.equal(await practiceTab.getAttribute("aria-selected"), "true");
     assert.equal(await navigation.getByRole("tab", { name: "Notebook" }).count(), 1);
     assert.equal(await navigation.getByRole("tab", { name: "Analysis" }).count(), 1);
+    await components.getByRole("heading", { level: 3 }).first().waitFor();
+    assert.equal(await components.locator(".component-card").count(), igcsePaperCounts.get(code) || 1);
+    assert.equal(await components.locator(".subject-components__route").count(), igcsePaperCounts.get(code) === 6 ? 1 : 0);
     if (practiceSubjects.has(code)) {
       await practicePanel.getByText("Practice by topic", { exact: true }).waitFor();
     } else {

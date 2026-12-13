@@ -1,5 +1,6 @@
 import { subjectHubDefinition } from "../shared/subject-catalogue.js";
 import { cambridgeSubjectSyllabus } from "../shared/cambridge-subject-resources.js";
+import { IGCSE_PAPER_COMPONENTS } from "../shared/igcse-paper-components.js";
 import { originalPracticeSubjects } from "../shared/original-practice-content.js";
 import { createThresholdLookup, thresholdSeasons, thresholdYears } from "./china-threshold-lookup.js";
 import { mountSubjectLearning } from "./subject-learning.js";
@@ -14,6 +15,7 @@ const nextExamYear = today.getFullYear() + Number(today.getMonth() === 11);
 const syllabus = cambridgeSubjectSyllabus(subjectCode, nextExamYear);
 const token = localStorage.getItem("alevel.authToken") || "";
 const api = window.ALevelApi;
+const igcseComponents = IGCSE_PAPER_COMPONENTS[subjectCode];
 const el = (id) => document.getElementById(id);
 const list = (value) => Array.isArray(value) ? value : [];
 const make = (tag, className, text) => {
@@ -55,13 +57,28 @@ function empty(target, title, body) {
   box.append(make("h2", "", t(title)), make("p", "", t(body))); target.replaceChildren(box);
 }
 function renderComponents() {
-  const target = el("subjectComponents"); target.replaceChildren(); if (!state.components.length) return;
-  target.appendChild(make("h2", "", t("subjectComponents"))); const grid = make("div", "component-grid");
-  state.components.forEach((component) => {
-    const card = make("article", "component-card"); card.appendChild(make("h3", "", `P${component.paperNumber} · ${localized(component)}`));
-    card.appendChild(make("p", "", `${t("subjectMinutes", { count: component.durationMinutes })} · ${t("subjectMarks", { count: component.totalMarks })}`));
-    card.appendChild(make("p", "subject-muted", t(component.paperType === "practical" ? "subjectPracticalMaterials" : component.questionType === "mcq" ? "subjectMcqPaper" : "subjectStructuredPaper"))); grid.appendChild(card);
-  }); target.appendChild(grid);
+  const target = el("subjectComponents");
+  const components = igcseComponents || state.components;
+  if (!components.length) return;
+  const heading = make("h2", "", t("subjectComponents"));
+  heading.id = "subjectComponentsHeading";
+  const grid = make("div", "component-grid");
+  for (const component of components) {
+    const card = make("article", "component-card");
+    const type = {
+      "alternative-practical": "subjectWrittenPracticalPaper",
+      practical: subjectCode === "9618" ? "subjectProgrammingPaper" : "subjectSupervisedPracticalPaper",
+      mcq: "subjectMcqPaper",
+    }[component.paperType] || (subjectCode === "9696" ? "subjectWrittenPaper" : "subjectStructuredPaper");
+    card.append(
+      make("h3", "", `P${component.paperNumber} · ${localized(component)}`),
+      make("p", "component-card__marks", `${t("subjectMinutes", { count: component.durationMinutes })} · ${t("subjectMarks", { count: component.totalMarks })}`),
+      make("p", "subject-muted", t(type)),
+    );
+    grid.append(card);
+  }
+  target.replaceChildren(heading, grid);
+  if (igcseComponents?.length === 6) target.append(make("p", "subject-components__route", t("subjectSciencePaperRoutes")));
 }
 function renderSyllabus() {
   const target = el("syllabusView");

@@ -170,6 +170,17 @@
 
 登录后进入科目页。**Exam practice**、**Syllabus**、**Grade thresholds**、**Subject discussions**、**Notebook** 和 **Analysis** 共用同一组页签。预览时核对默认选中的练习栏目是否显示本学科的已发布内容或未发布提示，考纲按版本在年份行末提供 PDF。
 
+### 科目页卷型卡片验收
+
+协调人为 11 门科目分配验收人，验收人把科目代码、考试年份、所用考纲版本和页码、检查结果及差异写进本批 `handoff.md`。审核依据是该考试年份对应的 Cambridge 考纲 *Assessment overview* 和 *Details of the assessment*。
+
+- [ ] 检查科目主标题下方、页签上方的卷型卡片。每张卡片有 Paper 卷号、卷名、时长、满分（原始分）和题型，按卷号排列。分别检查桌面、窄屏和中英文。题库尚待接入的九门科目也应显示卷型卡片。
+- [ ] 核对 0625 的 Paper 1–6。Paper 1 和 2 各 45 分钟、40 分，题型为选择题。Paper 3 和 4 各 75 分钟、80 分，题型为简答和结构题。Paper 5 是 75 分钟、40 分的实际操作考试。Paper 6 是 60 分钟、40 分的书面实验题。卡片下方说明 Core 报考 Paper 1、3，Extended 报考 Paper 2、4，两条路线均再选 Paper 5 或 6。整卷模拟区保留对应的卷件入口和下载操作。 [0625 考纲](https://www.cambridgeinternational.org/Images/697209-2026-2028-syllabus.pdf#page=42)
+- [ ] 核对 0610 和 0620 的 Core、Extended 及实验选卷组合与 0625 相同，六张卡片的时长和原始分也一致。核对 0654 的同类组合及独立时长、分值。0654 的 Paper 1 和 2 各 45 分钟、40 分，Paper 3 和 4 各 120 分钟、120 分，Paper 5 为 120 分钟、60 分，Paper 6 为 90 分钟、60 分。 [0610 考纲](https://www.cambridgeinternational.org/Images/697203-2026-2028-syllabus.pdf#page=9) · [0620 考纲](https://www.cambridgeinternational.org/Images/697205-2026-2028-syllabus.pdf#page=9) · [0654 2025–2027 考纲](https://www.cambridgeinternational.org/Images/664572-2025-2027-syllabus.pdf#page=10) · [0654 2028–2029 考纲](https://www.cambridgeinternational.org/Images/745689-2028-2029-syllabus.pdf#page=9)
+- [ ] 核对 0455 的两个必考卷件。Paper 1 是 60 分钟、40 分的选择题。Paper 2 是 120 分钟、80 分的书面结构题。科目页网格下方的 Core／Extended 路线说明适用于上述四门 IGCSE 科学科目。 [0455 考纲](https://www.cambridgeinternational.org/Images/718148-2027-2029-syllabus.pdf#page=9)
+- [ ] 用各科编题细则及对应年份考纲复核 9618、9696、9700、9701、9702 和 9708 的卷件信息。重点区分 9618 Paper 4 的上机编程、9696 的书面结构题及论述题，以及 9700、9701、9702 Paper 3 的实验操作和 Paper 5 的实验规划、分析及评价。 [9618 考纲](https://www.cambridgeinternational.org/Images/721397-2027-2029-syllabus.pdf#page=11) · [9696 考纲](https://www.cambridgeinternational.org/Images/718332-2027-2029-syllabus.pdf#page=10) · [9700 考纲](https://www.cambridgeinternational.org/Images/664560-2025-2027-syllabus.pdf#page=10) · [9701 考纲](https://www.cambridgeinternational.org/Images/664563-2025-2027-syllabus.pdf#page=11) · [9702 考纲](https://www.cambridgeinternational.org/Images/664565-2025-2027-syllabus.pdf#page=11) · [9708 考纲](https://www.cambridgeinternational.org/Images/697423-2026-2028-syllabus.pdf#page=11)
+- [ ] 核对所有页签可从同一导航条切换。**Notebook** 和 **Analysis** 在科目页各出现一次，选中时停留在当前科目。核查 `view=notebook`、`view=analysis` 直达，以及切回 **Exam practice** 后对应试卷、作答内容和计时状态。
+
 分享练习和填写交接记录时使用科目页地址。Mock 直达地址示例为 `/pages/subject.html?subject=0625&view=practice&mock=1&set=2`，专题直达地址使用 `view=practice&topic=<专题 ID>`。检查直达、刷新、浏览器返回和卷内的「所有试卷和考点」，确认留在原科目，并打开对应的练习或练习总览。切换页签后回到正在作答的 Mock，核对作答进度。通过 `view=syllabus`、`view=thresholds` 或 `view=forum` 直达时，核对对应页签被选中。旧的 `/pages/original-practice.html` 链接仍可使用。
 
 | 输出 | 审校要点 |
@@ -190,7 +201,7 @@
 
 ## 错题本与学习分析验收
 
-- 从已登录的科目页打开 **Notebook（错题本）** 和 **Analysis（学习分析）**。核对两页和互跳入口均保留科目代码，且 0625 与 9618 的答卷和错题各归本学科。用另一账号检查记录隔离。无记录时核对空状态。
+- 从已登录的科目页切换 **Notebook（错题本）** 和 **Analysis（学习分析）** 页签。核对视图和互跳入口均保留科目代码，且 0625 与 9618 的答卷和错题各归本学科。用另一账号检查记录隔离。无记录时核对空状态。
 - 用已发布题目保存一次有对有错的作答，核对选择题按正确选项计算。结构题小问在有明确自评记录时按已评价的给分点计算，分析页应标注自评来源，并保留实际分母。未作答的选择题、尚未评价的结构题给分点、只打开参考答案或只下载 PDF，以及单独请求 AI 批改均不产生分析计分。
 - 打开一本科错题并筛选专题，从 Analysis 的待复习专题进入 Notebook，再从 Notebook 打开对应练习。整个过程应保留在同一个科目页。
 - 开始计时后离开答题视图或切换浏览器标签页。返回后应从离开时的剩余时间继续，并恢复已保存作答。
@@ -217,6 +228,7 @@
 
 科目和代码 [填写]
 考纲适用年份及题库版本 [填写]
+对应卷号及报考路线 [填写，例如 Core、Extended、AS 或 A Level]
 主题编号、学习目标与层级 [填写]
 题型、难度和题量 [填写]
 任务编号、题号范围和私有输出目录 [填写]

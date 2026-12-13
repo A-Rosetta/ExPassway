@@ -230,10 +230,7 @@ export function mountSubjectLearning({ host, mode, subjectCode, userId, token, o
     const notebook = mode === "notebook";
     const header = element("header", "subject-learning-panel__heading");
     header.append(element("h2", "", t(notebook ? "homeNotebook" : "homeAnalysis")));
-    const headerActions = element("div", "subject-learning-panel__actions");
-    headerActions.append(button(t(notebook ? "homeAnalysis" : "homeNotebook"), () => onOpenTab(notebook ? "analysis" : "notebook")));
-    if (rows?.length || attempts.length) headerActions.append(practiceButton("subjectLearningGoPractice"));
-    header.append(headerActions);
+    if (rows?.length || attempts.length) header.append(practiceButton("subjectLearningGoPractice"));
     panel.append(header);
     const content = element("div", "subject-learning-panel__content");
     if (loadFailed || updateFailed) {
