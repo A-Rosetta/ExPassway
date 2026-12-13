@@ -1,5 +1,5 @@
 import { subjectHubDefinition } from "../shared/subject-catalogue.js";
-import { cambridgeSubjectSyllabus } from "../shared/cambridge-subject-resources.js";
+import { CAMBRIDGE_PAPER_ROUTES, cambridgeSubjectSyllabus } from "../shared/cambridge-subject-resources.js";
 import { IGCSE_PAPER_COMPONENTS } from "../shared/igcse-paper-components.js";
 import { originalPracticeSubjects } from "../shared/original-practice-content.js";
 import { createThresholdLookup, thresholdSeasons, thresholdYears } from "./china-threshold-lookup.js";
@@ -78,9 +78,8 @@ function renderComponents() {
     grid.append(card);
   }
   target.replaceChildren(heading, grid);
-  const routeKey = subjectCode === "9618" ? "subjectComputerSciencePaperRoutes"
-    : igcseComponents?.length === 6 ? "subjectSciencePaperRoutes" : "";
-  if (routeKey) target.append(make("p", "subject-components__route", t(routeKey)));
+  const route = CAMBRIDGE_PAPER_ROUTES[subjectCode];
+  if (route) target.append(make("p", "subject-components__route", getLanguage() === "zh-CN" ? route.zh : route.en));
 }
 function renderSyllabus() {
   const target = el("syllabusView");

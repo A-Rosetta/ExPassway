@@ -44,6 +44,7 @@ const thread = { id: "fixture-thread", title: "Counting strategies", tags: ["com
 const subjectThread = { ...thread, id: "fixture-physics-thread", title: "Comparing fields", subjectCode: "0625", tags: ["topic"] };
 const body = "Split the objects by parity.";
 const subjectCodes = ["0455", "0610", "0620", "0625", "0654", "9618", "9696", "9700", "9701", "9702", "9708"];
+const sciencePaperRoute = "Core candidates take Papers 1 and 3. Extended candidates take Papers 2 and 4. Both routes choose either Paper 5 or Paper 6. Paper 5 requires a supervised laboratory.";
 const igcsePaperCounts = new Map([["0455", 2], ["0610", 6], ["0620", 6], ["0625", 6], ["0654", 6]]);
 const catalogueComponent = {
   paperNumber: 3, name: "Advanced Practical Skills", paperType: "practical", durationMinutes: 120, totalMarks: 40,
@@ -78,6 +79,12 @@ try {
   browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 1360, height: 900 } });
   await context.route("https://fonts.googleapis.com/**", (route) => route.fulfill({ contentType: "text/css", body: "" }));
+  // The shared translation script may come from a different cached release.
+  await context.route("**/scripts/i18n.js?*", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/^\s*subject(?:Science|ComputerScience)PaperRoutes:.*$/gm, "");
+    await route.fulfill({ response, body });
+  });
   await context.addInitScript(() => {
     localStorage.setItem("alevel.authToken", "test-token");
     localStorage.setItem("alevel.language", "en");
@@ -191,7 +198,7 @@ try {
     "45 minutes · 40 marks", "45 minutes · 40 marks", "75 minutes · 80 marks",
     "75 minutes · 80 marks", "75 minutes · 40 marks", "60 minutes · 40 marks",
   ]);
-  assert.match(await components.locator(".subject-components__route").textContent(), /Core candidates take Papers 1 and 3.*Paper 5 or Paper 6/);
+  assert.equal(await components.locator(".subject-components__route").textContent(), sciencePaperRoute);
   assert.equal(await components.locator(".subject-components__route").evaluate((route) =>
     getComputedStyle(route).color === getComputedStyle(route.closest("body")).color
     && parseInt(getComputedStyle(route).borderInlineStartWidth, 10) > 0), true);
@@ -395,6 +402,8 @@ try {
   await lookupDialog.getByRole("button", { name: "Close component lookup" }).click();
   await page.locator("#subjectLanguage").click();
   await page.getByRole("heading", { name: "物理", level: 1 }).waitFor();
+  assert.equal(await page.locator(".subject-components__route").textContent(),
+    "核心路线考 Paper 1 和 3，扩展路线考 Paper 2 和 4。两条路线都须在 Paper 5 和 6 中选一卷。Paper 5 须在实验室监考下完成。");
   await page.getByRole("tabpanel", { name: "考试练习" }).getByRole("link", { name: /运动练习/ }).waitFor();
   assert.equal(await page.title(), "物理 · 学科中心");
   await page.getByRole("button", { name: "中国卷别快查" }).click();
@@ -425,6 +434,7 @@ try {
     assert.equal(await components.locator(".component-card").count(), igcsePaperCounts.get(code) || (code === "9618" ? 4 : 1));
     const route = components.locator(".subject-components__route");
     assert.equal(await route.count(), igcsePaperCounts.get(code) === 6 || code === "9618" ? 1 : 0);
+    if (igcsePaperCounts.get(code) === 6) assert.equal(await route.textContent(), sciencePaperRoute);
     if (code === "9618") {
       assert.match(await route.textContent(), /AS Level candidates take Papers 1 and 2.*all four papers.*Paper 4 is a supervised programming exam/);
       assert.match(await components.locator(".component-card").last().textContent(), /P4 · Practical.*150 minutes · 75 marks.*Programming practical/);
