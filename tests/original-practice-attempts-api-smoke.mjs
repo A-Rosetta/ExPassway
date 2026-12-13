@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { Miniflare } from "miniflare";
 import { unstable_splitSqlQuery } from "wrangler";
 import { handleOriginalPracticeRequest } from "../cloudflare/original-practice-api.js";
+import { handleLearningApiRequest } from "../cloudflare/learning-api.js";
 
 const secret = "fixture-original-practice-attempt-secret";
 const localized = (value) => ({ en: value, zh: value });
@@ -205,6 +206,36 @@ try {
   };
   assert.deepEqual((await put({ revision: 0, attempt: legacyChecked }, { path: legacyTopic.id })).data,
     { revision: 1, attempt: legacyChecked, previous: null });
+
+  const mixedRubric = { ...submitted, marks: { [`${key}/0`]: true, [`${key}/1`]: false } };
+  assert.equal((await put({ revision: 3, attempt: started, previous: mixedRubric })).status, 200);
+  assert.equal((await put({ revision: 1, attempt: { ...choices, finished: true } }, { path: exam.id })).status, 200);
+  await DB.batch([
+    DB.prepare(`INSERT INTO exam_subjects (code, name, asset_key) VALUES ('0625', 'Physics', 'fixture-physics'), ('9618', 'Computer Science', 'fixture-cs')`),
+    DB.prepare(`INSERT INTO original_practice_attempts (user_id, subject_code, paper_id, revision, snapshot)
+      VALUES ('alice', '0625', ?, 1, ?)`).bind(draftTopic.id, JSON.stringify({ attempt: mixedRubric, previous: null })),
+  ]);
+  const scoped = async (type, user = "alice", code = "0625", owner = user) => {
+    const response = await handleLearningApiRequest(new Request(`https://expassway.test/api/users/${owner}/${type}?subjectCode=${code}`, {
+      headers: { Authorization: `Bearer ${token(user)}` },
+    }), { ...env, CAMBRIDGE_PAPERS_HIDDEN: "true" });
+    return { status: response.status, ...await response.json() };
+  };
+  const history = await scoped("practices");
+  assert.equal(history.status, 200);
+  assert.deepEqual(history.data.map((item) => item.paperId).sort(), [exam.id, topicPaper.id].sort());
+  assert.deepEqual(history.data.find((item) => item.paperId === exam.id).result, { correct: 0, total: 1, accuracy: 0 });
+  const rubric = history.data.find((item) => item.paperId === topicPaper.id);
+  assert.equal(rubric.selfAssessed, true);
+  assert.deepEqual(rubric.result, { correct: 1, total: 2, accuracy: 50 });
+  const notebook = await scoped("notebook");
+  assert.equal(notebook.status, 200);
+  assert.equal(notebook.data.length, 2);
+  assert.deepEqual(notebook.data.find((item) => item.paper === exam.id).assessment, { earned: 0, total: 1, selected: 0, answer: 1 });
+  assert.deepEqual(notebook.data.find((item) => item.paper === topicPaper.id).assessment, { earned: 1, total: 2 });
+  assert.doesNotMatch(JSON.stringify(notebook.data), /我的原始作答|Fixture marking|draft-topic/);
+  assert.deepEqual((await scoped("notebook", "alice", "9618")).data, []);
+  assert.equal((await scoped("notebook", "bob", "0625", "alice")).status, 403);
 
   assert.equal((await put({ revision: 0, attempt: updated }, { user: "bob" })).data.revision, 1);
   await DB.prepare("DELETE FROM users WHERE id = 'alice'").run();

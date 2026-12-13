@@ -427,10 +427,7 @@ async function loadForum() {
 function renderAll() {
   applyPage(); const name = localized(state.subject); el("subjectTitle").textContent = name;
   el("subjectEyebrow").textContent = `${state.subject.board} · ${state.subject.qualification} · ${subjectCode}`;
-  const subtitle = state.legacyPapersAvailable
-    ? (state.subject.capabilities?.onlinePractice ? "subjectHubSubtitle" : "subjectArchiveSubtitle")
-    : "subjectStudySubtitle";
-  el("subjectSubtitle").textContent = t(subtitle, { subject: name, code: subjectCode }); document.title = `${name} · ${t("subjectHubTitle")}`;
+  document.title = `${name} · ${t("subjectHubTitle")}`;
   const builderReady = state.readiness.manualPaperBuilder === true && state.questions.some((question) => !/_qp_4[1-9]$/.test(question.paperSlug || ""));
   const builder = el("subjectBuilder"); builder.classList.toggle("is-disabled", !builderReady); builder.setAttribute("aria-disabled", String(!builderReady));
   builder.hidden = !state.legacyPapersAvailable || state.subject.capabilities?.manualPaperBuilder === false;
@@ -504,6 +501,9 @@ function setupTabs() {
 function setup() {
   const activateAfterAuth = setupTabs();
   el("subjectForumOpen").href = forumLink();
+  const learningScope = new URLSearchParams({ subjectCode });
+  el("subjectNotebook").href = `./notebook.html?${learningScope}`;
+  el("subjectAnalysis").href = `./analysis.html?${learningScope}`;
   el("openChinaComponentGuide").dataset.subjectCode = subjectCode;
   el("subjectLanguage").addEventListener("click", () => {
     setLanguage(getLanguage() === "en" ? "zh-CN" : "en");

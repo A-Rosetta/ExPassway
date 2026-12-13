@@ -201,6 +201,10 @@ try {
   await assertNavigation();
   const actionYs = await heroActions.locator(".btn-secondary").evaluateAll((items) => items.map((item) => item.getBoundingClientRect().y));
   assert.ok(Math.max(...actionYs) - Math.min(...actionYs) < 4);
+  const titleBounds = await page.locator("#subjectTitle").boundingBox();
+  const studyBounds = await heroActions.getByRole("link", { name: "Study my document" }).boundingBox();
+  assert.ok(Math.abs((titleBounds.y + titleBounds.height / 2) - (studyBounds.y + studyBounds.height / 2)) < 2, JSON.stringify({ titleBounds, studyBounds }));
+  assert.equal(await page.locator("#subjectSubtitle").count(), 0);
   await currentEdition.locator(".syllabus-topic p").first().waitFor();
   const [syllabusDownload] = await Promise.all([
     page.waitForEvent("download"),
@@ -373,6 +377,10 @@ try {
   for (const code of subjectCodes) {
     await page.goto(`${base}/pages/subject.html?subject=${code}`, { waitUntil: "domcontentloaded" });
     assert.equal(await practiceTab.getAttribute("aria-selected"), "true");
+    for (const [selector, route] of [["#subjectNotebook", "notebook"], ["#subjectAnalysis", "analysis"]]) {
+      await page.waitForFunction(([id, query]) => document.querySelector(id).search === query, [selector, `?subjectCode=${code}`]);
+      assert.equal(await page.locator(selector).getAttribute("href"), `./${route}.html?subjectCode=${code}`);
+    }
     if (practiceSubjects.has(code)) {
       await practicePanel.getByText("Practice by topic", { exact: true }).waitFor();
     } else {

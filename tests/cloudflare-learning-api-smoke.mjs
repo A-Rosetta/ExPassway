@@ -1004,6 +1004,47 @@ try {
   assert.equal(structuredSubmit.payload.error.code, "UNSUPPORTED_QUESTION_TYPE");
   const foreignKeys = await db.prepare("PRAGMA foreign_key_check").all();
   assert.deepEqual(foreignKeys.results, []);
+  const historySubjects = [
+    ["0455", "IGCSE", "Economics"], ["0610", "IGCSE", "Biology"], ["0620", "IGCSE", "Chemistry"],
+    ["0625", "IGCSE", "Physics"], ["0654", "IGCSE", "Co-ordinated Sciences"],
+    ["9618", "AS & A Level", "Computer Science"], ["9696", "AS & A Level", "Geography"], ["9700", "AS & A Level", "Biology"],
+    ["9701", "AS & A Level", "Chemistry"], ["9702", "AS & A Level", "Physics"], ["9708", "AS & A Level", "Economics"],
+  ];
+  const historyToken = await issueToken(otherUserId);
+  const scopedEnv = { CAMBRIDGE_PAPERS_HIDDEN: "true" };
+  const scopedHistory = (type, code, auth = historyToken) => api(handleLearningApiRequest, db, auth,
+    `/api/users/${otherUserId}/${type}?subjectCode=${code}`, {}, scopedEnv);
+  const legacyResult = JSON.stringify({ total: 1, correct: 0, accuracy: 0 });
+  const legacyLog = JSON.stringify([{ topic: "Test topic", correct: 0, wrong: 1 }]);
+  for (const [code, qualification, name] of historySubjects) {
+    await db.batch([
+      db.prepare(`INSERT OR IGNORE INTO exam_subjects (code, qualification, name, asset_key) VALUES (?, ?, ?, ?)`).bind(code, qualification, name, `history-${code}`),
+      db.prepare(`INSERT INTO wrong_notebook_entries (id, user_id, question_key, board, subject, topic, stem, last_selected)
+        VALUES (?, ?, ?, 'CIE', ?, ?, 'Protected legacy stem', 1)`)
+        .bind(`nb-${code}`, otherUserId, `test-${code}`, `${qualification} ${name}`, `Topic ${code}`),
+      db.prepare(`INSERT INTO practice_sessions (id, user_id, board, subject, paper, generated_questions, result, wrong_log, status, submitted_at)
+        VALUES (?, ?, 'CIE', ?, 'MCQ', ?, ?, ?, 'submitted', '2025-01-02')`)
+        .bind(`pr-${code}`, otherUserId, `${qualification} ${name}`, JSON.stringify([{ subjectCode: code }]), legacyResult, legacyLog),
+    ]);
+  }
+  for (const [code] of historySubjects) {
+    const [notebook, analysis] = await Promise.all([scopedHistory("notebook", code), scopedHistory("practices", code)]);
+    assert.equal(notebook.response.status, 200);
+    assert.deepEqual(notebook.payload.data.map((entry) => entry.id), [`nb-${code}`]);
+    assert.equal(notebook.payload.data[0].sourceRetired, true);
+    assert.equal(notebook.payload.data[0].stem, "");
+    assert.deepEqual(analysis.payload.data.map((entry) => entry.paperId), [`pr-${code}`]);
+    assert.deepEqual(analysis.payload.data[0].questions, []);
+  }
+  const historyAll = await api(handleLearningApiRequest, db, historyToken, `/api/users/${otherUserId}/notebook`, {}, scopedEnv);
+  assert.equal(historyAll.payload.data.length, historySubjects.length);
+  for (const type of ["notebook", "practices"]) {
+    assert.equal((await scopedHistory(type, "0625", "")).response.status, 401);
+    assert.equal((await scopedHistory(type, "0625", token)).response.status, 403);
+    assert.equal((await scopedHistory(type, "bad")).response.status, 400);
+    assert.equal((await scopedHistory(type, "9999")).response.status, 404);
+  }
+
   console.log("Cloudflare D1 learning API smoke checks passed.");
 } finally {
   await mf.dispose();

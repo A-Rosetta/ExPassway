@@ -158,7 +158,7 @@ try {
       return respond({ subject, mockPapers: [...mockPapers, ...secondMock, ...thirdMock], topics, status: "published" });
     }
     if (path === "/api/original-practice/9618") return respond({
-      subject: computerScience, topics: [{ ...legacyTopics[0], questions: [...legacyTopics[0].questions, computerQuestion] }],
+      subject: computerScience, topics: [{ ...legacyTopics[0], note, questions: [...legacyTopics[0].questions, computerQuestion] }],
       status: "published",
     });
     if (path === "/api/auth/me") return respond({
@@ -172,8 +172,12 @@ try {
       subject: { ...subject, board: "CIE", name: "Physics", nameZh: "物理" },
       components: [], resources: [], papers: [], questions: [], readiness: {},
     });
-    if (path === `${bankUrl}/mocks/1`) return respond(url.searchParams.get("set") === "2" ? { ...mcq, ...secondMock[0] } : mcq);
-    if (path === `${bankUrl}/mocks/6`) return respond(practical);
+    const mockNumber = /^\/api\/original-practice\/0625\/mocks\/([1-6])$/.exec(path)?.[1];
+    if (mockNumber) {
+      const index = Number(mockNumber) - 1;
+      const metadata = url.searchParams.get("set") === "2" ? secondMock[index] : mockPapers[index];
+      return respond({ ...(index < 2 ? mcq : practical), ...metadata });
+    }
     if (path.endsWith("/answers")) {
       assert.equal(route.request().method(), "GET");
       assert.equal(route.request().postData(), null);
@@ -182,7 +186,7 @@ try {
         failNextMarking = false;
         return route.fulfill({ json: { data: {} } });
       }
-      return respond({ marking: path.includes("/6/") ? practicalMarking : mcqMarking });
+      return respond({ marking: /\/mocks\/[3-6]\/answers$/.test(path) ? practicalMarking : mcqMarking });
     }
     if (path.endsWith("/submit")) {
       const { choices } = route.request().postDataJSON();
@@ -222,13 +226,13 @@ try {
     await page.getByRole("heading", { name: "Full mock papers" }).waitFor();
     assert.match(await page.title(), /Physics.*Exam practice/);
     assert.equal(await page.locator("#originalMockPapers .mock-paper-grid a").count(), 18);
-    assert.equal(await page.locator("#practiceByTopic").getAttribute("open"), "");
+    assert.equal(await page.getByRole("button", { name: "Practice by topic" }).getAttribute("aria-expanded"), "true");
   };
   const start = () => page.getByRole("button", { name: "Start timed paper" }).click();
   const submit = () => page.getByRole("button", { name: "Submit paper" }).first().click();
   const candidateLabel = "Save question PDF";
   const answerLabel = "Save answers PDF";
-  const save = async (label, filename, visibleText = [candidateLabel, answerLabel].includes(label) ? label : "Save PDF") => {
+  const save = async (label, filename, visibleText = label) => {
     const control = page.getByRole("button", { name: label, exact: true });
     assert.equal(await control.textContent(), visibleText);
     const [download] = await Promise.all([page.waitForEvent("download"), control.click()]);
@@ -237,7 +241,7 @@ try {
   };
   const answersControl = page.getByRole("button", { name: answerLabel, exact: true });
   const questionsControl = page.getByRole("button", { name: candidateLabel, exact: true });
-  const notesLabel = "Save PDF: Revision notes";
+  const notesLabel = "Save revision notes PDF";
   const marking = page.locator(".mock-marking-preview");
   const viewMarking = marking.getByText("View marking", { exact: true });
   async function checkDownloadPair() {
@@ -253,21 +257,27 @@ try {
   }
 
   await openCourse();
-  const allQuestions = await save("Save PDF: All practice questions", "expassway-exam-practice-0625.pdf");
+  await capture("practice-index-pdfs-desktop.png");
+  const allQuestions = await save("All practice questions PDF", "expassway-exam-practice-0625.pdf");
   assert.match(allQuestions.text, /Topical multiple choice 40\./);
   assert.match(allQuestions.text, /Topical practical question 5\./);
   assert.doesNotMatch(allQuestions.text, /Worked answer|Question 1 for the MCQ fixture/);
-  const allAnswers = await save("Save PDF: All practice answers", "expassway-exam-practice-0625-answers.pdf");
+  const allAnswers = await save("All practice answers PDF", "expassway-exam-practice-0625-answers.pdf");
   assert.match(allAnswers.text, /46\. A\. One/);
   assert.match(allAnswers.text, /Award the stated mark\./);
   assert.doesNotMatch(allAnswers.text, /Worked MCQ explanation/);
-  const allNotes = await save("Save PDF: All revision notes", "expassway-exam-practice-0625-revision-notes.pdf");
+  const allNotes = await save("All revision notes PDF", "expassway-exam-practice-0625-revision-notes.pdf");
   assert.match(allNotes.text, /Mechanics topic paper/);
   assert.match(allNotes.text, /Experimental skills paper/);
   assert.match(allNotes.text, /Revision notes Apply the concept\./);
   assert.match(allNotes.text, /Worked example Calculate an example\./);
   assert.match(allNotes.text, /Watch for Check the units\./);
   assert.doesNotMatch(allNotes.text, /Worked answer|Topical multiple choice/);
+  const topicToggle = page.getByRole("button", { name: "Practice by topic", exact: true });
+  await topicToggle.click();
+  assert.equal(await topicToggle.getAttribute("aria-expanded"), "false");
+  assert.equal(await page.getByRole("button", { name: "All revision notes PDF" }).isVisible(), true);
+  await topicToggle.click();
   await page.getByRole("link", { name: /1\. Motion, forces and energy/ }).click();
   assert.equal(await page.locator("#syllabus-1").getAttribute("open"), "");
   await page.getByRole("link", { name: /Paper 1 ·/ }).click();
@@ -505,6 +515,7 @@ try {
   const topicNotes = await save(notesLabel, "expassway-exam-practice-0625-topic-theory-revision-notes.pdf");
   assert.match(topicNotes.text, /Worked example Calculate an example\./);
   assert.doesNotMatch(topicNotes.text, /Experimental skills paper/);
+  assert.equal(await page.locator(".mock-cover .mock-pdf-actions button").count(), 3);
   const topicQuestions = await save(candidateLabel, "expassway-exam-practice-0625-topic-theory-questions.pdf");
   assert.match(topicQuestions.text, /Section A · Multiple choice/);
   assert.match(topicQuestions.text, /Section B · Structured questions/);
@@ -542,7 +553,7 @@ try {
 
   await openCourse();
   await page.getByText("Mock 2", { exact: true }).click();
-  await page.locator('.mock-set[open]').getByRole("link", { name: /Paper 1 ·/ }).last().click();
+  await page.locator('.mock-set:has(button[aria-expanded="true"])').getByRole("link", { name: /Paper 1 ·/ }).last().click();
   await page.waitForURL(/mock=1&set=2/);
   await start();
   await submit();
@@ -557,7 +568,7 @@ try {
   await page.goto(entry.replace("0625", "9618"));
   const computerTopics = page.locator("#practiceByTopic");
   await computerTopics.waitFor();
-  assert.equal(await computerTopics.getAttribute("open"), "");
+  assert.equal(await computerTopics.getByRole("button", { name: "Practice by topic" }).getAttribute("aria-expanded"), "true");
   await computerTopics.getByRole("button", { name: "Check answer" }).waitFor();
   const computerMcq = computerTopics.locator(".original-question").first();
   const mcqPreviewButton = computerMcq.getByRole("button", { name: "View marking" });
@@ -621,12 +632,15 @@ try {
   await computerMcq.getByText("AI feedback is temporarily unavailable. Please try again.").waitFor();
   await computerHint.click();
   await computerMcq.getByText("Think about the relationship required by the question.").waitFor();
-  const computerAnswers = await save("Save PDF: All practice answers", "expassway-exam-practice-9618-answers.pdf");
+  const computerAnswers = await save("All practice answers PDF", "expassway-exam-practice-9618-answers.pdf");
+  const computerTopicNotes = await save(`Save revision notes PDF · ${legacyTopics[0].title.en}`,
+    "expassway-exam-practice-9618-topic-1-revision-notes.pdf", "Save revision notes PDF");
+  assert.match(computerTopicNotes.text, /Worked example Calculate an example/);
   assert.match(computerAnswers.text, /Computer Science/);
   assert.match(computerAnswers.text, /1\. A\. One/);
   await page.goto(entry);
   await page.getByRole("button", { name: "Switch to Chinese" }).click();
-  const chineseNotes = await save("保存 PDF：全部复习笔记", "expassway-exam-practice-0625-revision-notes.pdf", "保存 PDF");
+  const chineseNotes = await save("全部复习笔记 PDF", "expassway-exam-practice-0625-revision-notes.pdf");
   assert.ok(chineseNotes.operators.includes(OPS.paintImageXObject), "Chinese PDF text is rendered as images by the shared exporter.");
   await page.goto(`${entry}&mock=1&set=2`);
   const chineseAnswers = page.getByRole("button", { name: "保存答案 PDF", exact: true });
@@ -658,7 +672,7 @@ try {
   await practice.getByRole("heading", { name: "Revision notes" }).waitFor();
   await practice.getByRole("link", { name: "All papers and topics" }).click();
   await practice.getByText("Mock 2", { exact: true }).click();
-  await practice.locator(".mock-set[open]").getByRole("link", { name: /Paper 1 ·/ }).last().click();
+  await practice.locator('.mock-set:has(button[aria-expanded="true"])').getByRole("link", { name: /Paper 1 ·/ }).last().click();
   await page.waitForURL(/subject\.html\?subject=0625&view=practice&mock=1&set=2/);
   await page.getByRole("button", { name: "Start timed paper" }).waitFor();
   await checkDownloadPair();
@@ -720,6 +734,23 @@ try {
     `${bankUrl}/mocks/6/answers`,
     `${bankUrl}/mocks/1/answers?set=2`,
   ], "Mock marking and PDF downloads reuse a successful answer request per paper view.");
+  await page.goto(entry);
+  const secondSet = page.locator("#mock-set-2");
+  const secondSetTitle = secondSet.getByRole("button", { name: "Mock 2", exact: true });
+  await secondSetTitle.waitFor();
+  assert.equal(await secondSetTitle.getAttribute("aria-expanded"), "false");
+  const fullMockQuestions = await save("Full papers PDF · Mock 2", "expassway-exam-practice-0625-mock-2-full-questions.pdf", "Full papers PDF");
+  assert.equal([...fullMockQuestions.text.matchAll(/Question 1 \[/g)].length, 6);
+  assert.equal(await secondSetTitle.getAttribute("aria-expanded"), "false");
+  const fullMockAnswers = await save("Full answers PDF · Mock 2", "expassway-exam-practice-0625-mock-2-full-answers.pdf", "Full answers PDF");
+  for (const number of [1, 2, 3, 4, 5, 6]) {
+    const header = new RegExp(`Paper ${number} ·`);
+    assert.match(fullMockQuestions.text, header);
+    assert.match(fullMockAnswers.text, header);
+  }
+  assert.doesNotMatch(fullMockQuestions.text, /Worked answer|Worked MCQ explanation/);
+  assert.match(fullMockAnswers.text, /Worked answer for the practical fixture/);
+  assert.match(fullMockAnswers.text, /Worked MCQ explanation/);
   const injectedAiErrors = errors.filter((error) =>
     /status of (429|503) \(.+\) https:\/\/physics-course\.test\/api\/original-practice\/9618\/ai\/hint$/.test(error));
   assert.equal(injectedAiErrors.length, 2);

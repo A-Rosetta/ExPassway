@@ -177,7 +177,11 @@ export function normalizeOriginalPracticeBank(raw, subjectCode) {
     if (paperType !== undefined) {
       if (subjectCode !== "0625" || !["theory", "practical"].includes(paperType) || !revision) invalid(`${path}.paperType`);
       const choiceCount = questions.filter(({ type }) => type === "mcq").length;
-      if (choiceCount !== (paperType === "theory" ? 40 : 0) || questions.length - choiceCount !== 5) invalid(`${path}.questions`);
+      const writtenCount = questions.length - choiceCount;
+      const validCount = paperType === "theory"
+        ? (choiceCount === 40 && writtenCount === 5) || (choiceCount === 50 && writtenCount === 10)
+        : choiceCount === 0 && [5, 10].includes(writtenCount);
+      if (!validCount) invalid(`${path}.questions`);
     }
     return {
       id: id(topic.id, `${path}.id`, topicIds),

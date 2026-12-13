@@ -196,7 +196,8 @@
   }
 
   byId("backToNotebook")?.addEventListener("click", function () {
-    location.href = "./notebook.html";
+    const subjectCode = new URLSearchParams(location.search).get("subjectCode") || "";
+    location.href = /^\d{4}$/.test(subjectCode) ? `./notebook.html?subjectCode=${encodeURIComponent(subjectCode)}` : "./notebook.html";
   });
   // Any throw inside the handler must reach the user; an unhandled one leaves the
   // button looking dead.

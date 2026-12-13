@@ -26,6 +26,16 @@
   border-bottom: 1px solid var(--line);
 }
 
+.original-heading--screen-reader {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  clip-path: inset(50%);
+}
+
 .original-pdf-actions {
   display: flex;
   flex-wrap: wrap;
@@ -46,9 +56,46 @@
 
 .mock-pdf-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, max-content));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, max-content);
   gap: 8px 12px;
   margin-top: 12px;
+}
+
+.original-topic-directory-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding-block: 12px;
+}
+
+.site-ui .original-topic-directory-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.original-topic-directory-toggle::before {
+  content: "▾";
+}
+
+.original-topic-directory-toggle[aria-expanded="false"]::before {
+  content: "▸";
+}
+
+.original-topic-directory-header .original-pdf-action button {
+  padding-inline: 12px;
+  font-size: .83rem;
+  white-space: normal;
 }
 
 .mock-pdf-actions .original-pdf-action {
@@ -82,10 +129,6 @@
   font-size: clamp(1.9rem, 4.8vw, 2.8rem);
   line-height: 1.12;
   letter-spacing: -.035em;
-}
-
-.original-shell--inline .original-heading h2 {
-  font-size: clamp(1.35rem, 3.2vw, 1.8rem);
 }
 
 .original-heading #originalMeta {
@@ -307,13 +350,8 @@
 }
 
 .mock-set > .mock-paper-grid,
-.original-topic-directory > .mock-paper-grid {
+.original-topic-directory-content > .mock-paper-grid {
   margin-block: 12px;
-}
-
-.mock-set > summary,
-.original-topic-directory > summary {
-  font-weight: 700;
 }
 
 .mock-toolbar {

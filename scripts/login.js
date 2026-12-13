@@ -22,7 +22,8 @@
   }
 
   function supportedDestination(next) {
-    return next && /^(?:chat|byod|admissions)\.html(?:\?|$)/.test(next) ? next : "";
+    return next && (/^(?:chat|byod|admissions)\.html(?:\?|$)/.test(next)
+      || /^(?:analysis|notebook)\.html\?subjectCode=\d{4}$/.test(next)) ? next : "";
   }
 
   function redirectAfterAuth() {

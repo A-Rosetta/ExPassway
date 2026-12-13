@@ -102,6 +102,13 @@ function selectContent(subject, topics, review) {
   return { subject, topics: selectedTopics, available, review, status };
 }
 
+export async function loadPublishedOriginalPapers(bucket, code) {
+  const subject = originalPracticeSubjects[code];
+  if (!subject) return [];
+  const bank = await loadBank(bucket, code);
+  return [...publicMockPapers(bank, false), ...selectContent(subject, bank?.topics ?? null, false).topics.filter(({ questions }) => questions.length)];
+}
+
 async function handleAiRequest(request, env, subject, action) {
   if (request.method !== "POST") {
     return uncached(failure(405, "METHOD_NOT_ALLOWED", "Unsupported practice request.", request.method));
@@ -135,9 +142,7 @@ export async function handleOriginalPracticeRequest(request, env) {
     if (aiAction) return await handleAiRequest(request, env, subject, aiAction);
     if (attemptPaperId) {
       const { user } = await requireCurrentUser(request, env);
-      const bank = await loadBank(env.PRIVATE_IMPORTS_BUCKET, code);
-      const paper = publicMockPapers(bank, false).find(({ id }) => id === attemptPaperId)
-        || selectContent(subject, bank?.topics ?? null, false).topics.find(({ id, questions }) => id === attemptPaperId && questions.length);
+      const paper = (await loadPublishedOriginalPapers(env.PRIVATE_IMPORTS_BUCKET, code)).find(({ id }) => id === attemptPaperId);
       if (!paper) throw new AuthError(404, "Published practice paper not found.", "ORIGINAL_PAPER_NOT_FOUND");
       return uncached(await handleOriginalPracticeAttempt(request, env.DB, user.id, code, paper));
     }

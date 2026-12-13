@@ -462,6 +462,11 @@ export async function createQuestionPaperPdf(groups, options = {}) {
   for (const group of groups || []) {
     const section = group.section || {};
     const title = sectionTitle(section);
+    if (group.startPaper) {
+      doc.addPage();
+      y = 19;
+      questionNumber = 0;
+    }
     const firstQuestion = group.questions?.[0];
     const startsWithIllustration = options.includeMcqStemWithImages === true
       && !isStructuredQuestion(firstQuestion) && firstQuestion?.images?.length;
@@ -474,6 +479,11 @@ export async function createQuestionPaperPdf(groups, options = {}) {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(11);
     y = writeTextBlock(doc, title || "Questions", MARGIN, y, CONTENT_WIDTH, section) + 2;
+    if (group.instructions) {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      y = writeTextBlock(doc, group.instructions, MARGIN, y, CONTENT_WIDTH, section) + 4;
+    }
     currentSection = section;
 
     for (const question of group.questions || []) {
@@ -553,7 +563,7 @@ export async function createQuestionPaperPdf(groups, options = {}) {
 
   return {
     bytes: new Uint8Array(doc.output("arraybuffer")),
-    questionCount: questionNumber,
+    questionCount: questionIds.length,
     questionIds,
     totalMarks: metadata.totalMarks,
     paperTitle: metadata.paperTitle,
@@ -692,6 +702,10 @@ export function createStudyNotesPdf({ title, sections, footerLabel = "" }) {
 
   for (const section of sections) {
     const pageHeading = { titleEn: section.title || title };
+    if (section.startPage) {
+      doc.addPage();
+      y = 19;
+    }
     if (section.title) {
       doc.setFont("helvetica", "bold");
       doc.setFontSize(14);

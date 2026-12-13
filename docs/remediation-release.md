@@ -28,6 +28,16 @@ Use only self-authored material or material explicitly licensed for AI processin
 
 Run `npm run test:remediation` and, after building the site, `npm run test:remediation-browser`. The test provider is local and uses synthetic files.
 
+## Workers AI capacity
+
+The `BYOD_AI` binding gives the Worker direct, server-side access to Cloudflare Workers AI without an external provider key. Study my document, original-practice hints and grading, and the admissions planner use `@cf/google/gemma-4-26b-a4b-it` and currently send synchronous requests. They share one 30-second per-user cooldown in D1. Original practice can also use its configured Responses provider if the binding fails.
+
+Cloudflare classifies Gemma as Text Generation, with a published default of 300 requests per minute for this model. The daily free allocation is 10,000 Neurons and renews at 08:00 Singapore time (00:00 UTC). Workers Paid supports usage above that allocation at USD $0.011 per 1,000 Neurons. Check the account dashboard for actual usage. [Model card](https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/) · [Workers AI limits](https://developers.cloudflare.com/workers-ai/platform/limits/) · [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+
+For Workers AI models that require paid billing, the published limits are 20 requests per minute per account per model with standard billing and 50 with prepaid AI Gateway credits and Unified Billing. AI Gateway also caps requests that use its managed credentials at 200 per 60 seconds across the account's gateways. [Workers AI limits](https://developers.cloudflare.com/workers-ai/platform/limits/) · [AI Gateway limits](https://developers.cloudflare.com/ai-gateway/reference/limits/)
+
+For a larger rollout with one provider credential, keep credentials at the Worker and coordinate an account-wide request budget before inference. Keep the D1 per-user cooldown and enforce the shared budget in one Durable Object across regions. On saturation, return a retry time for interactive requests. Use a bounded queue for work that can finish asynchronously. Monitor model request rate, provider throttling, latency and Neuron usage before increasing the budget. [Cloudflare guidance on strict limits](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/#strict-limits)
+
 ## Competition discussions
 
 During phase two, set `COMPETITION_COMMUNITY_ENABLED=true`. Populate `COMPETITION_APPROVED_RESOURCES` with a JSON array of objects containing `title`, optional `titleZh`, and an approved HTTPS `url`. The forum exposes these links in its organizer resource directory. Use the existing moderation controls to review reports and hide content. Rehearse creating, replying to, reporting, and hiding a text-only thread with local fixtures first.

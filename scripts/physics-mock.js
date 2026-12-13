@@ -1,19 +1,29 @@
 import { emptyPaperAttempt, openPaperAttempt, paperSavePanel } from "./original-paper-attempts.js";
 
-export async function renderPhysicsMock({ number, set = "1", review, token, signal, ...view }) {
+export function physicsMockRequest({ number, set, review, token, signal }) {
   const url = `/api/original-practice/0625/mocks/${number}`;
   const query = new URLSearchParams();
   if (set !== "1") query.set("set", set);
   if (review) query.set("review", "1");
   const suffix = query.size ? `?${query}` : "";
   const headers = review && token ? { Authorization: `Bearer ${token}` } : {};
-  async function request(path = "", options = {}) {
+  return async function request(path = "", options = {}) {
     const response = await fetch(url + path + suffix, {
       cache: "no-store", signal, ...options, headers: { ...headers, ...options.headers },
     });
     if (!response.ok) throw new Error("Mock paper unavailable");
     return (await response.json()).data;
-  }
+  };
+}
+
+export function paperInstructions(paper, say) {
+  return paper.instructions || (paper.type === "mcq"
+    ? say("Answer all questions. Choose one answer, A, B, C or D, for each question. Each correct answer scores one mark.", "回答所有问题。每道选择题选出 A、B、C、D 中的一项，答对得一分。")
+    : say("Answer all questions. Show your working and include units where appropriate. The number of marks is shown for each part.", "回答所有问题。请写出过程，并在适当处注明单位。各小问标有分值。"));
+}
+
+export async function renderPhysicsMock({ number, set = "1", review, token, signal, ...view }) {
+  const request = physicsMockRequest({ number, set, review, token, signal });
   const paper = await request();
   if (signal?.aborted) return;
   const title = `Paper ${paper.number} · ${view.localized(paper.title)}`;
@@ -36,7 +46,7 @@ export async function renderPhysicsMock({ number, set = "1", review, token, sign
 export async function renderPhysicsPaper({
   paper, title, fileId = paper.id, backHref, studyNote, submitPaper, loadSetup, loadAnswers, resetView, signal,
   pdfControl, saveQuestionsPdf, saveAnswersPdf, container, node, say, questionText, diagramUrl, renderTable, statusText, renderAiControls,
-  persistence, replay,
+  persistence, replay, noteDownload,
 }) {
   const timed = paper.minutes > 0;
   const store = await openPaperAttempt({ ...persistence, paperId: paper.id, timed, signal });
@@ -67,9 +77,7 @@ export async function renderPhysicsPaper({
   const heading = node("header", "mock-cover");
   heading.append(node("h2", "", title), meta);
   if (viewingPrevious) heading.append(node("p", "", say("Previous submission", "上一次交卷")));
-  const instructions = paper.instructions || (paper.type === "mcq"
-    ? say("Answer all questions. Choose one answer, A, B, C or D, for each question. Each correct answer scores one mark.", "回答所有问题。每道选择题选出 A、B、C、D 中的一项，答对得一分。")
-    : say("Answer all questions. Show your working and include units where appropriate. The number of marks is shown for each part.", "回答所有问题。请写出过程，并在适当处注明单位。各小问标有分值。"));
+  const instructions = paperInstructions(paper, say);
   heading.append(node("p", "", instructions));
   const downloads = node("div", "original-pdf-actions mock-pdf-actions");
   const scope = { title, fileId };
@@ -88,14 +96,13 @@ export async function renderPhysicsPaper({
     return markingRequest;
   }
   downloads.append(
-    pdfControl(say("Question paper", "试题卷"), () => saveQuestionsPdf(scope, paper, instructions, questionText, timed), {
-      buttonText: say("Save question PDF", "保存试题 PDF"),
-    }),
-    pdfControl(say("Answers and marking points", "答案与给分点"), async () => {
+    pdfControl(say("Save question PDF", "保存试题 PDF"), () => saveQuestionsPdf(scope, paper, instructions, questionText, timed)),
+    pdfControl(say("Save answers PDF", "保存答案 PDF"), async () => {
       const result = await readMarking();
       if (!signal?.aborted) saveAnswersPdf(scope, paper, result, questionText);
-    }, { buttonText: say("Save answers PDF", "保存答案 PDF") }),
+    }),
   );
+  if (noteDownload) downloads.append(noteDownload);
   heading.append(downloads);
   const markingPreview = node("details", "mock-marking-preview");
   const previewBody = node("div", "mock-preview-body");

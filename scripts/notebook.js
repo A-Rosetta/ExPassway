@@ -2,7 +2,11 @@
   const NOTEBOOK_KEY = "alevel.wrongNotebook";
   const USER_ID_KEY = "alevel.userId";
   const PAGE_SIZE = 10;
+  const requestedSubject = new URLSearchParams(location.search).get("subjectCode") || "";
+  const subjectCode = /^\d{4}$/.test(requestedSubject) ? requestedSubject : "";
   const { t, getLanguage, applyPage } = window.ALevelI18n;
+  let subjectContext = null;
+  let subjectRows = [];
   let currentPage = 1;
   let legacyAvailable = false;
   const USER_RECORD_KEYS = [
@@ -39,6 +43,7 @@
   }
 
   function readNotebook() {
+    if (subjectCode) return subjectRows;
     try {
       const raw = localStorage.getItem(scopedKey(NOTEBOOK_KEY));
       const rows = raw ? JSON.parse(raw) : [];
@@ -49,26 +54,28 @@
   }
 
   function writeNotebook(rows) {
+    if (subjectCode) { subjectRows = rows; return; }
     localStorage.setItem(scopedKey(NOTEBOOK_KEY), JSON.stringify(rows || []));
   }
 
   async function loadNotebookRows() {
-    const userId = localStorage.getItem(USER_ID_KEY) || "";
+    const userId = subjectCode ? subjectContext?.userId : localStorage.getItem(USER_ID_KEY);
     if (userId && window.ALevelApi?.getUserNotebook) {
       try {
-        const rows = await window.ALevelApi.getUserNotebook(userId);
+        const rows = await window.ALevelApi.getUserNotebook(userId, { subjectCode });
         if (Array.isArray(rows)) {
           writeNotebook(rows);
           return rows;
         }
-      } catch (_err) {
+      } catch (error) {
+        if (subjectCode) throw error;
       }
     }
     return readNotebook();
   }
 
   async function persistPatch(entryId, patch) {
-    const userId = localStorage.getItem(USER_ID_KEY) || "";
+    const userId = subjectCode ? subjectContext?.userId : localStorage.getItem(USER_ID_KEY);
     if (userId && window.ALevelApi?.updateNotebookEntry) {
       try {
         await window.ALevelApi.updateNotebookEntry(userId, entryId, patch);
@@ -138,7 +145,14 @@
   function renderFilter(rows) {
     const subjects = Array.from(new Set(rows.map((r) => r.subject).filter(Boolean)));
     const filter = byId("subjectFilter");
-    filter.innerHTML = `<option value="">${t("allSubjects")}</option>${subjects.map((s) => `<option value="${s}">${s}</option>`).join("")}`;
+    if (subjectCode) {
+      const subject = subjectContext?.subject;
+      const name = (getLanguage() === "zh-CN" && subject?.nameZh) || subject?.name || "";
+      filter.replaceChildren(new Option([name, subjectCode].filter(Boolean).join(" · "), subjectCode));
+      filter.disabled = true;
+      return;
+    }
+    filter.replaceChildren(new Option(t("allSubjects"), ""), ...subjects.map((name) => new Option(name, name)));
   }
 
   function buildGroups(rows) {
@@ -198,6 +212,7 @@
   }
 
   function isAnswered(row) {
+    if (row.originalPractice) return true;
     if (row.sourceRetired) return row.wasAnswered !== false;
     if (row.lastSelected === null || row.lastSelected === "") return false;
     const selected = Number(row.lastSelected);
@@ -222,6 +237,22 @@
       return `<p class="notebook-note-empty tip">${t("noteEmpty")}</p>`;
     }
     return `<p class="notebook-note">${escapeHtml(clean)}</p>`;
+  }
+
+  function renderOriginalEntry(row) {
+    const { earned, total, selected, answer } = row.assessment;
+    const stem = getLanguage() === "zh-CN" ? row.stem.zh : row.stem.en;
+    const link = `./subject.html?${new URLSearchParams({ subject: subjectCode, view: "practice", ...row.originalRoute })}`;
+    const letter = (choice) => String.fromCharCode(65 + choice);
+    const detail = row.selfAssessed
+      ? `<p>${t("subjectHistorySelfMarks", { earned, total })}</p>`
+      : `<p class="bad">${t("yourAnswer", { answer: letter(selected) })}</p><p class="good">${t("correctAnswer", { answer: letter(answer) })}</p>`;
+    const paper = row.paperTitle?.[getLanguage() === "zh-CN" ? "zh" : "en"]
+      || t("subjectHistoryMockPaper", { set: row.originalRoute.set, component: row.originalRoute.mock });
+    return `<details class="question notebook-question"><summary><span>${escapeHtml(paper)} · ${escapeHtml(row.topic)}</span></summary>
+      <div class="notebook-question-content"><p>${escapeHtml(stem)}</p>${detail}
+        <div class="actions"><a class="btn-secondary" href="${escapeHtml(link)}">${t("subjectHistoryOpenPractice")}</a></div>
+      </div></details>`;
   }
 
   function renderList(rows, state) {
@@ -259,7 +290,7 @@
           <section class="notebook-group">
             <h3 class="notebook-group-title">${t(name)}（${list.length}）</h3>
             ${list
-              .map((r, idx) => `
+              .map((r, idx) => r.originalPractice ? renderOriginalEntry(r) : `
                 <details class="question notebook-question ${r.mastered ? "mastered" : ""} ${r.starred ? "starred" : ""}">
                   <summary>
                     <span>${escapeHtml(r.subject || "-")} / ${escapeHtml(r.paper || "-")}${legacyAvailable && !r.sourceRetired ? ` / ${t("questionNumber", { number: getQuestionNumber(r, fallbackNumbers.get(r) || idx + 1) })}` : ""}</span>
@@ -354,7 +385,7 @@
     const allRows = await loadNotebookRows();
     const answeredRows = allRows.filter(isAnswered);
     const state = {
-      subject: byId("subjectFilter")?.value || "",
+      subject: subjectCode ? "" : byId("subjectFilter")?.value || "",
       sortBy: byId("sortBy")?.value || "time_desc",
       hideMastered: Boolean(byId("hideMastered")?.checked),
       onlyStarred: Boolean(byId("onlyStarred")?.checked),
@@ -383,11 +414,11 @@
   });
 
   byId("backHome").addEventListener("click", function () {
-    location.href = "../index.html";
+    location.href = subjectCode ? `./subject.html?subject=${encodeURIComponent(subjectCode)}` : "../index.html";
   });
 
   byId("goGenerate").addEventListener("click", function () {
-    location.href = "./generate.html";
+    location.href = subjectCode ? `./subject.html?subject=${encodeURIComponent(subjectCode)}&view=practice` : "./generate.html";
   });
 
   const PRACTICE_KEY = "alevel.notebookPractice";
@@ -419,6 +450,7 @@
     if (!source || !target) return;
     target.innerHTML = source.innerHTML;
     target.value = source.value || "";
+    target.disabled = Boolean(subjectCode);
   }
 
   function togglePracticeDialog(open) {
@@ -438,7 +470,7 @@
 
   byId("startNotebookPractice")?.addEventListener("click", async function () {
     if (!legacyAvailable) return;
-    const userId = localStorage.getItem(USER_ID_KEY) || "";
+    const userId = subjectCode ? subjectContext?.userId : localStorage.getItem(USER_ID_KEY);
     const status = byId("practiceDialogStatus");
     if (!userId || !window.ALevelApi?.createNotebookPractice) {
       status.textContent = t("notebookPracticeFailed");
@@ -453,7 +485,7 @@
     try {
       const payload = await window.ALevelApi.createNotebookPractice(userId, {
         count: Number(byId("practiceCount").value) || 10,
-        subject: byId("practiceSubject").value || "",
+        ...(subjectCode ? { subjectCode } : { subject: byId("practiceSubject").value || "" }),
         onlyUnmastered: Boolean(byId("practiceOnlyUnmastered").checked),
         onlyStarred: Boolean(byId("practiceOnlyStarred").checked),
         difficulty: byId("practiceDifficulty")?.value || "",
@@ -468,7 +500,7 @@
         paperId: payload.paperId,
         questions: payload.questions,
       }));
-      location.href = "./notebook-practice.html";
+      location.href = `./notebook-practice.html${subjectCode ? `?subjectCode=${encodeURIComponent(subjectCode)}` : ""}`;
     } catch (err) {
       status.textContent = err?.payload?.error?.code === "NOTEBOOK_PRACTICE_EMPTY"
         ? t("notebookPracticeEmpty")
@@ -478,9 +510,22 @@
   });
 
   applyPage();
-  window.ALevelCambridgeTransition.start({ preserveHistory: true }).then((available) => {
+  async function start() {
+    if (subjectCode) {
+      byId("backHome").textContent = t("subjectHistoryBack");
+      byId("clearNotebook").hidden = true;
+      subjectContext = await window.ALevelApi.getSubjectHistoryContext(subjectCode);
+      if (!subjectContext) return;
+      const analysis = byId("subjectAnalysisLink");
+      analysis.href = `./analysis.html?subjectCode=${encodeURIComponent(subjectCode)}`;
+      analysis.hidden = false;
+    }
+    const available = await window.ALevelCambridgeTransition.start({ preserveHistory: true });
     legacyAvailable = available;
     if (!legacyAvailable) byId("openNotebookPractice")?.remove();
-    init();
+    await init();
+  }
+  void start().catch(() => {
+    byId("notebookList").textContent = t("subjectHistoryUnavailable");
   });
 })();

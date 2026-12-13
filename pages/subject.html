@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="../assets/styles.css?v=20261005-2" />
   <link rel="stylesheet" href="../assets/site-design.css?v=20261006-2" />
   <link rel="stylesheet" href="../assets/structured-practice.css" />
-  <link rel="stylesheet" href="../assets/original-practice.css?v=exam-practice-9" />
-  <link rel="stylesheet" href="../assets/subject.css?v=20261212-9" />
+  <link rel="stylesheet" href="../assets/original-practice.css?v=exam-practice-10" />
+  <link rel="stylesheet" href="../assets/subject.css?v=20261213-1" />
   <link rel="stylesheet" href="../assets/china-component-guide.css?v=20261212-6" />
 </head>
 <body class="student-ui site-ui subject-hub-page">
@@ -28,9 +28,8 @@
     <section class="subject-hero">
       <div>
         <p id="subjectEyebrow" class="home-eyebrow">CIE IGCSE</p>
-        <h1 id="subjectTitle">Subject hub</h1>
         <div class="subject-hero__row">
-          <p id="subjectSubtitle" class="subject-subtitle"></p>
+          <h1 id="subjectTitle">Subject hub</h1>
           <div class="subject-hero__actions">
             <a id="subjectByod" class="btn-secondary" href="byod.html" data-i18n="subjectByod" hidden>Study my document</a>
             <button id="openChinaComponentGuide" class="btn-secondary" type="button" data-i18n="chinaComponentGuide">China components</button>
@@ -42,13 +41,19 @@
     </section>
 
     <p id="subjectStatus" class="subject-status" role="status"></p>
-    <nav class="subject-tabs" role="tablist" aria-label="Subject sections" data-i18n-aria-label="subjectSections">
-      <button class="subject-tab is-active" role="tab" aria-selected="true" data-view="practice" data-i18n="subjectExamPractice">Exam practice</button>
-      <button class="subject-tab" role="tab" aria-selected="false" data-view="syllabus" data-i18n="subjectSyllabus">Syllabus</button>
-      <button class="subject-tab" role="tab" aria-selected="false" data-view="papers" data-i18n="subjectPapers" hidden>Past papers</button>
-      <button class="subject-tab" role="tab" aria-selected="false" data-view="thresholds" data-i18n="subjectGradeThresholds">Grade thresholds</button>
-      <button class="subject-tab" role="tab" aria-selected="false" data-view="forum" data-i18n="communityGeneral">Subject discussions</button>
-    </nav>
+    <div class="subject-learning">
+      <nav class="subject-tabs" role="tablist" aria-label="Subject sections" data-i18n-aria-label="subjectSections">
+        <button class="subject-tab is-active" role="tab" aria-selected="true" data-view="practice" data-i18n="subjectExamPractice">Exam practice</button>
+        <button class="subject-tab" role="tab" aria-selected="false" data-view="syllabus" data-i18n="subjectSyllabus">Syllabus</button>
+        <button class="subject-tab" role="tab" aria-selected="false" data-view="papers" data-i18n="subjectPapers" hidden>Past papers</button>
+        <button class="subject-tab" role="tab" aria-selected="false" data-view="thresholds" data-i18n="subjectGradeThresholds">Grade thresholds</button>
+        <button class="subject-tab" role="tab" aria-selected="false" data-view="forum" data-i18n="communityGeneral">Subject discussions</button>
+      </nav>
+      <div class="subject-learning__links">
+        <a id="subjectNotebook" class="btn-secondary" href="./notebook.html" data-i18n="homeNotebook">Notebook</a>
+        <a id="subjectAnalysis" class="btn-secondary" href="./analysis.html" data-i18n="homeAnalysis">Analysis</a>
+      </div>
+    </div>
 
     <section id="practiceView" class="subject-view" role="tabpanel">
       <div id="subjectPracticeHost"></div>
@@ -88,7 +93,7 @@
   <script src="../scripts/site-ui.js?v=20261006-8"></script>
   <script src="../scripts/chat-session.js?v=20261005-3"></script>
   <script src="../scripts/api.js?v=20261212-2"></script>
-  <script src="../scripts/subject.bundle.js?v=20261213-2"></script>
+  <script src="../scripts/subject.bundle.js?v=20261213-3"></script>
   <script type="module" src="../scripts/china-component-guide.bundle.js?v=20261212-7"></script>
 </body>
 </html>

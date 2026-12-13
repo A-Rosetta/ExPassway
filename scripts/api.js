@@ -479,15 +479,36 @@
       return request(`/api/users/${encodeURIComponent(userId)}`);
     },
     async getUserPractices(userId, input = {}) {
-      const limit = Number(input.limit || 20);
-      return request(`/api/users/${encodeURIComponent(userId)}/practices?limit=${limit}`, {
+      const params = new URLSearchParams({ limit: String(Number(input.limit || 20)) });
+      if (input.subjectCode) params.set("subjectCode", input.subjectCode);
+      return request(`/api/users/${encodeURIComponent(userId)}/practices?${params}`, {
         token: currentToken(),
       });
     },
-    async getUserNotebook(userId) {
-      return request(`/api/users/${encodeURIComponent(userId)}/notebook`, {
+    async getUserNotebook(userId, input = {}) {
+      const query = input.subjectCode ? `?subjectCode=${encodeURIComponent(input.subjectCode)}` : "";
+      return request(`/api/users/${encodeURIComponent(userId)}/notebook${query}`, {
         token: currentToken(),
       });
+    },
+    async getSubjectHistoryContext(subjectCode) {
+      const token = currentToken();
+      const next = location.pathname.endsWith("/notebook.html") ? "notebook.html" : "analysis.html";
+      const signIn = () => location.replace(`./login.html?${new URLSearchParams({ next: `${next}?subjectCode=${encodeURIComponent(subjectCode)}` })}`);
+      if (!token) { signIn(); return null; }
+      try {
+        const user = await this.getCurrentUser(token);
+        const subjects = await this.getCatalogSubjects().catch(() => []);
+        if (token !== currentToken() || !user?.id) return null;
+        return { userId: user.id, subject: Array.isArray(subjects) ? subjects.find(({ code }) => code === subjectCode) : null };
+      } catch (error) {
+        if (token === currentToken() && (error.status === 401 || error.status === 403)) {
+          localStorage.removeItem("alevel.authToken");
+          signIn();
+          return null;
+        }
+        throw error;
+      }
     },
     async createNotebookPractice(userId, input) {
       return request(`/api/users/${encodeURIComponent(userId)}/notebook/practice`, {

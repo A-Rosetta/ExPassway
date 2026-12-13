@@ -1,41 +1,47 @@
 (async function () {
-  await window.ALevelCambridgeTransition.start({ preserveHistory: true });
   const USER_ID_KEY = "alevel.userId";
   const { t, applyPage, getLanguage } = window.ALevelI18n;
+  const requestedSubject = new URLSearchParams(location.search).get("subjectCode") || "";
+  const subjectCode = /^\d{4}$/.test(requestedSubject) ? requestedSubject : "";
+  let subjectContext = null;
 
   function byId(id) {
     return document.getElementById(id);
   }
 
   function currentUserScope() {
-    return localStorage.getItem(USER_ID_KEY) || "guest";
+    return subjectCode ? subjectContext?.userId : localStorage.getItem(USER_ID_KEY);
   }
 
   function scopedKey(base) {
-    return `${base}:${currentUserScope()}`;
+    return `${base}:${currentUserScope() || "guest"}${subjectCode ? `:${subjectCode}` : ""}`;
   }
 
   async function loadAnalysisSource() {
-    const userId = localStorage.getItem(USER_ID_KEY) || "";
+    const userId = currentUserScope();
     if (userId && window.ALevelApi?.getUserPractices) {
       try {
-        const practices = await window.ALevelApi.getUserPractices(userId, { limit: 20 });
+        const practices = await window.ALevelApi.getUserPractices(userId, { limit: 20, subjectCode });
         const latestSubmitted = (Array.isArray(practices) ? practices : []).find((row) => {
           return row?.status === "submitted" && Array.isArray(row?.wrongLog) && row?.wrongLog.length && row?.result;
         });
         if (latestSubmitted) {
           const result = latestSubmitted.result || null;
           const wrongLog = latestSubmitted.wrongLog || [];
-          localStorage.setItem(scopedKey("alevel.lastResult"), JSON.stringify(result));
+          if (!subjectCode) localStorage.setItem(scopedKey("alevel.lastResult"), JSON.stringify(result));
           return {
             logs: wrongLog,
             lastResult: result,
             source: "backend-practices",
+            originalPractice: latestSubmitted.originalPractice,
+            selfAssessed: latestSubmitted.selfAssessed,
           };
         }
-      } catch (_err) {
+      } catch (error) {
+        if (subjectCode) throw error;
       }
     }
+    if (subjectCode) return {};
 
     const localLogRaw = localStorage.getItem(scopedKey("alevel.wrongLog"));
     const logs = localLogRaw ? JSON.parse(localLogRaw) : [];
@@ -60,7 +66,7 @@
     return total ? (row.wrong / total) * 100 : 0;
   }
 
-  function buildLocalAnalysis(logs, lastResult) {
+  function buildLocalAnalysis(logs, lastResult, originalPractice) {
     const bars = logs.map((row) => ({
       topic: row.topic,
       mistake: row.mistake,
@@ -76,10 +82,10 @@
     const advices = [
       t("adviceShortTerm", { topics: weakTopics }),
       t("adviceLongTerm"),
-      t("adviceStrategy"),
+      t(originalPractice ? "subjectHistoryReviewAdvice" : "adviceStrategy"),
     ];
 
-    if (lastResult && typeof lastResult.accuracy === "number" && lastResult.accuracy < 60) {
+    if (!originalPractice && lastResult && typeof lastResult.accuracy === "number" && lastResult.accuracy < 60) {
       advices.unshift(t("adviceLowAccuracy"));
     }
 
@@ -102,7 +108,7 @@
       const wrongRate = Number(row.wrongRate || 0);
       const block = document.createElement("div");
       block.innerHTML = `
-        <div>${row.topic} (${row.mistake || "concept"})</div>
+        <div>${escapeHtml(row.topic)}${row.mistake ? ` (${escapeHtml(row.mistake)})` : ""}</div>
         <div class="bar">
           <span style="width:${wrongRate.toFixed(1)}%"></span>
           <em>${wrongRate.toFixed(1)}%</em>
@@ -262,7 +268,7 @@
         topicCount < PLAN_DAYS ? ` · ${escapeHtml(t("weeklyPlanReviewNote"))}` : ""
       }</p>
       <div class="actions">
-        <a class="btn-secondary" href="./notebook.html">${escapeHtml(t("weeklyPlanGoPractice"))}</a>
+        <a class="btn-secondary" href="./notebook.html${subjectCode ? `?subjectCode=${encodeURIComponent(subjectCode)}` : ""}">${escapeHtml(t(subjectCode ? "homeNotebook" : "weeklyPlanGoPractice"))}</a>
       </div>
     `;
 
@@ -280,13 +286,17 @@
   async function initWeeklyPlan() {
     const wrap = byId("weeklyPlan");
     if (!wrap) return;
-    const userId = localStorage.getItem(USER_ID_KEY) || "";
+    const userId = currentUserScope();
     let rows = [];
     if (userId && window.ALevelApi?.getUserNotebook) {
       try {
-        const fetched = await window.ALevelApi.getUserNotebook(userId);
+        const fetched = await window.ALevelApi.getUserNotebook(userId, { subjectCode });
         if (Array.isArray(fetched)) rows = fetched;
       } catch (_err) {
+        if (subjectCode) {
+          wrap.textContent = t("subjectHistoryUnavailable");
+          return;
+        }
       }
     }
     if (!rows.length) {
@@ -304,15 +314,7 @@
     renderPlan(buildPlan(topics), topics.length);
   }
 
-  const raw = localStorage.getItem("alevel.selection");
-  const selection = raw ? JSON.parse(raw) : null;
-  byId("selectionSummary").textContent = selection
-    ? t("selectionSummary", selection)
-    : t("selectionMissing");
-
-  initWeeklyPlan();
-
-  (async () => {
+  async function renderAnalysis() {
     const source = await loadAnalysisSource();
     const logs = source.logs || [];
     const lastResult = source.lastResult || null;
@@ -323,10 +325,10 @@
       const brief = document.createElement("p");
       brief.id = "latestAttemptBrief";
       brief.className = "tip";
-      brief.innerHTML = t("latestAttempt", {
+      brief.textContent = t(source.selfAssessed ? "subjectHistoryLatestSelf" : "latestAttempt", {
         correct: lastResult.correct,
         total: lastResult.total,
-        accuracy: lastResult.accuracy.toFixed(1),
+        accuracy: Number(lastResult.accuracy).toFixed(1),
       });
       byId("selectionSummary").after(brief);
     }
@@ -344,26 +346,47 @@
       const analysis = await window.ALevelApi.buildAnalysis({
         wrongLog: logs,
         lastResult,
+        originalPractice: source.originalPractice === true,
         language: getLanguage(),
       });
       renderBars(analysis.bars || []);
       renderAdvices(analysis.advices || []);
-      renderHintRate(analysis.hintRate);
+      if (!source.originalPractice) renderHintRate(analysis.hintRate);
       setMode(source.source === "backend-practices" ? t("analysisFromBackend") : t("analysisFallback"), false);
     } catch (_err) {
-      const localAnalysis = buildLocalAnalysis(logs, lastResult);
+      const localAnalysis = buildLocalAnalysis(logs, lastResult, source.originalPractice);
       renderBars(localAnalysis.bars || []);
       renderAdvices(localAnalysis.advices || []);
-      if (lastResult && typeof lastResult.total === "number" && lastResult.total > 0) {
+      if (!source.originalPractice && lastResult && typeof lastResult.total === "number" && lastResult.total > 0) {
         const rate = ((lastResult.hintUsedQuestions || 0) / lastResult.total) * 100;
         renderHintRate(rate);
       }
       setMode(t("analysisFallback"), true);
     }
-  })();
+  }
 
   applyPage();
   byId("backHome").addEventListener("click", () => {
-    location.href = "../index.html";
+    location.href = subjectCode ? `./subject.html?subject=${encodeURIComponent(subjectCode)}` : "../index.html";
   });
+  try {
+    if (subjectCode) {
+      byId("backHome").textContent = t("subjectHistoryBack");
+      subjectContext = await window.ALevelApi.getSubjectHistoryContext(subjectCode);
+      if (!subjectContext) return;
+      const notebook = byId("subjectNotebookLink");
+      notebook.href = `./notebook.html?subjectCode=${encodeURIComponent(subjectCode)}`;
+      notebook.hidden = false;
+      const subject = subjectContext.subject;
+      const name = (getLanguage() === "zh-CN" && subject?.nameZh) || subject?.name || "";
+      byId("selectionSummary").textContent = [name, subjectCode].filter(Boolean).join(" · ");
+    } else {
+      const raw = localStorage.getItem("alevel.selection");
+      byId("selectionSummary").textContent = raw ? t("selectionSummary", JSON.parse(raw)) : t("selectionMissing");
+    }
+    await window.ALevelCambridgeTransition.start({ preserveHistory: true });
+    await Promise.all([initWeeklyPlan(), renderAnalysis()]);
+  } catch (_err) {
+    setMode(t("subjectHistoryUnavailable"), true);
+  }
 })();

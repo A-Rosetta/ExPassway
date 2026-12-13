@@ -11,6 +11,7 @@ import { buildPaperBlueprint, buildBlueprintIssues } from "../shared/paper-bluep
 import { hasStructuredContent, questionType } from "../shared/structured-content.js";
 import { cambridgeTransition, retiredCambridgeResponse, retiredPracticeResult, retiredWrongLog } from "../shared/cambridge-transition.js";
 import { subjectCapabilities } from "./read-api.js";
+import { readOriginalLearningHistory } from "./original-learning-history.js";
 
 // Kept local until the shared question model is available in every Worker
 // bundle. The migration stores these fields as snake_case; this adapter keeps
@@ -159,6 +160,7 @@ function mapNotebookEntry(row, legacyAvailable = true) {
     questionKey: legacyAvailable ? row.question_key : "",
     board: row.board,
     subject: row.subject,
+    subjectCode: row.question_subject_code || "",
     paper: row.paper,
     topic: row.topic,
     year: row.year,
@@ -279,7 +281,11 @@ function buildAnalysis(input = {}) {
       "Strategy: MCQ papers get harder as they go - questions 1-14 are basic, 15-28 medium, 29 onwards challenge. Hold basic accuracy above 80% first, then raise the share of challenge questions to 40%.",
     ];
   const lastResult = input.lastResult || null;
-  if (typeof lastResult?.accuracy === "number" && lastResult.accuracy < 60) {
+  if (input.originalPractice === true) {
+    advices[2] = language === "zh-CN"
+      ? "回到练习查看错选答案和已自评的给分点，再独立解一道考查同一知识点的题。"
+      : "Review incorrect choices and self-assessed marking points, then try another question on the same topic unaided.";
+  } else if (typeof lastResult?.accuracy === "number" && lastResult.accuracy < 60) {
     advices.unshift(language === "zh-CN"
       ? "本周先只做每份卷的第 1-28 题（基础与中等段），正确率稳定到 70% 以上后再往后推进；错题本可按难度筛选，也可只组基础题练习卷。"
       : "This week, stick to questions 1-28 of each paper (basic and medium) until your accuracy is consistently above 70%. The notebook can filter by difficulty, and you can build a basic-only practice paper from it.");
@@ -504,6 +510,7 @@ async function createNotebookPractice(request, env, userId) {
   const body = await readJsonBody(request);
   const count = toInteger(body.count, 10, 1, 40, "count");
   const subject = typeof body.subject === "string" ? body.subject.trim() : "";
+  const subjectCode = body.subjectCode ? requireCurriculumCode(body.subjectCode) : "";
   const onlyUnmastered = body.onlyUnmastered !== false;
   const onlyStarred = body.onlyStarred === true;
   const reasons = (Array.isArray(body.mistakeReasons) ? body.mistakeReasons : [])
@@ -512,7 +519,10 @@ async function createNotebookPractice(request, env, userId) {
   const clauses = ["entry.user_id = ?", "question.active = 1"];
   clauses.push("COALESCE(question.question_type, 'mcq') = 'mcq'", "question.answer BETWEEN 0 AND 3");
   const bindings = [userId];
-  if (subject) {
+  if (subjectCode) {
+    clauses.push("question.subject_code = ?");
+    bindings.push(subjectCode);
+  } else if (subject) {
     clauses.push("entry.subject = ?");
     bindings.push(subject);
   }
@@ -1830,6 +1840,25 @@ async function assertOwnUser(request, env, requestedUserId) {
   return user;
 }
 
+async function requestedLearningSubject(db, url) {
+  if (!url.searchParams.has("subjectCode")) return null;
+  const code = requireCurriculumCode(url.searchParams.get("subjectCode"));
+  const subject = await db.prepare(`SELECT code, board, qualification, name,
+    (SELECT count(*) FROM exam_subjects other WHERE other.name = subject.name COLLATE NOCASE) AS name_count
+    FROM exam_subjects subject WHERE code = ?`).bind(code).first();
+  if (!subject) throw new AuthError(404, "Subject not found.", "SUBJECT_NOT_FOUND");
+  return subject;
+}
+
+function learningSubjectLabels(subject) {
+  const qualification = subject.qualification === "AS & A Level" ? ["AS & A Level", "AS Level", "A Level", "A-Level"] : [subject.qualification];
+  return [subject.code, ...qualification.map((level) => `${level} ${subject.name}`), ...(subject.name_count === 1 ? [subject.name] : [])];
+}
+
+function subjectOrder(left, right, key) {
+  return String(right[key] || "").localeCompare(String(left[key] || ""));
+}
+
 export async function handleLearningApiRequest(request, env) {
   const url = new URL(request.url);
   if (request.method === "OPTIONS") {
@@ -1875,10 +1904,26 @@ export async function handleLearningApiRequest(request, env) {
       const userId = decodeURIComponent(userPractices[1]);
       await assertOwnUser(request, env, userId);
       const limit = toInteger(url.searchParams.get("limit"), 20, 1, 100, "limit");
-      const rows = await env.DB.prepare(`
-        SELECT * FROM practice_sessions WHERE user_id = ? ORDER BY created_at DESC LIMIT ?
-      `).bind(userId, limit).all();
-      return success(rows.results.map((row) => mapSession(row, legacyAvailable)), request.method);
+      const subject = await requestedLearningSubject(env.DB, url);
+      const db = env.DB;
+      if (!subject) {
+        const rows = await db.prepare(`
+          SELECT * FROM practice_sessions WHERE user_id = ? ORDER BY created_at DESC LIMIT ?
+        `).bind(userId, limit).all();
+        return success(rows.results.map((row) => mapSession(row, legacyAvailable)), request.method);
+      }
+      const [rows, originals] = await Promise.all([
+        db.prepare(`SELECT * FROM practice_sessions session WHERE user_id = ? AND status = 'submitted' AND (
+          EXISTS (SELECT 1 FROM json_each(session.generated_questions) question
+            WHERE json_extract(question.value, '$.subjectCode') = ?)
+          OR (session.board = ? AND session.subject COLLATE NOCASE IN (SELECT value FROM json_each(?)))
+        ) AND NOT EXISTS (SELECT 1 FROM json_each(session.generated_questions) question
+          WHERE COALESCE(json_extract(question.value, '$.subjectCode'), '') NOT IN ('', ?))
+        ORDER BY submitted_at DESC LIMIT ?`).bind(userId, subject.code, subject.board, JSON.stringify(learningSubjectLabels(subject)), subject.code, limit).all(),
+        readOriginalLearningHistory(env, userId, subject.code),
+      ]);
+      const sessions = rows.results.map((row) => mapSession(row, legacyAvailable));
+      return success([...sessions, ...originals.sessions].sort((a, b) => subjectOrder(a, b, "submittedAt")).slice(0, limit), request.method);
     }
     if (userPractices && request.method === "DELETE") {
       const userId = decodeURIComponent(userPractices[1]);
@@ -1898,13 +1943,18 @@ export async function handleLearningApiRequest(request, env) {
     if (notebookList && request.method === "GET") {
       const userId = decodeURIComponent(notebookList[1]);
       await assertOwnUser(request, env, userId);
-      const rows = await env.DB.prepare(`
-        SELECT entry.*, question.images AS question_images
+      const subject = await requestedLearningSubject(env.DB, url);
+      const filters = subject ? `AND (question.subject_code = ? OR (NOT COALESCE(length(question.subject_code), 0)
+        AND entry.board = ? AND entry.subject COLLATE NOCASE IN (SELECT value FROM json_each(?))))` : "";
+      const bindings = subject ? [userId, subject.code, subject.board, JSON.stringify(learningSubjectLabels(subject))] : [userId];
+      const [rows, originals] = await Promise.all([env.DB.prepare(`
+        SELECT entry.*, question.images AS question_images, question.subject_code AS question_subject_code
         FROM wrong_notebook_entries entry
         LEFT JOIN question_bank question ON question.id = entry.question_key
-        WHERE entry.user_id = ? ORDER BY entry.last_wrong_at DESC
-      `).bind(userId).all();
-      return success(rows.results.map((row) => mapNotebookEntry(row, legacyAvailable)), request.method);
+        WHERE entry.user_id = ? ${filters} ORDER BY entry.last_wrong_at DESC
+      `).bind(...bindings).all(), subject ? readOriginalLearningHistory(env, userId, subject.code) : { notebook: [] }]);
+      const entries = rows.results.map((row) => mapNotebookEntry(row, legacyAvailable));
+      return success([...entries, ...originals.notebook].sort((a, b) => subjectOrder(a, b, "lastWrongAt")), request.method);
     }
     const notebookPractice = url.pathname.match(/^\/api\/users\/([^/]+)\/notebook\/practice$/);
     if (notebookPractice && request.method === "POST") {
