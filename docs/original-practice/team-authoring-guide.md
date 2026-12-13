@@ -84,7 +84,7 @@
 
 2026 年 12 月 13 日扩题发布后，数据表示、关系数据库与 SQL、算法跟踪与测试三个已发布专题各有 10 道结构题。本科专题以对应试卷的书面题和编程题型派单。
 
-- **正式考试结构（2027–2029）。** AS 考 Paper 1、2，A Level 加 Paper 3、4。P1、P3 各 90 分钟、75 分，分别以第 1–8 和第 13–20 章为主。P2 为 120 分钟、75 分，主要考第 9–12 章的问题求解、算法与伪代码。P4 为 150 分钟、75 分，考第 19–20 章除低级和声明式编程以外的内容，提交完整程序和测试证据。上机语言选用 Python、Java 或 Visual Basic .NET 的控制台方式。考纲规定各卷禁止使用计算器，P4 上机环境不提供联网和邮件访问。
+- **正式考试结构（2027–2029）。** AS Level 报考 Paper 1 和 2。A Level 包含 Paper 1–4，符合 Cambridge 成绩结转规定时可分考季完成。P1、P3 各 90 分钟、75 分，分别以第 1–8 和第 13–20 章为主。P2 为 120 分钟、75 分，主要考第 9–12 章的问题求解、算法与伪代码。P4 为 150 分钟、75 分的监考上机编程，考第 19–20 章除低级和声明式编程以外的内容，提交完整程序和测试证据。上机语言选用 Python、Java 或 Visual Basic .NET 的控制台方式。考纲规定各卷禁止使用计算器，P4 使用考点提供且无互联网和邮件访问的电脑。 [9618 考纲](https://www.cambridgeinternational.org/Images/721397-2027-2029-syllabus.pdf#page=11) · [9618 上机考试说明](https://www.cambridgeinternational.org/Images/670892-cambridge-international-as-a-level-computer-science-9618-practical-test-instructions.pdf#page=3)
 - **覆盖。** P1 分派数据表示、网络和硬件、系统软件、数据安全和关系数据库。P2 分派算法追踪、数组或记录、文件、子程序、测试。P3 分派浮点、协议、进阶逻辑、系统软件、算法与编程范式。P4 分派可运行的综合任务，提供输入输出约定、测试数据与预期结果。
 - **评分。** SQL 至少测试重复行和无匹配行，核对需要时的 `NULL` 或排序行为。伪代码明确下标、边界和返回值。给等效算法独立评分标准。P4 分开核对实现、边界处理和测试证据。源代码和预期输出随私有稿件交付。
 - **派单示例。** P1 数据库批次交付三道含关系模型和查询的结构题。P2 算法批次交付三个有追踪表和边界测试的多小问任务。P4 完整程序任务作为私有草稿，由集成负责人确认展示及评估方式。 [9618 现有编题细则](9618/2027-2029/authoring.md)
@@ -175,11 +175,18 @@
 协调人为 11 门科目分配验收人，验收人把科目代码、考试年份、所用考纲版本和页码、检查结果及差异写进本批 `handoff.md`。审核依据是该考试年份对应的 Cambridge 考纲 *Assessment overview* 和 *Details of the assessment*。
 
 - [ ] 检查科目主标题下方、页签上方的卷型卡片。每张卡片有 Paper 卷号、卷名、时长、满分（原始分）和题型，按卷号排列。分别检查桌面、窄屏和中英文。题库尚待接入的九门科目也应显示卷型卡片。
-- [ ] 核对 0625 的 Paper 1–6。Paper 1 和 2 各 45 分钟、40 分，题型为选择题。Paper 3 和 4 各 75 分钟、80 分，题型为简答和结构题。Paper 5 是 75 分钟、40 分的实际操作考试。Paper 6 是 60 分钟、40 分的书面实验题。卡片下方说明 Core 报考 Paper 1、3，Extended 报考 Paper 2、4，两条路线均再选 Paper 5 或 6。整卷模拟区保留对应的卷件入口和下载操作。 [0625 考纲](https://www.cambridgeinternational.org/Images/697209-2026-2028-syllabus.pdf#page=42)
+- [ ] 核对 0625 的 Paper 1–6。Paper 1 和 2 各 45 分钟、40 分，题型为选择题。Paper 3 和 4 各 75 分钟、80 分，题型为简答和结构题。Paper 5 是 75 分钟、40 分的实际操作考试。Paper 6 是 60 分钟、40 分的书面实验题。卡片下方醒目显示完整报考组合。Core 考 Paper 1 和 3，Extended 考 Paper 2 和 4，两条路线均再从 Paper 5 的监考实验操作和 Paper 6 的书面实验题中选一卷。 [0625 考纲](https://www.cambridgeinternational.org/Images/697209-2026-2028-syllabus.pdf#page=42)
 - [ ] 核对 0610 和 0620 的 Core、Extended 及实验选卷组合与 0625 相同，六张卡片的时长和原始分也一致。核对 0654 的同类组合及独立时长、分值。0654 的 Paper 1 和 2 各 45 分钟、40 分，Paper 3 和 4 各 120 分钟、120 分，Paper 5 为 120 分钟、60 分，Paper 6 为 90 分钟、60 分。 [0610 考纲](https://www.cambridgeinternational.org/Images/697203-2026-2028-syllabus.pdf#page=9) · [0620 考纲](https://www.cambridgeinternational.org/Images/697205-2026-2028-syllabus.pdf#page=9) · [0654 2025–2027 考纲](https://www.cambridgeinternational.org/Images/664572-2025-2027-syllabus.pdf#page=10) · [0654 2028–2029 考纲](https://www.cambridgeinternational.org/Images/745689-2028-2029-syllabus.pdf#page=9)
-- [ ] 核对 0455 的两个必考卷件。Paper 1 是 60 分钟、40 分的选择题。Paper 2 是 120 分钟、80 分的书面结构题。科目页网格下方的 Core／Extended 路线说明适用于上述四门 IGCSE 科学科目。 [0455 考纲](https://www.cambridgeinternational.org/Images/718148-2027-2029-syllabus.pdf#page=9)
+- [ ] 核对 0455 的两个必考卷件。Paper 1 是 60 分钟、40 分的选择题。Paper 2 是 120 分钟、80 分的书面结构题。 [0455 考纲](https://www.cambridgeinternational.org/Images/718148-2027-2029-syllabus.pdf#page=9)
 - [ ] 用各科编题细则及对应年份考纲复核 9618、9696、9700、9701、9702 和 9708 的卷件信息。重点区分 9618 Paper 4 的上机编程、9696 的书面结构题及论述题，以及 9700、9701、9702 Paper 3 的实验操作和 Paper 5 的实验规划、分析及评价。 [9618 考纲](https://www.cambridgeinternational.org/Images/721397-2027-2029-syllabus.pdf#page=11) · [9696 考纲](https://www.cambridgeinternational.org/Images/718332-2027-2029-syllabus.pdf#page=10) · [9700 考纲](https://www.cambridgeinternational.org/Images/664560-2025-2027-syllabus.pdf#page=10) · [9701 考纲](https://www.cambridgeinternational.org/Images/664563-2025-2027-syllabus.pdf#page=11) · [9702 考纲](https://www.cambridgeinternational.org/Images/664565-2025-2027-syllabus.pdf#page=11) · [9708 考纲](https://www.cambridgeinternational.org/Images/697423-2026-2028-syllabus.pdf#page=11)
 - [ ] 核对所有页签可从同一导航条切换。**Notebook** 和 **Analysis** 在科目页各出现一次，选中时停留在当前科目。核查 `view=notebook`、`view=analysis` 直达，以及切回 **Exam practice** 后对应试卷、作答内容和计时状态。
+- [ ] 核对 **China components（中国卷别快查）** 在当前科目打开玻璃样式弹窗。检查桌面和窄屏的文字对比度、筛选控件、表格滚动和关闭操作。切换年份和考试季，确认卷别及默认展开的中国组件分数线按当前选项更新。分别核对单卷原始分、报考组合加权分和缺少已验证数据时的提示。
+- [ ] 核对 0625 的模拟卷直接从各套 **Mock** 标题开始。分别打开每套的 Paper 1–6 入口及整套试题和答案 PDF。
+
+### 9618 报考路线验收试点
+
+- [ ] 打开 9618 科目页，核对四张卡片的卷名、题型和原始满分。Paper 1–4 的时长依次为 90、120、90、150 分钟，各 75 分。卡片下方应明确显示 AS Level 考 Paper 1 和 2，A Level 包含全四卷。核对 Paper 4 标为监考上机编程，实际考试须提交程序与测试证据。 [9618 考纲及报考组合](https://www.cambridgeinternational.org/Images/721397-2027-2029-syllabus.pdf#page=12) · [9618 上机考试说明](https://www.cambridgeinternational.org/Images/670892-cambridge-international-as-a-level-computer-science-9618-practical-test-instructions.pdf#page=3)
+- [ ] 在两种语言下核对路线说明醒目且完整。进入已发布的 9618 专题，检查题目、参考答案与 PDF。将 Paper 4 上机任务的站内验收结果按实际支持的功能记录到交接清单。
 
 分享练习和填写交接记录时使用科目页地址。Mock 直达地址示例为 `/pages/subject.html?subject=0625&view=practice&mock=1&set=2`，专题直达地址使用 `view=practice&topic=<专题 ID>`。检查直达、刷新、浏览器返回和卷内的「所有试卷和考点」，确认留在原科目，并打开对应的练习或练习总览。切换页签后回到正在作答的 Mock，核对作答进度。通过 `view=syllabus`、`view=thresholds` 或 `view=forum` 直达时，核对对应页签被选中。旧的 `/pages/original-practice.html` 链接仍可使用。
 

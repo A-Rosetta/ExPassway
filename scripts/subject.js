@@ -78,7 +78,9 @@ function renderComponents() {
     grid.append(card);
   }
   target.replaceChildren(heading, grid);
-  if (igcseComponents?.length === 6) target.append(make("p", "subject-components__route", t("subjectSciencePaperRoutes")));
+  const routeKey = subjectCode === "9618" ? "subjectComputerSciencePaperRoutes"
+    : igcseComponents?.length === 6 ? "subjectSciencePaperRoutes" : "";
+  if (routeKey) target.append(make("p", "subject-components__route", t(routeKey)));
 }
 function renderSyllabus() {
   const target = el("syllabusView");

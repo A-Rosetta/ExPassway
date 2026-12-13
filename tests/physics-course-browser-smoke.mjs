@@ -223,9 +223,10 @@ try {
   }
   const openCourse = async () => {
     await page.goto(entry);
-    await page.getByRole("heading", { name: "Full mock papers" }).waitFor();
+    await page.getByRole("region", { name: "Mock papers", exact: true }).waitFor();
     assert.match(await page.title(), /Physics.*Exam practice/);
     assert.equal(await page.locator("#originalMockPapers .mock-paper-grid a").count(), 18);
+    assert.equal(await page.getByText("Full mock papers", { exact: true }).count(), 0);
     assert.equal(await page.getByRole("button", { name: "Practice by topic" }).getAttribute("aria-expanded"), "true");
   };
   const start = () => page.getByRole("button", { name: "Start timed paper" }).click();
@@ -684,7 +685,8 @@ try {
   });
   await page.goto(subjectEntry);
   const practice = page.getByRole("tabpanel", { name: "Exam practice" });
-  await practice.getByRole("heading", { name: "Full mock papers" }).waitFor();
+  await practice.getByRole("region", { name: "Mock papers", exact: true }).waitFor();
+  assert.equal(await practice.getByText("Full mock papers", { exact: true }).count(), 0);
   assert.equal(await practice.locator("#originalMockPapers").getByText("Paper 5 requires a supervised laboratory.", { exact: false }).count(), 0);
   assert.equal(await page.locator("iframe").count(), 0);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
@@ -695,7 +697,7 @@ try {
   await practice.getByRole("heading", { name: "Revision notes" }).waitFor();
   assert.equal(await page.evaluate(() => document.activeElement.id), "originalTitle");
   await page.goBack();
-  await practice.getByRole("heading", { name: "Full mock papers" }).waitFor();
+  await practice.getByRole("region", { name: "Mock papers", exact: true }).waitFor();
   await page.goForward();
   await practice.getByRole("heading", { name: "Revision notes" }).waitFor();
   await practice.getByRole("link", { name: "All papers and topics" }).click();

@@ -48,6 +48,12 @@ const igcsePaperCounts = new Map([["0455", 2], ["0610", 6], ["0620", 6], ["0625"
 const catalogueComponent = {
   paperNumber: 3, name: "Advanced Practical Skills", paperType: "practical", durationMinutes: 120, totalMarks: 40,
 };
+const computerScienceComponents = [
+  { paperNumber: 1, name: "Theory Fundamentals", paperType: "structured", durationMinutes: 90, totalMarks: 75 },
+  { paperNumber: 2, name: "Fundamental Problem-solving and Programming Skills", paperType: "structured", durationMinutes: 120, totalMarks: 75 },
+  { paperNumber: 3, name: "Advanced Theory", paperType: "structured", durationMinutes: 90, totalMarks: 75 },
+  { paperNumber: 4, name: "Practical", paperType: "practical", durationMinutes: 150, totalMarks: 75 },
+];
 const practiceSubjects = new Map([
   ["0625", { qualification: "IGCSE", name: { en: "Physics", zh: "物理" }, examYears: [2026, 2027, 2028] }],
   ["9618", { qualification: "AS & A Level", name: { en: "Computer Science", zh: "计算机科学" }, examYears: [2027, 2028, 2029] }],
@@ -96,7 +102,10 @@ try {
     else if (!publicOnly && pathname === "/api/catalog/subjects/0625/overview") data = {
       subject, resources: [syllabus, expiredSyllabus, thresholds, textbook], papers: retired ? [] : [pastPaper], questions: [],
     };
-    else if (pathname.endsWith("/overview")) data = { components: [catalogueComponent], resources: [], papers: [], questions: [] };
+    else if (pathname.endsWith("/overview")) data = {
+      components: pathname.includes("/9618/") ? computerScienceComponents : [catalogueComponent],
+      resources: [], papers: [], questions: [],
+    };
     else if (!publicOnly && pathname === "/api/catalog/subjects/0625/grade-thresholds") data = {
       available: searchParams.get("year") === "2026" && searchParams.get("season") === "May/June",
       year: 2026, season: "May/June",
@@ -183,6 +192,9 @@ try {
     "75 minutes · 80 marks", "75 minutes · 40 marks", "60 minutes · 40 marks",
   ]);
   assert.match(await components.locator(".subject-components__route").textContent(), /Core candidates take Papers 1 and 3.*Paper 5 or Paper 6/);
+  assert.equal(await components.locator(".subject-components__route").evaluate((route) =>
+    getComputedStyle(route).color === getComputedStyle(route.closest("body")).color
+    && parseInt(getComputedStyle(route).borderInlineStartWidth, 10) > 0), true);
   assert.equal(await practiceTab.getAttribute("aria-selected"), "true");
   assert.equal(await page.locator("iframe").count(), 0);
   await capture("subject-exam-practice-desktop.png");
@@ -410,8 +422,14 @@ try {
     assert.equal(await navigation.getByRole("tab", { name: "Notebook" }).count(), 1);
     assert.equal(await navigation.getByRole("tab", { name: "Analysis" }).count(), 1);
     await components.getByRole("heading", { level: 3 }).first().waitFor();
-    assert.equal(await components.locator(".component-card").count(), igcsePaperCounts.get(code) || 1);
-    assert.equal(await components.locator(".subject-components__route").count(), igcsePaperCounts.get(code) === 6 ? 1 : 0);
+    assert.equal(await components.locator(".component-card").count(), igcsePaperCounts.get(code) || (code === "9618" ? 4 : 1));
+    const route = components.locator(".subject-components__route");
+    assert.equal(await route.count(), igcsePaperCounts.get(code) === 6 || code === "9618" ? 1 : 0);
+    if (code === "9618") {
+      assert.match(await route.textContent(), /AS Level candidates take Papers 1 and 2.*all four papers.*Paper 4 is a supervised programming exam/);
+      assert.match(await components.locator(".component-card").last().textContent(), /P4 · Practical.*150 minutes · 75 marks.*Programming practical/);
+      await capture("9618-exam-route-mobile.png");
+    }
     if (practiceSubjects.has(code)) {
       await practicePanel.getByText("Practice by topic", { exact: true }).waitFor();
     } else {
@@ -439,6 +457,16 @@ try {
     assert.equal(await dialog.getByLabel("Subject").count(), 0);
     assert.equal((await dialog.locator("#chinaComponentStatus").textContent()).slice(0, 4), code);
     await dialog.locator("#chinaComponentTableWrap tbody tr").first().waitFor();
+    if (code === "9618") {
+      const glass = await dialog.evaluate((element) => {
+        const panel = getComputedStyle(element);
+        return { filter: panel.backdropFilter, background: panel.backgroundColor, radius: panel.borderRadius };
+      });
+      assert.match(glass.filter, /blur\(/);
+      assert.match(glass.background, /(?:0\.76\)|\s\/\s0\.76\))/);
+      assert.ok(parseInt(glass.radius, 10) > 0);
+      await capture("9618-china-glass-mobile.png");
+    }
     assert.equal(await dialog.getByRole("link").count(), 0);
   }
   assert.deepEqual(errors, []);

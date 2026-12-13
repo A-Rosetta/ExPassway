@@ -58,7 +58,17 @@
 .component-card h3 { margin: 0 0 9px; font-size: 1.02rem; overflow-wrap: anywhere; }
 .component-card p { margin: 0; font-size: .9rem; line-height: 1.4; }
 .component-card .component-card__marks { margin: auto 0 4px; }
-.subject-components__route { color: var(--text-muted); margin: 11px 0 0; font-size: .9rem; line-height: 1.55; }
+.subject-components__route {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface-raised));
+  color: var(--text);
+  font-size: .95rem;
+  font-weight: 600;
+  line-height: 1.55;
+}
 .subject-muted { color: var(--text-muted, #687386); }
 .question-list { display: grid; gap: 14px; }
 .question-card--full { padding: 20px; }

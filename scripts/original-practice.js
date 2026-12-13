@@ -548,7 +548,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
     if (!mockPapers.length) return;
     const suite = element("originalMockPapers");
     suite.hidden = false;
-    suite.append(node("h2", "", say("Full mock papers", "整卷模拟")));
+    suite.setAttribute("aria-label", say("Mock papers", "模拟卷"));
     if (standalone) {
       suite.append(node("p", "practice-muted", say(
         "Core: Papers 1 and 3. Extended: Papers 2 and 4. Both routes take either Paper 5 or Paper 6. Paper 5 requires a supervised laboratory.",
