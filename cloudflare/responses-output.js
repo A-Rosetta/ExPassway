@@ -14,8 +14,10 @@ export function usesRayinResponsesStream(baseUrl) {
 function normalizeOutput(payload, fallback = "") {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)
     || payload.error || FAILED_STATUS.has(payload.status)) return null;
-  const outputText = (Array.isArray(payload.output) ? payload.output : [])
-    .flatMap((item) => Array.isArray(item?.content) ? item.content : [])
+  const outputContent = (Array.isArray(payload.output) ? payload.output : [])
+    .flatMap((item) => Array.isArray(item?.content) ? item.content : []);
+  if (outputContent.some((content) => content?.type === "refusal")) return null;
+  const outputText = outputContent
     .filter((content) => content?.type === "output_text" && typeof content.text === "string")
     .map((content) => content.text).join("");
   const output_text = payload.output_text || outputText || fallback;
@@ -23,11 +25,16 @@ function normalizeOutput(payload, fallback = "") {
 }
 
 function parseEvent(frame) {
-  const data = frame.split(/\r?\n/).filter((line) => line.startsWith("data:"))
+  const lines = frame.split(/\r?\n/);
+  const name = lines.find((line) => line.startsWith("event:"))?.slice(6).trim();
+  const data = lines.filter((line) => line.startsWith("data:"))
     .map((line) => line.slice(5).replace(/^ /, "")).join("\n");
+  if (FAILED_EVENT.has(name)) return { type: name };
   if (!data || data === "[DONE]") return {};
   try {
-    return JSON.parse(data) || {};
+    const event = JSON.parse(data);
+    if (!event || typeof event !== "object" || Array.isArray(event)) return {};
+    return { ...event, type: event.type || name };
   } catch {
     return { type: "error" };
   }
@@ -57,7 +64,7 @@ async function readResponsesStream(body) {
         if (event.type === "response.completed") {
           return normalizeOutput(event.response, deltas.join(""));
         }
-        if (FAILED_EVENT.has(event.type)) return null;
+        if (FAILED_EVENT.has(event.type) || event.type === "response.refusal.delta" || event.type === "response.refusal.done") return null;
         if (event.type === "response.output_text.delta" && typeof event.delta === "string") deltas.push(event.delta);
       }
     }

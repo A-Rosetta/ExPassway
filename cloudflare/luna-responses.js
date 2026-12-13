@@ -13,20 +13,21 @@ export function lunaConfig(env) {
 }
 
 export async function requestLunaJson(config, {
-  request, instructions, content, schema, name, maxTokens, timeoutMs,
+  request, instructions, content, schema, name, maxTokens, timeoutMs, reasoningEffort,
 }) {
   const timeout = AbortSignal.timeout(timeoutMs);
   try {
     const response = await fetch(config.endpoint, {
       method: "POST",
       redirect: "error",
-      headers: { Authorization: `Bearer ${config.apiKey}`, "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${config.apiKey}`, "Content-Type": "application/json", Accept: "text/event-stream" },
       signal: AbortSignal.any([request.signal, timeout]),
       body: JSON.stringify({
         model: LUNA_MODEL,
         store: false,
         stream: true,
         max_output_tokens: maxTokens,
+        ...(reasoningEffort && { reasoning: { effort: reasoningEffort } }),
         instructions,
         input: [{ role: "user", content }],
         text: { format: { type: "json_schema", name, strict: true, schema } },
@@ -35,7 +36,8 @@ export async function requestLunaJson(config, {
     if (!response.ok) {
       void response.body?.cancel().catch(() => {});
       const reason = response.status === 429 ? "busy"
-        : [401, 403, 404].includes(response.status) ? "unavailable"
+        : [408, 504, 524].includes(response.status) ? "timeout"
+        : [401, 403, 404, 503].includes(response.status) ? "unavailable"
         : [400, 413, 415, 422].includes(response.status) ? "unsupported-input" : "upstream";
       throw new ModelProviderError(reason, response.status);
     }

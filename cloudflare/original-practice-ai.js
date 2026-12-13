@@ -19,24 +19,23 @@ function invalidInput() {
   return new AuthError(400, "Supply a published question and a valid answer where needed.", "INVALID_INPUT");
 }
 
-export async function readOriginalAiInput(request, action) {
+export async function readOriginalAiBody(request, maxBodyBytes = MAX_BODY_BYTES) {
   const oversized = new AuthError(413, "The request is too large.", "ORIGINAL_AI_REQUEST_TOO_LARGE");
-  if (Number(request.headers.get("Content-Length")) > MAX_BODY_BYTES) throw oversized;
+  if (Number(request.headers.get("Content-Length")) > maxBodyBytes) throw oversized;
   const reader = request.body?.getReader();
   if (!reader) throw invalidInput();
   const decoder = new TextDecoder();
   let text = "";
   let size = 0;
-  let input;
   try {
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > MAX_BODY_BYTES) throw oversized;
+      if (size > maxBodyBytes) throw oversized;
       text += decoder.decode(value, { stream: true });
     }
-    input = JSON.parse(text + decoder.decode());
+    return JSON.parse(text + decoder.decode());
   } catch (error) {
     if (error instanceof AuthError) throw error;
     throw invalidInput();
@@ -44,6 +43,10 @@ export async function readOriginalAiInput(request, action) {
     void reader.cancel().catch(() => {});
     reader.releaseLock();
   }
+}
+
+export async function readOriginalAiInput(request, action) {
+  const input = await readOriginalAiBody(request);
   if (typeof input?.questionId !== "string" || !/^original-\d{4}-[a-z0-9-]{1,82}$/.test(input.questionId)
     || !["en", "zh-CN"].includes(input.language)
     || (input.mock === undefined ? input.set !== undefined
@@ -54,7 +57,7 @@ export async function readOriginalAiInput(request, action) {
   return input;
 }
 
-function compactContext(question, language) {
+export function compactContext(question, language) {
   const local = (value) => typeof value === "string" ? value : value?.[language === "zh-CN" ? "zh" : "en"];
   return {
     stem: local(question.stem),
@@ -197,6 +200,22 @@ async function requestFeedback(request, env, apiKey, model, action, instructions
   }
 }
 
+export function originalPaperGradingProvider(env) {
+  const preferLuna = env.AI_PROVIDER === "luna";
+  if (preferLuna) {
+    const luna = lunaConfig(env);
+    return luna && (({ context, ...options }) => requestLunaJson(luna, {
+      ...options, content: [{ type: "input_text", text: JSON.stringify(context) }],
+    }));
+  }
+  if (typeof env.BYOD_AI?.run === "function") return (options) => requestWorkersAiJson(env, options);
+  const apiKey = String(env.OPENAI_API_KEY || "").trim();
+  const model = String(env.OPENAI_HINT_MODEL || "").trim();
+  if (!apiKey || !model) return null;
+  return ({ request, instructions, context, schema, timeoutMs }) =>
+    requestFeedback(request, env, apiKey, model, "grade_paper", instructions, context, schema, timeoutMs);
+}
+
 export async function originalPracticeFeedback(request, env, userId, action, question, input) {
   const preferLuna = env.AI_PROVIDER === "luna";
   const luna = preferLuna ? lunaConfig(env) : null;
@@ -229,6 +248,7 @@ export async function originalPracticeFeedback(request, env, userId, action, que
       return validate(await requestLunaJson(luna, {
         request, instructions, content: [{ type: "input_text", text: JSON.stringify(context) }],
         schema, name: `original_practice_${action}`, maxTokens: action === "hint" ? 1200 : 4500, timeoutMs: TIMEOUT_MS,
+        reasoningEffort: action === "hint" ? "none" : undefined,
       }));
     } catch (error) {
       if (action === "hint" && !request.signal.aborted) return studyHint(question, input);
@@ -260,7 +280,7 @@ export async function originalPracticeFeedback(request, env, userId, action, que
   }
 }
 
-function originalProviderError(error) {
+export function originalProviderError(error) {
   if (error instanceof AuthError) return error;
   const status = providerFailureStatus(error);
   if (status === 504) return new AuthError(status, "AI feedback timed out.", "ORIGINAL_AI_TIMEOUT");

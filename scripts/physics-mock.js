@@ -46,7 +46,7 @@ export async function renderPhysicsMock({ number, set = "1", review, token, sign
 export async function renderPhysicsPaper({
   paper, title, fileId = paper.id, backHref, studyNote, submitPaper, loadSetup, loadAnswers, resetView, signal,
   pdfControl, saveQuestionsPdf, saveAnswersPdf, container, node, say, questionText, diagramUrl, renderTable, statusText, renderAiControls,
-  persistence, replay, noteDownload, practiceActivity,
+  persistence, replay, noteDownload, practiceActivity, renderPaperAiGrading,
 }) {
   const timed = paper.minutes > 0;
   const store = await openPaperAttempt({ ...persistence, paperId: paper.id, timed, signal });
@@ -72,6 +72,9 @@ export async function renderPhysicsPaper({
   clock.id = "mockClock";
   const score = node("p", "mock-score");
   score.setAttribute("role", "status");
+  const grading = renderPaperAiGrading(paper, attempt);
+  const scores = node("div", "mock-score-row");
+  scores.append(score, grading.score);
   const toolbar = node("div", "mock-toolbar");
   const start = button(timed ? say("Start timed paper", "开始计时") : say("Start paper", "开始作答"));
   const finish = button(say("Submit paper", "交卷"));
@@ -80,7 +83,9 @@ export async function renderPhysicsPaper({
   const back = node("a", "btn-secondary", say("All papers and topics", "所有试卷和考点"));
   back.href = backHref;
   back.dataset.practiceRoute = "";
-  toolbar.append(start, finish, reset, previous, back, clock);
+  const trailing = node("div", "mock-toolbar-trailing");
+  trailing.append(reset, clock, back);
+  toolbar.append(start, finish, grading.action, previous, trailing);
 
   const sheet = node("article", "mock-paper");
   const meta = node("p", "practice-muted", [
@@ -217,7 +222,7 @@ export async function renderPhysicsPaper({
   }
   sheet.append(questions);
   const syncPanel = paperSavePanel({ store, node, say, signal, reload: resetView });
-  container.replaceChildren(toolbar, syncPanel, score, sheet);
+  container.replaceChildren(toolbar, syncPanel, scores, grading.panel, sheet);
   if (loadSetup) {
     const supervisor = node("details", "mock-supervisor");
     const guidance = node("p", "practice-content-text");
@@ -250,6 +255,7 @@ export async function renderPhysicsPaper({
     finishBelow.hidden = finish.hidden;
     finish.disabled = finishBelow.disabled = requesting;
     reset.hidden = viewingPrevious || !markSheet;
+    grading.action.hidden = !attempt.finished;
     previous.hidden = !store.previous;
     toolbar.classList.toggle("mock-toolbar--active", active && !attempt.finished);
     clock.hidden = !active || (!timed && !attempt.finished);

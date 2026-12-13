@@ -4,6 +4,7 @@ import { paperInstructions, physicsMockRequest, renderPhysicsMock, renderPhysics
 import { openPaperAttempt, paperSavePanel } from "./original-paper-attempts.js";
 
 const AUTH_TOKEN_KEY = "alevel.authToken";
+const paperAiResults = new WeakMap();
 
 function node(tag, className, text) {
   const el = document.createElement(tag);
@@ -307,6 +308,30 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
     }
   }
 
+  function aiFailureMessage(response, payload) {
+    const { status } = response;
+    if (status === 429) {
+      const seconds = Number(response.headers.get("Retry-After") ?? payload?.error?.details?.retryAfterSeconds);
+      return seconds > 0
+        ? say(`Please wait ${Math.ceil(seconds)} seconds before another AI request.`, `请等待 ${Math.ceil(seconds)} 秒后再使用 AI。`)
+        : say("Please wait before another AI request.", "请稍候再使用 AI。");
+    }
+    if (payload?.error?.code === "ORIGINAL_PAPER_NO_ANSWERS") {
+      return say("Answer at least one question before requesting AI grading.", "请至少作答一题，再请求 AI 批改。");
+    }
+    if (status === 400) return say("The AI request is invalid. Check your answers and try again.", "AI 请求无效，请检查作答后重试。");
+    if (status === 413) return say("The answers are too long to send for AI grading.", "作答内容过长，无法发送给 AI 批改。");
+    if (status === 404) return say("This practice content is unavailable for AI feedback. Refresh the page and try again.", "这份练习暂无法使用 AI 反馈，请刷新页面后重试。");
+    if (status === 502) return say("AI could not return usable feedback. Please try again.", "AI 返回的反馈无法使用，请重试。");
+    if (status === 504) return say("The AI request timed out. Please try again.", "AI 请求超时，请重试。");
+    if (status >= 500) return say("The AI service is busy or unavailable. Please try again shortly.", "AI 服务繁忙或暂不可用，请稍后重试。");
+    return say("AI feedback could not be loaded. Please try again.", "未能加载 AI 反馈，请重试。");
+  }
+
+  function aiInvalidFeedback() {
+    return say("AI returned incomplete feedback. Please try again.", "AI 返回的反馈不完整，请重试。");
+  }
+
   function renderAiControls(question, { answerFields = [], mock } = {}) {
     const signal = routeController.signal;
     const gradableFields = answerFields.filter(({ graph }) => !graph);
@@ -366,34 +391,21 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
             questionId: question.id, language: say("en", "zh-CN"), ...mock, ...(grading && { answers }),
           }),
         });
-        const payload = await response.json();
-        if (signal.aborted) return;
+        const payload = await response.json().catch(() => null);
+        if (signal.aborted || (grading && submittedRevision !== answerRevision)) return;
         if (originalPracticeToken() !== token || [401, 403].includes(response.status)) {
           status.replaceChildren(signIn);
           return;
         }
-        if (response.status === 429) {
-          const seconds = Number(response.headers.get("Retry-After") ?? payload?.error?.details?.retryAfterSeconds);
-          status.textContent = seconds > 0
-            ? say(`Please wait ${Math.ceil(seconds)} seconds before another AI request.`, `请等待 ${Math.ceil(seconds)} 秒后再使用 AI。`)
-            : say("Please wait before another AI request.", "请稍候再使用 AI。");
-          return;
-        }
-        if ([502, 503, 504].includes(response.status)) {
-          if (grading && submittedRevision !== answerRevision) return;
-          status.textContent = response.status === 504
-            ? say("The AI request timed out. Please try again.", "AI 请求超时，请重试。")
-            : response.status === 503
-              ? say("The AI service is busy or unavailable. Please try again shortly.", "AI 服务繁忙或暂不可用，请稍后重试。")
-              : say("AI could not return usable feedback. Please try again.", "AI 返回的反馈无法使用，请重试。");
+        if (!response.ok) {
+          status.textContent = aiFailureMessage(response, payload);
           return;
         }
         const result = payload?.data;
-        if (!response.ok || !result) throw new Error("AI feedback is unavailable.");
         if (grading) {
-          if (submittedRevision !== answerRevision) return;
-          if (!Number.isInteger(result.earnedMarks) || !Number.isInteger(result.maxMarks) || !Array.isArray(result.parts)) {
-            throw new Error("AI grading is unavailable.");
+          if (!Number.isInteger(result?.earnedMarks) || !Number.isInteger(result.maxMarks) || !Array.isArray(result.parts)) {
+            status.textContent = aiInvalidFeedback();
+            return;
           }
           gradeResult.replaceChildren(
             node("h4", "", say(`AI grading · ${result.earnedMarks} / ${result.maxMarks}`, `AI 批改 · ${result.earnedMarks} / ${result.maxMarks}`)),
@@ -407,7 +419,10 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
             }),
           );
         } else {
-          if (typeof result.hint !== "string" || !result.hint.trim()) throw new Error("AI hint is unavailable.");
+          if (typeof result?.hint !== "string" || !result.hint.trim()) {
+            status.textContent = aiInvalidFeedback();
+            return;
+          }
           const studyGuide = result.source === "study-guide";
           hintResult.replaceChildren(node("h4", "", studyGuide ? say("Study tip", "解题提示") : say("AI hint", "AI 提示")),
             node("p", "practice-grade-feedback", result.hint));
@@ -434,7 +449,142 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
     return panel;
   }
 
-  function renderQuestion(question, index, topic, store) {
+  function renderPaperAiGrading(paper, attempt, { topic = false, questionStart = 0 } = {}) {
+    const signal = routeController.signal;
+    const language = say("en", "zh-CN");
+    const action = node("button", "btn-secondary", topic
+      ? say("AI grade this topic", "AI 批改本专题")
+      : say("AI grade this paper", "AI 批改整卷"));
+    action.type = "button";
+    const score = node("p", "mock-score mock-score--ai");
+    score.setAttribute("role", "status");
+    const feedback = node("div", "original-paper-ai-feedback");
+    const status = node("p", "practice-muted original-ai-status");
+    status.setAttribute("role", "status");
+    const panel = node("div", "original-paper-ai");
+    panel.append(status, feedback);
+
+    function readAnswers() {
+      const fields = {};
+      for (const question of paper.questions) {
+        if (question.type === "mcq") {
+          const choice = attempt.fields[question.id];
+          if (Number.isInteger(choice)) fields[question.id] = choice;
+        } else {
+          for (const part of question.parts) {
+            const key = `${question.id}/${part.id}`;
+            const answer = attempt.fields[key];
+            if (!part.graph && typeof answer === "string" && answer.trim()) fields[key] = answer;
+          }
+        }
+      }
+      return fields;
+    }
+
+    let pending = false;
+    let gradedAnswers = "";
+    let requestedAnswers = "";
+    function answersChanged() {
+      const current = JSON.stringify(readAnswers());
+      if ((requestedAnswers && requestedAnswers !== current) || (gradedAnswers && gradedAnswers !== current)) {
+        gradedAnswers = "";
+        paperAiResults.delete(attempt);
+        score.textContent = "";
+        feedback.replaceChildren();
+        status.textContent = say("Answers changed. Grade the updated answers again.", "答案已更改，请重新批改。");
+      }
+    }
+    function showFeedback(result) {
+      score.textContent = say(`AI grading score ${result.earnedMarks} / ${result.maxMarks}`, `AI 批改得分 ${result.earnedMarks} / ${result.maxMarks}`);
+      const detail = node("details", "mock-marking-preview");
+      detail.append(node("summary", "", say("View AI feedback", "查看 AI 批改反馈")));
+      if (result.excludedMarks > 0) {
+        detail.append(node("p", "practice-muted", say(
+          `${result.excludedMarks} marks for graphs are assessed separately.`,
+          `其中 ${result.excludedMarks} 分为作图题，请另外对照给分点自评。`,
+        )));
+      }
+      const entries = new Map(paper.questions.map((question, index) => [question.id, questionStart + index + 1]));
+      for (const item of result.items) {
+        if (item.status !== "graded") continue;
+        const questionNumber = entries.get(item.questionId);
+        if (!questionNumber) continue;
+        const label = `${questionNumber}${item.partId ? `(${item.partId})` : ""}`;
+        const section = node("section", "mock-preview-question");
+        section.append(node("h4", "", say(
+          `Question ${label} · ${item.earnedMarks} / ${item.maxMarks}`,
+          `第 ${label} 题 · ${item.earnedMarks} / ${item.maxMarks}`,
+        )));
+        if (item.feedback) section.append(node("p", "practice-content-text", item.feedback));
+        detail.append(section);
+      }
+      feedback.replaceChildren(detail);
+    }
+    function showSignIn() {
+      const link = node("a", "", say("Sign in to use AI feedback.", "登录后可使用 AI 提示和批改。"));
+      link.href = "./login.html";
+      status.replaceChildren(link);
+    }
+
+    action.addEventListener("click", async () => {
+      if (pending || signal.aborted) return;
+      const token = originalPracticeToken();
+      if (!token) { showSignIn(); return; }
+      const fields = readAnswers();
+      if (!Object.keys(fields).length) {
+        status.textContent = say("Answer at least one question before requesting AI grading.", "请至少作答一题，再请求 AI 批改。");
+        return;
+      }
+      requestedAnswers = JSON.stringify(fields);
+      pending = action.disabled = true;
+      status.textContent = say("Grading your answers…", "正在批改答卷…");
+      try {
+        const response = await fetch(`/api/original-practice/${encodeURIComponent(code)}/ai/grade-paper`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          cache: "no-store",
+          signal: AbortSignal.any([signal, AbortSignal.timeout(100_000)]),
+          body: JSON.stringify({ paperId: paper.id, language, fields }),
+        });
+        const payload = await response.json().catch(() => null);
+        if (signal.aborted || requestedAnswers !== JSON.stringify(readAnswers())) return;
+        if (originalPracticeToken() !== token || [401, 403].includes(response.status)) {
+          showSignIn();
+          return;
+        }
+        if (!response.ok) {
+          status.textContent = aiFailureMessage(response, payload);
+          return;
+        }
+        const result = payload?.data;
+        if (!Number.isInteger(result?.earnedMarks) || !Number.isInteger(result.maxMarks) || !Array.isArray(result.items)) {
+          status.textContent = aiInvalidFeedback();
+          return;
+        }
+        showFeedback(result);
+        gradedAnswers = requestedAnswers;
+        paperAiResults.set(attempt, { answers: gradedAnswers, language, result });
+        status.textContent = "";
+      } catch (error) {
+        if (!signal.aborted && requestedAnswers === JSON.stringify(readAnswers())) {
+          status.textContent = error?.name === "TimeoutError"
+            ? say("The AI request timed out. Please try again.", "AI 请求超时，请重试。")
+            : say("AI grading could not be loaded. Check your connection and try again.", "未能加载 AI 批改，请检查网络连接后重试。");
+        }
+      } finally {
+        pending = action.disabled = false;
+        requestedAnswers = "";
+      }
+    });
+    const saved = paperAiResults.get(attempt);
+    if (saved?.language === language && saved.answers === JSON.stringify(readAnswers())) {
+      gradedAnswers = saved.answers;
+      showFeedback(saved.result);
+    }
+    return { action, score, panel, answersChanged };
+  }
+
+  function renderQuestion(question, index, topic, store, onProgress) {
     const item = node("article", "practice-question original-question");
     const heading = say(`Question ${index + 1} · ${markLabel(totalMarks(question))}`, `第 ${index + 1} 题 · ${markLabel(totalMarks(question))}`);
     item.id = question.id;
@@ -458,6 +608,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
     function save() {
       attempt.startedAt ||= Date.now();
       store.save(attempt);
+      onProgress();
     }
     const progress = {
       attempt, save, checked: attempt.marks[checkedKey] === true,
@@ -535,8 +686,27 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
       const { persistence, signal, resetView } = view;
       const store = await openPaperAttempt({ ...persistence, paperId: topic.id, timed: false, signal });
       if (!store || signal.aborted) return;
-      article.append(paperSavePanel({ store, node, say, signal, reload: resetView }),
-        ...topic.questions.map((question, offset) => renderQuestion(question, index + offset, topic, store)));
+      const attempt = store.attempt;
+      const grading = renderPaperAiGrading(topic, attempt, { topic: true, questionStart: index });
+      const selfScore = node("p", "mock-score");
+      selfScore.setAttribute("role", "status");
+      const scores = node("div", "mock-score-row");
+      scores.append(selfScore, grading.score, grading.action);
+      const maximum = topic.questions.reduce((sum, question) => sum + totalMarks(question), 0);
+      function onProgress() {
+        grading.answersChanged();
+        if (!attempt.finished) return;
+        const earned = topic.questions.reduce((sum, question) => {
+          if (attempt.marks[`checked/${question.id}`] !== true) return sum;
+          if (question.type === "mcq") return sum + Number(attempt.fields[question.id] === question.correctIndex);
+          return sum + question.parts.reduce((total, part) => total + part.criteria.filter((_, index) =>
+            attempt.marks[`${question.id}/${part.id}/${index}`] === true).length, 0);
+        }, 0);
+        selfScore.textContent = say(`Topic self-assessed score ${earned} / ${maximum}`, `专题自评得分 ${earned} / ${maximum}`);
+      }
+      onProgress();
+      article.append(paperSavePanel({ store, node, say, signal, reload: resetView }), scores, grading.panel,
+        ...topic.questions.map((question, offset) => renderQuestion(question, index + offset, topic, store, onProgress)));
     }
     void loadQuestions().catch(() => {
       if (!view.signal.aborted) article.append(node("p", "practice-muted", say("Could not load these questions. Refresh to try again.", "无法加载本组题目，请刷新重试。")));
@@ -1024,7 +1194,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
       const { showIndex, renderNoteDownload, ...paperDownloads } = practiceDownloads(subject, topics);
       const view = {
         container: content, node, say, localized, diagramUrl, renderTable, statusText, signal, ...paperDownloads,
-        renderAiControls,
+        renderAiControls, renderPaperAiGrading,
         replay, practiceActivity, persistence: { subject: code, getToken: originalPracticeToken, cloudEnabled: !review },
         backHref: routeHref(), resetView: (previous = false) => { void refreshRoute({ force: true, focus: true, replay: previous }); },
       };

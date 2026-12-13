@@ -88,6 +88,7 @@ const errors = [];
 const submissions = [];
 const answerRequests = [];
 const aiRequests = [];
+const paperGradeRequests = [];
 const storedAttempts = new Map();
 let aiGate;
 let nextAiFailure;
@@ -133,6 +134,31 @@ try {
       const saved = { revision: revision + 1, attempt, previous };
       storedAttempts.set(key, saved);
       return respond(saved);
+    }
+    const paperGradePath = /^\/api\/original-practice\/(\d{4})\/ai\/grade-paper$/.exec(path);
+    if (paperGradePath) {
+      assert.equal(route.request().method(), "POST");
+      assert.equal(route.request().headers().authorization, "Bearer practice-fixture");
+      const body = route.request().postDataJSON();
+      paperGradeRequests.push({ code: paperGradePath[1], ...body });
+      if (aiGate) await aiGate;
+      const scores = {
+        "test-paper-1": { earnedMarks: 1, maxMarks: 40, excludedMarks: 0 },
+        "test-paper-6": { earnedMarks: 1, maxMarks: 20, excludedMarks: 20 },
+        "topic-theory": { earnedMarks: 2, maxMarks: 45, excludedMarks: 0 },
+        "topic-1": { earnedMarks: 2, maxMarks: 3, excludedMarks: 0 },
+      };
+      const score = scores[body.paperId];
+      assert.ok(score);
+      const itemKeys = Object.keys(body.fields);
+      return respond({
+        ...score,
+        paperMarks: score.maxMarks + score.excludedMarks,
+        items: itemKeys.map((key) => {
+          const [questionId, partId] = key.split("/");
+          return { questionId, partId, status: "graded", earnedMarks: 1, maxMarks: partId ? 2 : 1, feedback: "Check the method." };
+        }),
+      });
     }
     const aiPath = /^\/api\/original-practice\/(\d{4})\/ai\/(hint|grade)$/.exec(path);
     if (aiPath) {
@@ -379,10 +405,28 @@ try {
   assert.equal(await page.locator("#mock-q1").getByRole("radio", { name: "A. One" }).isChecked(), true);
   assert.match(await page.locator("#mockClock").textContent(), /^44:[0-5]\d$/);
   assert.ok((await page.locator("#mockClock").textContent()) <= beforeReloadTimer);
+  const paperGrade = page.getByRole("button", { name: "AI grade this paper" });
+  assert.equal(await paperGrade.count(), 0);
   await submit();
   await page.getByText("Score 1 / 40", { exact: true }).waitFor();
   assert.deepEqual(submissions[0].choices, [0, 1, ...Array(38).fill(null)]);
   assert.equal(await page.locator(".mock-marking:visible").count(), 40);
+  const afterSubmitToolbar = page.locator(".mock-toolbar").first();
+  const toolbarButtons = await afterSubmitToolbar.locator("button:visible, a:visible, #mockClock:visible").allTextContents();
+  assert.deepEqual(toolbarButtons, ["AI grade this paper", "Start a new attempt", "Submitted", "All papers and topics"]);
+  const paperGradeCount = paperGradeRequests.length;
+  await paperGrade.click();
+  await page.getByText("AI grading score 1 / 40", { exact: true }).waitFor();
+  assert.equal(paperGradeRequests.length, paperGradeCount + 1, "Exactly one request grades the whole paper.");
+  assert.deepEqual(paperGradeRequests.at(-1), {
+    code: "0625", paperId: "test-paper-1", language: "en", fields: { "mock-mcq-1": 0, "mock-mcq-2": 1 },
+  });
+  const scoreRegion = page.locator(".mock-score-row");
+  const manualScore = await scoreRegion.getByText("Score 1 / 40", { exact: true }).boundingBox();
+  const aiScore = await scoreRegion.getByText("AI grading score 1 / 40", { exact: true }).boundingBox();
+  assert.ok(aiScore.x > manualScore.x && aiScore.y === manualScore.y);
+  await page.getByText("View AI feedback", { exact: true }).click();
+  assert.equal(await page.getByText("Check the method.", { exact: true }).first().isVisible(), true);
   assert.equal(await answersControl.isEnabled(), true);
   const markedMcq = await save(answerLabel, "expassway-exam-practice-0625-mock-1-paper-1-answers.pdf");
   assert.match(markedMcq.text, /40\. A\. One/);
@@ -476,6 +520,12 @@ try {
   assert.match(markedPractical.text, /Award mark 12 for this point\./);
   await page.getByRole("checkbox", { name: "Award mark 1 for this point." }).first().check();
   await page.getByText("Self-assessed score 1 / 40").waitFor();
+  await paperGrade.click();
+  await page.getByText("AI grading score 1 / 20", { exact: true }).waitFor();
+  assert.deepEqual(paperGradeRequests.at(-1), {
+    code: "0625", paperId: "test-paper-6", language: "en",
+    fields: { "mock-structured-2/a": "Temperature falls as time passes." },
+  });
   assert.deepEqual(submissions[1], { path: `${bankUrl}/mocks/6/submit`, choices: [] });
   const checkRow = page.locator("#mock-q1 .original-rubric label").first();
   assert.equal(await checkRow.evaluate((element) => getComputedStyle(element).display), "grid");
@@ -571,6 +621,12 @@ try {
   await page.getByText("Self-assessed score 1 / 45").waitFor();
   await page.getByRole("checkbox", { name: "Award the stated mark." }).first().check();
   await page.getByText("Self-assessed score 2 / 45").waitFor();
+  await paperGrade.click();
+  await page.getByText("AI grading score 2 / 45", { exact: true }).waitFor();
+  assert.deepEqual(paperGradeRequests.at(-1), {
+    code: "0625", paperId: "topic-theory", language: "en",
+    fields: { "paper-topic-mcq-0": 0, "paper-topic-written-0/a": "My result with units." },
+  });
   assert.equal(submissions.length, 2, "Topic attempts are marked locally.");
   await page.getByRole("link", { name: "All papers and topics" }).click();
   await page.getByRole("link", { name: /Experimental skills paper/ }).click();
@@ -592,6 +648,7 @@ try {
   await page.getByRole("button", { name: "Start a new attempt" }).click();
   await page.getByRole("button", { name: "Start timed paper" }).waitFor();
   await checkDownloadPair();
+  assert.equal(await paperGrade.count(), 0);
 
   await page.goto(entry.replace("0625", "9618"));
   const computerTopics = page.locator("#practiceByTopic");
@@ -651,6 +708,17 @@ try {
   assert.equal(await computerWritten.getByRole("textbox").inputValue(), "SELECT Title FROM Books WHERE ID = 1;");
   assert.equal(await computerWritten.getByRole("checkbox", { name: "Selects Title." }).isChecked(), true);
   assert.equal(await computerMcq.getByRole("heading", { name: "Correct · 1 / 1" }).isVisible(), true);
+  const topicGrade = computerTopics.getByRole("button", { name: "AI grade this topic", exact: true });
+  const topicScore = computerTopics.getByText("AI grading score 2 / 3", { exact: true });
+  await topicGrade.click();
+  await topicScore.waitFor();
+  assert.equal(await computerTopics.getByText("Topic self-assessed score 2 / 3", { exact: true }).isVisible(), true);
+  assert.deepEqual(paperGradeRequests.at(-1), {
+    code: "9618", paperId: "topic-1", language: "en",
+    fields: { "topic-question-1": 0, "computer-topic-written/a": "SELECT Title FROM Books WHERE ID = 1;" },
+  });
+  await computerWritten.getByRole("textbox").fill("Edited after grading.");
+  assert.equal(await topicScore.count(), 0);
   const computerHint = computerMcq.getByRole("button", { name: "AI hint" });
   nextAiFailure = 429;
   await computerHint.click();

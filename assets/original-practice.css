@@ -373,7 +373,8 @@
   z-index: 3;
 }
 
-.mock-toolbar--active > :is(button, a, .mock-clock) {
+.mock-toolbar--active > button,
+.mock-toolbar--active .mock-toolbar-trailing > :is(button, a, .mock-clock) {
   backdrop-filter: blur(14px);
 }
 
@@ -394,6 +395,49 @@
   color: var(--accent);
   font-size: 1.12rem;
   font-weight: 700;
+}
+
+.mock-score-row,
+.mock-toolbar-trailing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+
+.mock-score-row {
+  margin-block: 12px;
+}
+
+.mock-score-row .mock-score {
+  margin: 0;
+}
+
+.mock-score-row:not(:has(:is(.mock-score:not(:empty), button:not([hidden])))) {
+  display: none;
+}
+
+.mock-toolbar-trailing {
+  justify-content: flex-end;
+  margin-inline-start: auto;
+  gap: 8px;
+}
+
+.mock-toolbar-trailing .mock-clock {
+  margin: 0;
+}
+
+.original-shell .mock-score--ai {
+  color: #147548;
+}
+
+[data-theme="dark"] .original-shell .mock-score--ai {
+  color: #84dba0;
+}
+
+.original-paper-ai:empty,
+.original-paper-ai:not(:has(.original-ai-status:not(:empty), .original-paper-ai-feedback > *)) {
+  display: none;
 }
 
 .mock-score:empty,
@@ -605,6 +649,7 @@
   .original-shell:has(.mock-paper) #originalReviewLink,
   .original-shell:has(.mock-paper) .mock-toolbar,
   .original-shell:has(.mock-paper) .mock-score,
+  .original-shell .original-paper-ai,
   .original-shell:has(.mock-paper) .mock-save-panel,
   .original-shell:has(.mock-paper) .mock-supervisor,
   .mock-paper .mock-marking,

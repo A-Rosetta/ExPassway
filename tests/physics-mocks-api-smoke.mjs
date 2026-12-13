@@ -262,7 +262,8 @@ try {
     assert.equal(modelRequest.stream, true);
     const context = JSON.parse(modelRequest.input[0].content[0].text);
     upstreamRequests.push(context);
-    const completed = { type: "response.completed", response: { status: "completed", output_text: JSON.stringify(modelReply) } };
+    const output = typeof modelReply === "function" ? modelReply(context, modelRequest) : modelReply;
+    const completed = { type: "response.completed", response: { status: "completed", output_text: JSON.stringify(output) } };
     return new Response(`data: ${JSON.stringify(completed)}\n\n`, { headers: { "Content-Type": "text/event-stream" } });
   };
   const ai = (path, body, headers = learner, overrides = aiEnv) => request(path, {
@@ -344,6 +345,78 @@ try {
   const lunaGrade = await ai("9618/ai/grade", written, learner, lunaEnv);
   assert.equal(lunaGrade.status, 200);
   assert.equal(lunaGrade.data.earnedMarks, 1);
+
+  const mcqSheet = { paperId: paper(physicsBank, 1).id, fields: { [mcqQuestion]: 0, [mcq.data.questions[1].id]: 3 } };
+  const paperPath = "0625/ai/grade-paper";
+  const priorCalls = upstreamRequests.length;
+  assert.equal((await request(paperPath)).status, 405);
+  assert.equal((await ai(paperPath, mcqSheet, {})).status, 401);
+  assert.equal((await ai(`${paperPath}?review=1`, { ...mcqSheet, paperId: paper(physicsBank, 4).id }, authorization("editor"))).status, 404);
+  assert.equal((await ai(paperPath, { ...mcqSheet, fields: { invalid: 0 } })).status, 400);
+  assert.equal((await ai(paperPath, { ...mcqSheet, fields: { [mcqQuestion]: 7 } })).status, 400);
+  assert.equal((await ai(paperPath, { ...mcqSheet, fields: {} })).error.code, "ORIGINAL_PAPER_NO_ANSWERS");
+  const mcqPaperGrade = await ai(paperPath, mcqSheet, learner, lunaEnv);
+  assert.equal(mcqPaperGrade.status, 200);
+  assert.deepEqual([mcqPaperGrade.data.earnedMarks, mcqPaperGrade.data.maxMarks, mcqPaperGrade.data.paperMarks, mcqPaperGrade.data.excludedMarks], [1, 40, 40, 0]);
+  assert.deepEqual(mcqPaperGrade.data.items.slice(0, 3).map(({ status, earnedMarks }) => [status, earnedMarks]), [["graded", 1], ["graded", 0], ["unanswered", 0]]);
+  assert.equal(upstreamRequests.length, priorCalls, "Deterministic MCQs do not use the AI provider or its cooldown.");
+
+  const contextGrade = (context, modelRequest) => {
+    assert.equal(modelRequest.model, "gpt-5.6-luna");
+    assert.equal(modelRequest.text.format.name, "original_practice_grade_paper");
+    assert.deepEqual(modelRequest.reasoning, { effort: "low" });
+    return { parts: context.questions.flatMap((question) => question.answers.map(({ key, criteria }) => ({
+      key, criteria: criteria.map((_point, index) => index === 0), feedback: "Review the final step.",
+    }))).reverse() };
+  };
+  modelReply = contextGrade;
+  const theoryQuestion = theory.data.questions[0].id;
+  const theorySheet = { paperId: paper(physicsBank, 3).id, fields: { [`${theoryQuestion}/a`]: "Typed response", [`${theoryQuestion}/b`]: "Excluded graph" } };
+  assert.equal((await ai(paperPath, theorySheet, learner, lunaEnv)).status, 429);
+  reserved = false;
+  assert.equal((await ai(paperPath, { ...theorySheet, fields: { [`${theoryQuestion}/b`]: "Only graph" } })).error.code, "ORIGINAL_PAPER_NO_ANSWERS");
+  assert.equal(reserved, false);
+  const combined = await ai(paperPath, theorySheet, learner, lunaEnv);
+  assert.equal(combined.status, 200);
+  assert.deepEqual([combined.data.earnedMarks, combined.data.maxMarks, combined.data.paperMarks, combined.data.excludedMarks], [1, 48, 80, 32]);
+  assert.deepEqual(combined.data.items.slice(0, 3).map(({ status, earnedMarks, maxMarks }) => [status, earnedMarks, maxMarks]),
+    [["graded", 1, 12], ["graph", 0, 8], ["unanswered", 0, 12]]);
+  assert.deepEqual(combined.data.items[0].criteria[0], { index: 0, awarded: true });
+  assert.doesNotMatch(JSON.stringify(upstreamRequests.at(-1)), /Excluded graph|learner|studentId/);
+
+  const largeBank = structuredClone(physicsBank);
+  const largePaper = paper(largeBank, 3);
+  largePaper.questions.forEach((item, questionIndex) => {
+    const count = questionIndex ? 10 : 13;
+    item.parts = Array.from({ length: count }, (_, index) => ({
+      id: `part-${index}`, prompt: copy(`Prompt ${index}`), answer, criteria: Array(index === 0 ? 21 - count : 1).fill(criterion),
+    }));
+  });
+  assert.equal(largePaper.questions[0].parts.reduce((sum, part) => sum + part.criteria.length, 0), 20);
+  storage.set("editorial/original-practice/0625.json", largeBank);
+  reserved = false;
+  const beforeBatch = upstreamRequests.length;
+  const batchSheet = {
+    paperId: largePaper.id,
+    fields: Object.fromEntries(largePaper.questions.flatMap((item) => item.parts.map((part) => [`${item.id}/${part.id}`, "A completed response"]))),
+  };
+  const batched = await ai(paperPath, batchSheet, learner, lunaEnv);
+  assert.equal(batched.status, 200);
+  assert.equal(batched.data.earnedMarks, 43);
+  assert.equal(batched.data.maxMarks, 80);
+  assert.equal(upstreamRequests.length - beforeBatch, 4);
+  assert.deepEqual(upstreamRequests.slice(beforeBatch).map((context) => context.questions.flatMap((question) => question.answers).length).sort((a, b) => a - b), [7, 12, 12, 12]);
+  storage.set("editorial/original-practice/0625.json", physicsBank);
+
+  reserved = false;
+  const computingSheet = { paperId: computingBank.topics[0].id, fields: { [`${writtenQuestion}/a`]: "SELECT title FROM books" } };
+  const computingPaperGrade = await ai("9618/ai/grade-paper", computingSheet, learner, lunaEnv);
+  assert.equal(computingPaperGrade.status, 200);
+  assert.equal(computingPaperGrade.data.earnedMarks, 1);
+  reserved = false;
+  modelReply = { parts: [{ key: `${writtenQuestion}/a`, criteria: [true, true], feedback: "Over-award" }] };
+  assert.equal((await ai("9618/ai/grade-paper", computingSheet, learner, lunaEnv)).error.code, "ORIGINAL_AI_INVALID_RESULT");
+
   reserved = false;
   assert.equal((await ai("9618/ai/grade", written, learner, { ...lunaEnv, OPENAI_API_BASE_URL: "https://www.rayinai.com@other.test" })).status, 503);
   assert.equal(reserved, false);
@@ -358,4 +431,4 @@ try {
   globalThis.fetch = originalFetch;
 }
 
-console.log("Physics mock validation, answer keys, draft access, scoring and authenticated original AI provider checks passed.");
+console.log("Physics mock validation, answer keys, publication, single-item AI and whole-paper grading checks passed.");
