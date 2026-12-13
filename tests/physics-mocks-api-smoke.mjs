@@ -230,7 +230,8 @@ assert.deepEqual(computing.data.topics[0].questions, [computingQuestion]);
 assert.equal(Object.hasOwn(computing.data, "mockPapers"), false);
 const computingMock = await request("9618/mocks/1");
 assert.equal(computingMock.status, 404);
-assert.equal(computingMock.error.code, "ORIGINAL_SUBJECT_NOT_FOUND");
+assert.equal(computingMock.error.code, "ORIGINAL_MOCK_NOT_FOUND");
+assert.equal((await request("9618/mocks/5")).error.code, "ORIGINAL_MOCK_NOT_FOUND");
 
 const learner = authorization("student");
 const upstreamRequests = [];

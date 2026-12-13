@@ -6,6 +6,7 @@ import { build } from "esbuild";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { chromium } from "playwright";
 import { PHYSICS_MOCK_COMPONENTS, PHYSICS_TOPIC_GROUPS } from "../shared/physics-0625-blueprint.js";
+import { COMPUTING_MOCK_COMPONENTS } from "../shared/original-practice-blueprint.js";
 
 const root = new URL("../", import.meta.url);
 const entry = "https://physics-course.test/pages/original-practice.html?subject=0625";
@@ -38,6 +39,22 @@ const computerQuestion = {
     criteria: [copy("Selects Title."), copy("Reads from Books.")],
   }],
 };
+const programStarter = "def count_items(values):\n    pass";
+const programAnswer = "def count_items(values):\n    return len(values)";
+const programQuestion = {
+  id: "programming-question", type: "structured", stem: copy("Complete the function using Python."),
+  code: { en: programStarter, zh: "# 编写函数\n" + programStarter },
+  parts: [{ id: "a", prompt: copy("Return the number of entries."), answer: copy(programAnswer),
+    language: "python", criteria: [copy("Returns the correct count.")] }],
+};
+const computerTopicPapers = [
+  { id: "databases", sectionCode: "8", title: copy("Databases topic paper"), paperType: "theory", note, questions: [computerQuestion] },
+  { id: "programming", sectionCode: "20", title: copy("Programming practice paper"), paperType: "practical", note, questions: [programQuestion] },
+];
+const computerMockPapers = [1, 2, 3].flatMap((set) => Object.values(COMPUTING_MOCK_COMPONENTS).map((paper) => ({
+  ...paper, set, id: `computing-mock-${set}-${paper.number}`, questionCount: 1,
+})));
+let useComputerPapers = false;
 const topics = [
   ...legacyTopics,
   { id: "topic-theory", sectionCode: "1", title: copy("Mechanics topic paper"), note, paperType: "theory", questions: [
@@ -147,6 +164,7 @@ try {
         "test-paper-6": { earnedMarks: 1, maxMarks: 20, excludedMarks: 20 },
         "topic-theory": { earnedMarks: 2, maxMarks: 45, excludedMarks: 0 },
         "topic-1": { earnedMarks: 2, maxMarks: 3, excludedMarks: 0 },
+        "computing-mock-2-4": { earnedMarks: 1, maxMarks: 1, excludedMarks: 0 },
       };
       const score = scores[body.paperId];
       assert.ok(score);
@@ -184,7 +202,9 @@ try {
       return respond({ subject, mockPapers: [...mockPapers, ...secondMock, ...thirdMock], topics, status: "published" });
     }
     if (path === "/api/original-practice/9618") return respond({
-      subject: computerScience, topics: [{ ...legacyTopics[0], note, questions: [...legacyTopics[0].questions, computerQuestion] }],
+      subject: computerScience,
+      topics: useComputerPapers ? computerTopicPapers : [{ ...legacyTopics[0], note, questions: [...legacyTopics[0].questions, computerQuestion] }],
+      mockPapers: useComputerPapers ? computerMockPapers : [],
       status: "published",
     });
     if (path === "/api/auth/me") return respond({
@@ -198,6 +218,27 @@ try {
       subject: { ...subject, board: "CIE", name: "Physics", nameZh: "物理" },
       components: [], resources: [], papers: [], questions: [], readiness: {},
     });
+    if (path === "/api/catalog/subjects/9618/overview") return respond({
+      subject: { ...computerScience, board: "CIE", name: "Computer Science", nameZh: "计算机科学" },
+      components: [], resources: [], papers: [], questions: [], readiness: {},
+    });
+    const computerMock = /^\/api\/original-practice\/9618\/mocks\/([1-4])(?:\/(answers|submit))?$/.exec(path);
+    if (computerMock) {
+      const [, number, action] = computerMock;
+      const set = Number(url.searchParams.get("set") || 1);
+      const metadata = computerMockPapers.find((paper) => paper.set === set && paper.number === Number(number));
+      const question = number === "4" ? programQuestion : computerQuestion;
+      const marking = [{ id: question.id, parts: question.parts }];
+      if (action === "answers") return respond({ marking });
+      if (action === "submit") {
+        assert.equal(route.request().method(), "POST");
+        assert.deepEqual(route.request().postDataJSON(), { choices: [] });
+        return respond({ mode: "self-assessment", marking });
+      }
+      const parts = question.parts.map(({ id, prompt, language, criteria }) => ({ id, prompt, language, marks: criteria.length }));
+      return respond({ ...metadata, questions: [{ id: question.id, type: question.type, stem: question.stem,
+        ...(question.code && { code: question.code }), marks: parts[0].marks, parts }] });
+    }
     const mockNumber = /^\/api\/original-practice\/0625\/mocks\/([1-6])$/.exec(path)?.[1];
     if (mockNumber) {
       const index = Number(mockNumber) - 1;
@@ -866,6 +907,75 @@ try {
   assert.doesNotMatch(fullMockQuestions.text, /Worked answer|Worked MCQ explanation/);
   assert.match(fullMockAnswers.text, /Worked answer for the practical fixture/);
   assert.match(fullMockAnswers.text, /Worked MCQ explanation/);
+  useComputerPapers = true;
+  const computingEntry = subjectEntry.replace("0625", "9618");
+  const migratedKey = "Bearer practice-fixture/9618/databases";
+  storedAttempts.set(migratedKey, { revision: 1, previous: null, attempt: {
+    startedAt: Date.now() - 20_000, finished: true,
+    fields: { "computer-topic-written/a": "SELECT Title FROM Books;" },
+    marks: { "checked/computer-topic-written": true, "computer-topic-written/a/0": true },
+  } });
+  await page.goto(computingEntry);
+  await page.getByRole("region", { name: "Mock papers", exact: true }).waitFor();
+  assert.equal(await page.locator("#originalMockPapers .mock-paper-grid a").count(), 12);
+  await page.getByRole("link", { name: /Databases topic paper/ }).click();
+  await page.waitForURL(/subject=9618&view=practice&topic=databases/);
+  const migratedAnswer = page.locator("#mock-q1 textarea");
+  await migratedAnswer.waitFor();
+  assert.equal(await migratedAnswer.inputValue(), "SELECT Title FROM Books;");
+  assert.equal(await migratedAnswer.isEditable(), true);
+  await page.getByText("Progress saved to your account.", { exact: true }).waitFor();
+  const migrated = storedAttempts.get(migratedKey);
+  assert.equal(migrated.attempt.finished, false);
+  assert.equal(migrated.attempt.marks["computer-topic-written/a/0"], true);
+  assert.equal(migrated.attempt.marks["checked/computer-topic-written"], undefined);
+  assert.equal(migrated.previous.marks["checked/computer-topic-written"], true);
+  await page.getByRole("button", { name: "Review previous submission" }).click();
+  await page.getByText("Self-assessed score 1 / 2", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Return to current attempt" }).click();
+  await migratedAnswer.waitFor();
+  await submit();
+  await page.getByText("Self-assessed score 1 / 2", { exact: true }).waitFor();
+  await page.getByRole("link", { name: "All papers and topics" }).click();
+  const programTopic = page.getByRole("link", { name: /Programming practice paper/ });
+  await programTopic.waitFor();
+  assert.match(await programTopic.textContent(), /1 programming tasks/);
+  await programTopic.click();
+  await page.getByRole("button", { name: "Start paper", exact: true }).click();
+  assert.equal(await page.locator("#mock-q1 pre").textContent(), programStarter);
+  await page.getByRole("link", { name: "All papers and topics" }).click();
+  const computingMock = page.locator("#mock-set-2");
+  const computingBundlePdf = await save("Full papers PDF · Mock 2",
+    "expassway-exam-practice-9618-mock-2-full-questions.pdf", "Full papers PDF");
+  assert.equal([...computingBundlePdf.text.matchAll(/Question 1 \[/g)].length, 4);
+  assert.match(computingBundlePdf.text, /def count_items\(values\)/);
+  const computingBundleAnswers = await save("Full answers PDF · Mock 2",
+    "expassway-exam-practice-9618-mock-2-full-answers.pdf", "Full answers PDF");
+  assert.match(computingBundleAnswers.text, /return len\(values\)/);
+  await computingMock.getByRole("button", { name: "Mock 2", exact: true }).click();
+  await computingMock.getByRole("link", { name: /Paper 4 · Practical Programming/ }).click();
+  await page.waitForURL(/subject=9618&view=practice&mock=4&set=2/);
+  await start();
+  assert.match(await page.locator("#mockClock").textContent(), /^(150:00|149:5\d)$/);
+  let codeAnswer = page.locator("#mock-q1 textarea");
+  await codeAnswer.fill(programAnswer);
+  assert.equal(await codeAnswer.getAttribute("spellcheck"), "false");
+  await page.getByText("Progress saved to your account.", { exact: true }).waitFor();
+  await page.reload();
+  codeAnswer = page.locator("#mock-q1 textarea");
+  await codeAnswer.waitFor();
+  assert.equal(await codeAnswer.inputValue(), programAnswer);
+  await submit();
+  const programMarking = page.locator("#mock-q1 .mock-marking");
+  await programMarking.waitFor();
+  assert.equal(await programMarking.locator("pre").textContent(), programAnswer);
+  await programMarking.getByRole("checkbox", { name: "Returns the correct count." }).check();
+  await page.getByText("Self-assessed score 1 / 75", { exact: true }).waitFor();
+  await paperGrade.click();
+  await page.getByText("AI grading score 1 / 1", { exact: true }).waitFor();
+  assert.deepEqual(paperGradeRequests.at(-1), {
+    code: "9618", paperId: "computing-mock-2-4", language: "en", fields: { "programming-question/a": programAnswer },
+  });
   const injectedAiErrors = errors.filter((error) =>
     /status of (429|503) \(.+\) https:\/\/physics-course\.test\/api\/original-practice\/9618\/ai\/hint$/.test(error));
   assert.equal(injectedAiErrors.length, 2);

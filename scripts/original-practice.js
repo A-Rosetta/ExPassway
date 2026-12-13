@@ -1,6 +1,7 @@
 import { createQuestionPaperPdf, createStudyNotesPdf, savePdf } from "./paper-export.js";
 import { PHYSICS_TOPIC_GROUPS } from "../shared/physics-0625-blueprint.js";
-import { paperInstructions, physicsMockRequest, renderPhysicsMock, renderPhysicsPaper } from "./physics-mock.js";
+import { originalMockComponents } from "../shared/original-practice-blueprint.js";
+import { originalMockRequest, paperInstructions, renderOriginalMock, renderOriginalPaper } from "./physics-mock.js";
 import { openPaperAttempt, paperSavePanel } from "./original-paper-attempts.js";
 
 const AUTH_TOKEN_KEY = "alevel.authToken";
@@ -598,7 +599,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
       item.append(figure);
     }
     if (question.table) item.append(renderTable(question.table));
-    if (question.code) item.append(node("pre", "practice-content-code", question.code));
+    if (question.code) item.append(node("pre", "practice-content-code", localized(question.code)));
     const form = node("form");
     const reveal = node("div", "practice-grade-result");
     reveal.hidden = true;
@@ -719,13 +720,14 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
     const suite = element("originalMockPapers");
     suite.hidden = false;
     suite.setAttribute("aria-label", say("Mock papers", "模拟卷"));
-    if (standalone) {
+    if (standalone && code === "0625") {
       suite.append(node("p", "practice-muted", say(
         "Core: Papers 1 and 3. Extended: Papers 2 and 4. Both routes take either Paper 5 or Paper 6. Paper 5 requires a supervised laboratory.",
         "核心路线做 Paper 1、3，扩展路线做 Paper 2、4。两条路线都从 Paper 5 和 6 中选一卷。Paper 5 需在教师监督下使用实验室。",
       )));
     }
     const sets = [...new Set(mockPapers.map((paper) => paper.set ?? 1))].sort((left, right) => left - right);
+    const componentNumbers = Object.keys(originalMockComponents(code)).map(Number);
     for (const set of sets) {
       const setPapers = mockPapers.filter((paper) => (paper.set ?? 1) === set).sort((a, b) => a.number - b.number);
       const paperList = node("div", "mock-paper-grid");
@@ -739,10 +741,10 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
       }
       const setTitle = say(`Mock ${set}`, `第 ${set} 套模拟卷`);
       const setActions = node("div", "original-pdf-actions");
-      if (setPapers.length === 6 && setPapers.every((paper, index) => paper.number === index + 1)) {
+      if (setPapers.length === componentNumbers.length && setPapers.every((paper, index) => paper.number === componentNumbers[index])) {
         const scope = { title: setTitle, fileId: `mock-${set}-full` };
         const requests = setPapers.map((paper) =>
-          physicsMockRequest({ number: paper.number, set: String(set), review, token, signal: view.signal }));
+          originalMockRequest({ code, number: paper.number, set: String(set), review, token, signal: view.signal }));
         setActions.append(
           view.pdfControl(say("Full papers PDF", "全套试题 PDF"),
             async () => view.saveMockSetPdf(scope, await Promise.all(requests.map((request) => request()))), setTitle),
@@ -784,24 +786,18 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
     const card = node("a", "mock-paper-card");
     const choiceCount = topic.questions.filter((question) => question.type === "mcq").length;
     const writtenCount = topic.questions.length - choiceCount;
-    const summary = topic.paperType === "practical"
-      ? say(`${writtenCount} practical questions`, `${writtenCount} 道实验题`)
-      : say(`${choiceCount} multiple choice · ${writtenCount} structured questions`, `${choiceCount} 道选择题 · ${writtenCount} 道结构题`);
+    let summary = say(`${writtenCount} structured questions`, `${writtenCount} 道结构题`);
+    if (topic.paperType === "practical") summary = code === "9618"
+      ? say(`${writtenCount} programming tasks`, `${writtenCount} 道编程题`)
+      : say(`${writtenCount} practical questions`, `${writtenCount} 道实验题`);
+    if (choiceCount) summary = say(`${choiceCount} multiple choice · ${summary}`, `${choiceCount} 道选择题 · ${summary}`);
     card.href = routeHref({ topic: topic.id });
     card.dataset.practiceRoute = "";
     card.append(node("strong", "", localized(topic.title)), node("span", "practice-muted", summary));
     return card;
   }
 
-  function renderPhysicsTopics(topics, container, topicId, view) {
-    const paperTopics = topics.filter((topic) => topic.paperType);
-    if (paperTopics.length) {
-      const grid = node("div", "mock-paper-grid");
-      grid.append(...paperTopics.map(renderTopicPaperCard));
-      container.append(grid);
-    }
-    const legacyTopics = topics.filter((topic) => !topic.paperType);
-    if (!legacyTopics.length) return;
+  function renderPhysicsTopics(legacyTopics, container, topicId, view) {
     const index = element("originalTopics");
     index.hidden = false;
     index.setAttribute("aria-label", say("Syllabus topics", "考纲主题"));
@@ -834,15 +830,22 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
     const directory = node("div", "original-topic-directory-content");
     const section = makePracticeGroup("practiceByTopic", say("Practice by topic", "分主题练习"), downloads, directory,
       { className: "original-topic-directory" });
-    if (code === "0625") {
-      renderPhysicsTopics(topics, directory, topicId, view);
-    } else {
+    const paperTopics = topics.filter((topic) => topic.paperType);
+    if (paperTopics.length) {
+      const grid = node("div", "mock-paper-grid");
+      grid.append(...paperTopics.map(renderTopicPaperCard));
+      directory.append(grid);
+    }
+    const legacyTopics = topics.filter((topic) => !topic.paperType);
+    if (legacyTopics.length && code === "0625") {
+      renderPhysicsTopics(legacyTopics, directory, topicId, view);
+    } else if (legacyTopics.length) {
       const index = element("originalTopics");
       index.hidden = false;
       index.setAttribute("aria-label", say("Topics", "考点"));
       directory.append(index);
       let questionIndex = 0;
-      for (const topic of topics) {
+      for (const topic of legacyTopics) {
         const link = node("a", "btn-secondary", localized(topic.title));
         link.href = `#${topic.id}`;
         index.append(link);
@@ -877,21 +880,24 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
         : entry);
       return { mode: "self-assessment", score: marking.reduce((marks, row) => marks + (row.earned ?? 0), 0), marking };
     }
-    return renderPhysicsPaper({
+    return renderOriginalPaper({
       ...view, questionText: localized, submitPaper, title: localized(topic.title),
       loadAnswers: () => ({ marking: topicMarking() }),
-      paper: { id: topic.id, type: topic.paperType === "theory" ? "mixed" : "structured", questions,
+      paper: { id: topic.id, type: questions.some((question) => question.type === "mcq") ? "mixed" : "structured", questions,
         marks: questions.reduce((total, question) => total + question.marks, 0), questionCount: questions.length },
       studyNote: topic.note && renderNote(topic),
       noteDownload: topic.note && onSaveNote(topic),
       backHref: routeHref({ hash: "practiceByTopic" }),
+      migrateLegacyMarks: code === "9618",
     });
   }
 
-  function findPhysicsTopicPaper(topics, topicId) {
+  function findTopicPaper(topics, topicId) {
+    const exact = topics.find((topic) => topic.paperType && topic.id === topicId);
+    if (exact || code !== "0625") return exact;
     const oldSections = { motion: "1", density: "1", circuits: "4" };
     const section = oldSections[topicId] || /^(?:practice|syllabus)-([1-6])(?:-|$)/.exec(topicId)?.[1];
-    return topics.find((topic) => topic.paperType && (topic.id === topicId || topic.sectionCode === section));
+    return topics.find((topic) => topic.paperType && topic.sectionCode === section);
   }
 
   function toPdfQuestion(question, questionText = localized, timed = false) {
@@ -905,8 +911,8 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
     }
     const blocks = [{ type: "text", text: stem }];
     if (figure) blocks.push({ type: "image", url: figure });
-    if (question.table) blocks.push({ type: "table", headers: timed ? question.table.headers : tableHeaders(question.table), rows: question.table.rows });
-    if (question.code) blocks.push({ type: "code", text: question.code });
+    if (question.table) blocks.push({ type: "table", headers: timed && code === "0625" ? question.table.headers : tableHeaders(question.table), rows: question.table.rows });
+    if (question.code) blocks.push({ type: "code", text: questionText(question.code) });
     for (const part of question.parts) {
       const marks = part.marks ?? part.criteria.length;
       blocks.push({
@@ -1082,7 +1088,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
         return actions;
       },
       saveMockSetPdf(scope, papers, results) {
-        const text = (value) => typeof value === "string" ? value : value.en;
+        const text = code === "0625" ? (value) => typeof value === "string" ? value : value.en : localized;
         const label = (paper) => `Paper ${paper.number} · ${text(paper.title)}`;
         if (results) {
           answersPdf(scope, papers.map((paper, index) => ({
@@ -1198,16 +1204,16 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
         replay, practiceActivity, persistence: { subject: code, getToken: originalPracticeToken, cloudEnabled: !review },
         backHref: routeHref(), resetView: (previous = false) => { void refreshRoute({ force: true, focus: true, replay: previous }); },
       };
-      if (code === "0625" && mock) {
+      if (mock) {
         if (!mockPapers.some((paper) => String(paper.number) === mock && String(paper.set ?? 1) === set)) {
           statusText(say("This mock paper is unavailable.", "这份模拟卷暂不可用。"), true);
           return;
         }
-        await renderPhysicsMock({ ...view, number: mock, set, review, token });
+        await renderOriginalMock({ ...view, code, number: mock, set, review, token });
         if (!signal.aborted) statusText("");
         return;
       }
-      const paperTopic = code === "0625" && findPhysicsTopicPaper(topics, topicId);
+      const paperTopic = findTopicPaper(topics, topicId || target);
       if (!paperTopic) renderMockSuites(mockPapers, view);
       if (topics.length === 0) {
         if (mockPapers.length) { statusText(""); return; }

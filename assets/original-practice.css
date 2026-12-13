@@ -585,6 +585,13 @@
   resize: vertical;
 }
 
+.mock-answer .original-paper-code-answer {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  tab-size: 4;
+  white-space: pre;
+  overflow-x: auto;
+}
+
 .mock-plot {
   display: grid;
   justify-items: start;

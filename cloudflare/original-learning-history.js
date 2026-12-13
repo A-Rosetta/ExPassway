@@ -2,7 +2,7 @@ import { loadPublishedOriginalPapers } from "./original-practice-api.js";
 import { originalPracticeSubjects } from "../shared/original-practice-content.js";
 
 function assessedQuestions(paper, fields, marks) {
-  const isIndividual = Boolean(paper.sectionCode && !paper.paperType);
+  const isIndividual = Boolean(paper.sectionCode && (!paper.paperType || Object.keys(marks).some((key) => key.startsWith("checked/"))));
   return paper.questions.flatMap((question) => {
     if (isIndividual && marks[`checked/${question.id}`] !== true) return [];
     const topic = question.topic || paper.sectionCode || "";

@@ -7,7 +7,8 @@ import {
   originalPracticeBankMaxBytes,
   originalPracticeSubjects,
 } from "../shared/original-practice-content.js";
-import { PHYSICS_MOCK_COMPONENTS, originalQuestionMarks } from "../shared/physics-0625-blueprint.js";
+import { originalQuestionMarks } from "../shared/physics-0625-blueprint.js";
+import { originalMockComponents } from "../shared/original-practice-blueprint.js";
 
 function uncached(response) {
   response.headers.set("Cache-Control", "private, no-store");
@@ -26,18 +27,21 @@ function publicMockPapers(bank, review) {
     .sort((left, right) => left.set - right.set || left.number - right.number);
 }
 
-function mockSummary(paper) {
-  return { ...PHYSICS_MOCK_COMPONENTS[paper.number], set: paper.set, id: paper.id, questionCount: paper.questions.length,
+function mockSummary(paper, code) {
+  return { ...originalMockComponents(code)[paper.number], set: paper.set, id: paper.id, questionCount: paper.questions.length,
     ...(paper.supervisor && { hasSupervisorGuide: true }) };
 }
 
-function candidateQuestion({ id, type, stem, options, parts, figure, table, topic }) {
+function candidateQuestion({ id, type, stem, options, parts, figure, table, topic, code }) {
   return {
     id, type, stem, marks: originalQuestionMarks({ type, marks: 1, parts }), topic,
     ...(options && { options }),
-    ...(parts && { parts: parts.map(({ id, prompt, criteria, graph }) => ({ id, prompt, marks: criteria.length, ...(graph && { graph }) })) }),
+    ...(parts && { parts: parts.map(({ id, prompt, criteria, graph, language }) => ({
+      id, prompt, marks: criteria.length, ...(graph && { graph }), ...(language && { language }),
+    })) }),
     ...(figure && { figure }),
     ...(table && { table }),
+    ...(code && { code }),
   };
 }
 
@@ -132,7 +136,10 @@ export async function handleOriginalPracticeRequest(request, env) {
   const [, code, number, action, aiAction, attemptPaperId] = match || [];
   const set = url.searchParams.get("set") ?? "1";
   const subject = originalPracticeSubjects[code];
-  if (!subject || (number && code !== "0625")) return uncached(failure(404, "ORIGINAL_SUBJECT_NOT_FOUND", "Subject not found.", method));
+  if (!subject) return uncached(failure(404, "ORIGINAL_SUBJECT_NOT_FOUND", "Subject not found.", method));
+  if (number && !Object.hasOwn(originalMockComponents(code), number)) {
+    return uncached(failure(404, "ORIGINAL_MOCK_NOT_FOUND", "Mock paper not available.", method));
+  }
   if (number && !/^[1-3]$/.test(set)) return uncached(failure(404, "ORIGINAL_MOCK_NOT_FOUND", "Mock paper not available.", method));
   const methods = attemptPaperId ? ["GET", "HEAD", "PUT"] : aiAction || action === "submit" ? ["POST"] : ["GET", "HEAD"];
   if (!methods.includes(method)) {
@@ -171,11 +178,11 @@ export async function handleOriginalPracticeRequest(request, env) {
         return uncached(paper.supervisor ? success({ supervisor: paper.supervisor }, method)
           : failure(404, "ORIGINAL_MOCK_SETUP_NOT_FOUND", "Teacher setup is unavailable.", method));
       }
-      return uncached(success({ ...mockSummary(paper), instructions: paper.instructions,
+      return uncached(success({ ...mockSummary(paper, code), instructions: paper.instructions,
         questions: paper.questions.map(candidateQuestion) }, method));
     }
     return uncached(success({ ...selectContent(subject, bank?.topics ?? null, review),
-      ...(papers.length > 0 && { mockPapers: papers.map(mockSummary) }) }, method));
+      ...(papers.length > 0 && { mockPapers: papers.map((paper) => mockSummary(paper, code)) }) }, method));
   } catch (error) {
     if (error instanceof AuthError) {
       const response = uncached(failure(error.status, error.code, error.message, method, error.details));

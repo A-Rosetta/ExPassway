@@ -1,7 +1,7 @@
 import { emptyPaperAttempt, openPaperAttempt, paperSavePanel } from "./original-paper-attempts.js";
 
-export function physicsMockRequest({ number, set, review, token, signal }) {
-  const url = `/api/original-practice/0625/mocks/${number}`;
+export function originalMockRequest({ code, number, set, review, token, signal }) {
+  const url = `/api/original-practice/${code}/mocks/${number}`;
   const query = new URLSearchParams();
   if (set !== "1") query.set("set", set);
   if (review) query.set("review", "1");
@@ -17,24 +17,29 @@ export function physicsMockRequest({ number, set, review, token, signal }) {
 }
 
 export function paperInstructions(paper, say) {
-  return paper.instructions || (paper.type === "mcq"
+  if (paper.instructions) return typeof paper.instructions === "string" ? paper.instructions
+    : say(paper.instructions.en, paper.instructions.zh);
+  if (paper.questions?.some((question) => question.parts?.some((part) => part.language === "python"))) {
+    return say("Enter your Python code in the answer fields. The marks for each part are shown beside the question.", "请在答题框内填写 Python 代码。各小问的分值标在题目旁。");
+  }
+  return paper.type === "mcq"
     ? say("Answer all questions. Choose one answer, A, B, C or D, for each question. Each correct answer scores one mark.", "回答所有问题。每道选择题选出 A、B、C、D 中的一项，答对得一分。")
-    : say("Answer all questions. Show your working and include units where appropriate. The number of marks is shown for each part.", "回答所有问题。请写出过程，并在适当处注明单位。各小问标有分值。"));
+    : say("Answer all questions. Show your working and include units where appropriate. The number of marks is shown for each part.", "回答所有问题。请写出过程，并在适当处注明单位。各小问标有分值。");
 }
 
-export async function renderPhysicsMock({ number, set = "1", review, token, signal, ...view }) {
-  const request = physicsMockRequest({ number, set, review, token, signal });
+export async function renderOriginalMock({ code, number, set = "1", review, token, signal, ...view }) {
+  const request = originalMockRequest({ code, number, set, review, token, signal });
   const paper = await request();
   if (signal?.aborted) return;
   const title = `Paper ${paper.number} · ${view.localized(paper.title)}`;
-  return renderPhysicsPaper({
+  return renderOriginalPaper({
     ...view, paper, signal, title: set === "1" ? title : view.say(`Mock ${set} · ${title}`, `第 ${set} 套模拟卷 · ${title}`),
     fileId: `mock-${set}-paper-${paper.number}`,
     renderAiControls: (question, options) => view.renderAiControls(question, {
       ...options, mock: { mock: Number(number), set: Number(set) },
     }),
-    questionText: (value) => typeof value === "string" ? value : value.en,
-    renderTable: (table) => view.renderTable({ ...table, headersZh: table.headers }),
+    questionText: code === "0625" ? (value) => typeof value === "string" ? value : value.en : view.localized,
+    renderTable: code === "0625" ? (table) => view.renderTable({ ...table, headersZh: table.headers }) : view.renderTable,
     submitPaper: (choices) => request("/submit", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ choices }),
     }),
@@ -43,14 +48,25 @@ export async function renderPhysicsMock({ number, set = "1", review, token, sign
   });
 }
 
-export async function renderPhysicsPaper({
+export async function renderOriginalPaper({
   paper, title, fileId = paper.id, backHref, studyNote, submitPaper, loadSetup, loadAnswers, resetView, signal,
   pdfControl, saveQuestionsPdf, saveAnswersPdf, container, node, say, questionText, diagramUrl, renderTable, statusText, renderAiControls,
-  persistence, replay, noteDownload, practiceActivity, renderPaperAiGrading,
+  persistence, replay, noteDownload, practiceActivity, renderPaperAiGrading, migrateLegacyMarks,
 }) {
   const timed = paper.minutes > 0;
   const store = await openPaperAttempt({ ...persistence, paperId: paper.id, timed, signal });
   if (!store || signal.aborted) return;
+  if (migrateLegacyMarks) {
+    const attempt = store.attempt;
+    const checked = Object.keys(attempt.marks).filter((key) => key.startsWith("checked/"));
+    if (checked.length) {
+      // Keep the earlier self-assessments available while reopening the expanded paper as a draft.
+      const previous = store.previous ?? (attempt.finished ? structuredClone(attempt) : null);
+      for (const key of checked) delete attempt.marks[key];
+      attempt.finished = false;
+      store.save(attempt, previous);
+    }
+  }
   const viewingPrevious = Boolean(replay && store.previous);
   const attempt = viewingPrevious ? structuredClone(store.previous) : store.attempt;
   const durationMs = paper.minutes * 60_000;
@@ -178,6 +194,7 @@ export async function renderPhysicsPaper({
       card.append(figure);
     }
     if (question.table) card.append(renderTable(question.table));
+    if (question.code) card.append(node("pre", "practice-content-code", questionText(question.code)));
     const answerFields = [];
     if (question.type === "mcq") {
       const choices = node("fieldset", "practice-choice-options");
@@ -201,8 +218,14 @@ export async function renderPhysicsPaper({
         const label = node("label", "mock-answer");
         label.append(node("span", "practice-content-text", `(${part.id}) ${questionText(part.prompt)}`), node("strong", "", `[${part.marks}]`));
         const answer = node("textarea");
-        answer.rows = Math.min(8, Math.max(2, part.marks));
+        answer.rows = part.language ? Math.min(15, Math.max(6, part.marks)) : Math.min(8, Math.max(2, part.marks));
         answer.maxLength = 3000;
+        if (part.language) {
+          answer.className = "original-paper-code-answer";
+          answer.spellcheck = false;
+          answer.autocapitalize = "off";
+          answer.setAttribute("autocomplete", "off");
+        }
         answer.value = typeof attempt.fields[key] === "string" ? attempt.fields[key] : "";
         answer.placeholder = part.graph ? say("Record axes, units or calculations here", "在此记录坐标轴、单位或计算") : "";
         answer.addEventListener("input", () => { attempt.fields[key] = answer.value; save(); });
@@ -280,9 +303,9 @@ export async function renderPhysicsPaper({
         for (const part of item.parts) {
           const markingPoints = node("ul");
           markingPoints.append(...part.criteria.map((point) => node("li", "", questionText(point))));
-          const marks = labels.get(`${item.id}/${part.id}`).marks;
+          const { marks, language } = labels.get(`${item.id}/${part.id}`);
           card.append(node("h4", "", `(${part.id}) [${marks}]`),
-            node("p", "practice-content-text", questionText(part.answer)), markingPoints);
+            markingAnswer(part, language), markingPoints);
         }
       }
       return card;
@@ -308,7 +331,8 @@ export async function renderPhysicsPaper({
       for (const part of item.parts) {
         const key = `${item.id}/${part.id}`;
         const fieldset = node("fieldset", "original-rubric");
-        fieldset.append(node("legend", "", `(${part.id}) [${labels.get(key).marks}]`), node("p", "practice-content-text", questionText(part.answer)));
+        const { marks, language } = labels.get(key);
+        fieldset.append(node("legend", "", `(${part.id}) [${marks}]`), markingAnswer(part, language));
         for (const [index, point] of part.criteria.entries()) {
           const markKey = `${key}/${index}`;
           const label = node("label");
@@ -416,6 +440,12 @@ export async function renderPhysicsPaper({
     const result = node("button", className, text);
     result.type = "button";
     return result;
+  }
+
+  function markingAnswer(part, language) {
+    return language
+      ? node("pre", "practice-content-code", questionText(part.answer))
+      : node("p", "practice-content-text", questionText(part.answer));
   }
 }
 

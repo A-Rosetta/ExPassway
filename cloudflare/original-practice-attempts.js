@@ -1,5 +1,5 @@
 import { AuthError, success } from "./auth-api.js";
-import { PHYSICS_MOCK_COMPONENTS } from "../shared/physics-0625-blueprint.js";
+import { originalMockComponents } from "../shared/original-practice-blueprint.js";
 
 // Leave space for the row keys and revision within D1's 2,000,000-byte row limit.
 const MAX_BODY_BYTES = 1_900_000;
@@ -70,7 +70,7 @@ function paperFields(questions, isIndividualPractice) {
   return { fields, marks };
 }
 
-function validSnapshot(attempt, allowed, durationMs) {
+function validSnapshot(attempt, allowed, durationMs, allowDraftMarks = false) {
   if (!isRecord(attempt) || Object.keys(attempt).some((key) => !["startedAt", "finished", "fields", "marks", "elapsedMs"].includes(key))) return false;
   const { startedAt, finished, fields, marks, elapsedMs } = attempt;
   if (!Number.isSafeInteger(startedAt) || startedAt < 0 || startedAt > 8_640_000_000_000_000
@@ -79,7 +79,7 @@ function validSnapshot(attempt, allowed, durationMs) {
   const answerFields = Object.entries(fields);
   const markFields = Object.entries(marks);
   if (startedAt === 0 && (finished || answerFields.length || markFields.length)) return false;
-  if (!finished && markFields.length) return false;
+  if (!finished && markFields.length && !allowDraftMarks) return false;
   return answerFields.every(([key, value]) => allowed.fields.get(key)?.(value))
     && markFields.every(([key, value]) => allowed.marks.has(key) && typeof value === "boolean");
 }
@@ -104,11 +104,13 @@ export async function handleOriginalPracticeAttempt(request, db, userId, subject
     throw invalidAttempt();
   }
   const { revision, attempt, previous = null } = body;
+  const computingTopic = subjectCode === "9618" && Boolean(paper.paperType);
   const allowed = paperFields(paper.questions, Boolean(paper.sectionCode && !paper.paperType));
-  const durationMs = PHYSICS_MOCK_COMPONENTS[paper.number]?.minutes * 60_000;
+  const allowedPrevious = computingTopic ? paperFields(paper.questions, true) : allowed;
+  const durationMs = originalMockComponents(subjectCode)[paper.number]?.minutes * 60_000;
   if (!Number.isSafeInteger(revision) || revision < 0 || revision >= Number.MAX_SAFE_INTEGER
-    || !validSnapshot(attempt, allowed, durationMs)
-    || (previous !== null && (!validSnapshot(previous, allowed, durationMs) || !previous.finished))) throw invalidAttempt();
+    || !validSnapshot(attempt, allowed, durationMs, computingTopic)
+    || (previous !== null && (!validSnapshot(previous, allowedPrevious, durationMs) || !previous.finished))) throw invalidAttempt();
 
   const snapshot = JSON.stringify({ attempt, previous });
   if (encoder.encode(snapshot).byteLength > MAX_BODY_BYTES) throw attemptTooLarge();

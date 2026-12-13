@@ -1,4 +1,5 @@
-import { PHYSICS_MOCK_COMPONENTS, originalQuestionMarks } from "./physics-0625-blueprint.js";
+import { originalQuestionMarks } from "./physics-0625-blueprint.js";
+import { originalMockComponents } from "./original-practice-blueprint.js";
 
 export const originalPracticeSubjects = Object.freeze({
   "0625": {
@@ -14,7 +15,7 @@ export const originalPracticeSubjects = Object.freeze({
 export const ORIGINAL_PRACTICE_MAX_BYTES = 512 * 1024;
 
 export function originalPracticeBankMaxBytes(code) {
-  return code === "0625" ? 2 * 1024 * 1024 : ORIGINAL_PRACTICE_MAX_BYTES;
+  return Object.hasOwn(originalPracticeSubjects, code) ? 2 * 1024 * 1024 : ORIGINAL_PRACTICE_MAX_BYTES;
 }
 
 const SVG_TAGS = new Set(["svg", "g", "rect", "path", "circle", "line", "polyline", "polygon", "text", "title", "desc"]);
@@ -114,7 +115,7 @@ function question(value, path, subject, questionIds) {
   const parts = list(entry.parts, `${path}.parts`, 20, (part, partPath) => {
     const fields = object(part, partPath);
     const language = fields.language;
-    if (language !== undefined && !["sql", "pseudocode"].includes(language)) invalid(`${partPath}.language`);
+    if (language !== undefined && !["sql", "pseudocode", "python"].includes(language)) invalid(`${partPath}.language`);
     return {
       id: id(fields.id, `${partPath}.id`, partIds),
       prompt: localized(fields.prompt, `${partPath}.prompt`),
@@ -133,16 +134,16 @@ function question(value, path, subject, questionIds) {
   };
 }
 
-function mockPaper(value, path, questionIds) {
+function mockPaper(value, path, subjectCode, questionIds) {
   const entry = object(value, path);
-  const component = PHYSICS_MOCK_COMPONENTS[entry.number];
+  const component = originalMockComponents(subjectCode)[entry.number];
   const set = entry.set ?? 1;
   if (![1, 2, 3].includes(set)) invalid(`${path}.set`);
   if (!Number.isInteger(entry.number) || !component) invalid(`${path}.number`);
   const questions = list(entry.questions, `${path}.questions`, 40, (value, questionPath) => {
-    const item = question(value, questionPath, "0625", questionIds);
+    const item = question(value, questionPath, subjectCode, questionIds);
     const topic = string(value.topic, `${questionPath}.topic`, 28);
-    if (item.type !== component.type || !/^(?:[1-6](?:\.\d+)*|lab-[a-z]+)$/.test(topic)) invalid(questionPath);
+    if (item.type !== component.type || !validMockTopic(subjectCode, entry.number, topic)) invalid(questionPath);
     return { ...item, topic };
   }, 1);
   if ((component.type === "mcq" && questions.length !== 40)
@@ -153,9 +154,19 @@ function mockPaper(value, path, questionIds) {
     id: id(entry.id, `${path}.id`, new Set()),
     ...publication(entry, path),
     questions,
-    ...(entry.instructions ? { instructions: string(entry.instructions, `${path}.instructions`) } : {}),
+    ...(entry.instructions ? { instructions: typeof entry.instructions === "string"
+      ? string(entry.instructions, `${path}.instructions`) : localized(entry.instructions, `${path}.instructions`) } : {}),
     ...(entry.supervisor ? { supervisor: string(entry.supervisor, `${path}.supervisor`, 9000) } : {}),
   };
+}
+
+function validMockTopic(subjectCode, number, topic) {
+  if (subjectCode === "0625") return /^(?:[1-6](?:\.\d+)*|lab-[a-z]+)$/.test(topic);
+  if (!/^(?:[1-9]|1\d|20)(?:\.\d+)*$/.test(topic)) return false;
+  const chapter = Number(topic.split(".")[0]);
+  const minimum = [1, 9, 13, 19][number - 1];
+  const maximum = [8, 12, 20, 20][number - 1];
+  return chapter >= minimum && chapter <= maximum;
 }
 
 export function normalizeOriginalPracticeBank(raw, subjectCode) {
@@ -175,10 +186,10 @@ export function normalizeOriginalPracticeBank(raw, subjectCode) {
       question(value, questionPath, subjectCode, questionIds));
     const paperType = topic.paperType;
     if (paperType !== undefined) {
-      if (subjectCode !== "0625" || !["theory", "practical"].includes(paperType) || !revision) invalid(`${path}.paperType`);
+      if (!["theory", "practical"].includes(paperType) || !revision) invalid(`${path}.paperType`);
       const choiceCount = questions.filter(({ type }) => type === "mcq").length;
       const writtenCount = questions.length - choiceCount;
-      const validCount = paperType === "theory"
+      const validCount = subjectCode === "9618" ? choiceCount === 0 && writtenCount === 10 : paperType === "theory"
         ? (choiceCount === 40 && writtenCount === 5) || (choiceCount === 50 && writtenCount === 10)
         : choiceCount === 0 && [5, 10].includes(writtenCount);
       if (!validCount) invalid(`${path}.questions`);
@@ -193,8 +204,8 @@ export function normalizeOriginalPracticeBank(raw, subjectCode) {
     };
   });
   if (bank.mockPapers == null) return { schemaVersion: 1, code: subject.code, version: subject.version, topics };
-  if (subject.code !== "0625") invalid("mockPapers subject");
-  const mockPapers = list(bank.mockPapers, "mockPapers", 18, (entry, path) => mockPaper(entry, path, questionIds));
+  const maxPapers = Object.keys(originalMockComponents(subjectCode)).length * 3;
+  const mockPapers = list(bank.mockPapers, "mockPapers", maxPapers, (entry, path) => mockPaper(entry, path, subjectCode, questionIds));
   if (new Set(mockPapers.map(({ number, set }) => `${set}/${number}`)).size !== mockPapers.length
     || new Set(mockPapers.map(({ id }) => id)).size !== mockPapers.length) invalid("mockPapers identities");
   const normalizeStem = (text) => text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
