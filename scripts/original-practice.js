@@ -24,6 +24,18 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
   const i18n = window.ALevelI18n;
   const review = new URLSearchParams(location.search).get("review") === "1";
   let chinese = i18n?.getLanguage() === "zh-CN";
+  const practicePanel = root.closest('[role="tabpanel"]');
+  const practiceActivity = new EventTarget();
+  practiceActivity.active = !practicePanel?.hidden;
+  function setActive(active) {
+    if (practiceActivity.active === active) return;
+    practiceActivity.active = active;
+    practiceActivity.dispatchEvent(new Event("change"));
+  }
+  if (practicePanel) {
+    new MutationObserver(() => setActive(!practicePanel.hidden))
+      .observe(practicePanel, { attributes: true, attributeFilter: ["hidden"] });
+  }
   const say = (en, zh) => chinese ? zh : en;
   const localized = (value) => typeof value === "string" ? value : say(value.en, value.zh);
   const element = (id) => root.querySelector(`#${CSS.escape(id)}`);
@@ -367,6 +379,15 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
             : say("Please wait before another AI request.", "请稍候再使用 AI。");
           return;
         }
+        if ([502, 503, 504].includes(response.status)) {
+          if (grading && submittedRevision !== answerRevision) return;
+          status.textContent = response.status === 504
+            ? say("The AI request timed out. Please try again.", "AI 请求超时，请重试。")
+            : response.status === 503
+              ? say("The AI service is busy or unavailable. Please try again shortly.", "AI 服务繁忙或暂不可用，请稍后重试。")
+              : say("AI could not return usable feedback. Please try again.", "AI 返回的反馈无法使用，请重试。");
+          return;
+        }
         const result = payload?.data;
         if (!response.ok || !result) throw new Error("AI feedback is unavailable.");
         if (grading) {
@@ -396,9 +417,11 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
           }
         }
         status.textContent = grading ? say("AI grading is ready.", "AI 批改已完成。") : say("AI hint is ready.", "AI 提示已生成。");
-      } catch {
+      } catch (error) {
         if (!signal.aborted && (!grading || submittedRevision === answerRevision)) {
-          status.textContent = say("AI feedback is temporarily unavailable. Please try again.", "AI 反馈暂时不可用，请重试。");
+          status.textContent = error?.name === "TimeoutError"
+            ? say("The AI request timed out. Please try again.", "AI 请求超时，请重试。")
+            : say("AI feedback could not be loaded. Please try again.", "未能加载 AI 反馈，请重试。");
         }
       } finally {
         pending = "";
@@ -999,7 +1022,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
       const view = {
         container: content, node, say, localized, diagramUrl, renderTable, statusText, signal, ...paperDownloads,
         renderAiControls,
-        replay, persistence: { subject: code, getToken: originalPracticeToken, cloudEnabled: !review },
+        replay, practiceActivity, persistence: { subject: code, getToken: originalPracticeToken, cloudEnabled: !review },
         backHref: routeHref(), resetView: (previous = false) => { void refreshRoute({ force: true, focus: true, replay: previous }); },
       };
       if (code === "0625" && mock) {
@@ -1055,7 +1078,7 @@ export function mountOriginalPractice(root, { subjectCode: code, standalone = fa
     if ((event.key === AUTH_TOKEN_KEY || event.key === null) && !review) void refreshRoute({ force: true });
   });
   void refreshRoute();
-  return { refreshRoute };
+  return { refreshRoute, setActive };
 }
 
 const standaloneRoot = document.querySelector("[data-original-practice-page]");

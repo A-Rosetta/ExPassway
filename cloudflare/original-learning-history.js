@@ -46,6 +46,7 @@ export async function readOriginalLearningHistory(env, userId, subjectCode) {
   for (const row of results) {
     const paper = papers.get(row.paper_id);
     if (!paper) continue;
+    const originalRoute = paper.number ? { mock: paper.number, set: paper.set } : { topic: paper.id };
     const questions = assessedQuestions(paper, JSON.parse(row.choices), JSON.parse(row.marks));
     if (!questions.length) continue;
     const wrongLog = new Map();
@@ -67,12 +68,13 @@ export async function readOriginalLearningHistory(env, userId, subjectCode) {
         originalPractice: true, selfAssessed: question.selfAssessed, stem: question.stem,
         assessment: { earned: question.correct, total: question.total, selected: question.selected, answer: question.answer },
         wrongCount: 1, lastWrongAt: row.updated_at, mastered: false,
-        originalRoute: paper.number ? { mock: paper.number, set: paper.set } : { topic: paper.id },
+        originalRoute,
       });
     }
     sessions.push({
       paperId: paper.id, selection: { subject: subjectName, subjectCode }, status: "submitted",
       createdAt: row.updated_at, submittedAt: row.updated_at, originalPractice: true, selfAssessed,
+      originalRoute, paperTitle: paper.title,
       result: { correct, total, accuracy: (correct / total) * 100 }, wrongLog: [...wrongLog.values()],
     });
   }

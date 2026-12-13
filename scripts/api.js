@@ -482,13 +482,13 @@
       const params = new URLSearchParams({ limit: String(Number(input.limit || 20)) });
       if (input.subjectCode) params.set("subjectCode", input.subjectCode);
       return request(`/api/users/${encodeURIComponent(userId)}/practices?${params}`, {
-        token: currentToken(),
+        token: input.token ?? currentToken(),
       });
     },
     async getUserNotebook(userId, input = {}) {
       const query = input.subjectCode ? `?subjectCode=${encodeURIComponent(input.subjectCode)}` : "";
       return request(`/api/users/${encodeURIComponent(userId)}/notebook${query}`, {
-        token: currentToken(),
+        token: input.token ?? currentToken(),
       });
     },
     async getSubjectHistoryContext(subjectCode) {
@@ -517,10 +517,10 @@
         body: JSON.stringify(input || {}),
       });
     },
-    async updateNotebookEntry(userId, entryId, input) {
+    async updateNotebookEntry(userId, entryId, input, { token = currentToken() } = {}) {
       return request(`/api/users/${encodeURIComponent(userId)}/notebook/${encodeURIComponent(entryId)}`, {
         method: "PATCH",
-        token: currentToken(),
+        token,
         body: JSON.stringify(input || {}),
       });
     },

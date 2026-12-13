@@ -371,8 +371,10 @@
   position: sticky;
   top: env(safe-area-inset-top);
   z-index: 3;
-  border-bottom: 1px solid var(--line);
-  background: var(--bg);
+}
+
+.mock-toolbar--active > :is(button, a, .mock-clock) {
+  backdrop-filter: blur(14px);
 }
 
 .mock-clock {

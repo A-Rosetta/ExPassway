@@ -1,6 +1,8 @@
 import { aiCallCooldownError, reserveAiCallStatement } from "./ai-call-cooldown.js";
 import { AuthError } from "./auth-api.js";
 import { readResponsesOutput, usesRayinResponsesStream } from "./responses-output.js";
+import { lunaConfig, requestLunaJson } from "./luna-responses.js";
+import { ModelProviderError, providerFailureStatus } from "./model-json.js";
 import { requestWorkersAiJson } from "./workers-ai-json.js";
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -181,6 +183,7 @@ async function requestFeedback(request, env, apiKey, model, action, instructions
     if (!response.ok) {
       void response.body?.cancel().catch(() => {});
       console.warn("Original practice AI upstream HTTP error", { action, status: response.status });
+      if ([401, 403, 404, 429].includes(response.status)) throw new ModelProviderError("unavailable", response.status);
       throw new AuthError(502, "AI feedback is temporarily unavailable.", "ORIGINAL_AI_UNAVAILABLE");
     }
     const result = await readResponsesOutput(response);
@@ -188,17 +191,19 @@ async function requestFeedback(request, env, apiKey, model, action, instructions
     return JSON.parse(result.output_text);
   } catch (error) {
     if (timeout.aborted) throw new AuthError(504, "AI feedback timed out.", "ORIGINAL_AI_TIMEOUT");
-    if (error instanceof AuthError) throw error;
+    if (error instanceof AuthError || error instanceof ModelProviderError) throw error;
     if (error instanceof SyntaxError) throw invalidResult();
     throw new AuthError(502, "AI feedback is temporarily unavailable.", "ORIGINAL_AI_UNAVAILABLE");
   }
 }
 
 export async function originalPracticeFeedback(request, env, userId, action, question, input) {
+  const preferLuna = env.AI_PROVIDER === "luna";
+  const luna = preferLuna ? lunaConfig(env) : null;
   const apiKey = String(env.OPENAI_API_KEY || "").trim();
   const model = String(env.OPENAI_HINT_MODEL || "").trim();
-  const nativeAvailable = typeof env.BYOD_AI?.run === "function";
-  if (!nativeAvailable && (!apiKey || !model)) {
+  const nativeAvailable = !preferLuna && typeof env.BYOD_AI?.run === "function";
+  if (preferLuna ? !luna : !nativeAvailable && (!apiKey || !model)) {
     if (action === "hint") return studyHint(question, input);
     throw new AuthError(503, "AI feedback is unavailable.", "ORIGINAL_AI_NOT_CONFIGURED");
   }
@@ -219,18 +224,29 @@ export async function originalPracticeFeedback(request, env, userId, action, que
   const validate = (value) => grading
     ? validateGrade(value, grading.parts, grading.answered, input.language)
     : validateHint(value, question, input.language);
+  if (preferLuna) {
+    try {
+      return validate(await requestLunaJson(luna, {
+        request, instructions, content: [{ type: "input_text", text: JSON.stringify(context) }],
+        schema, name: `original_practice_${action}`, maxTokens: action === "hint" ? 1200 : 4500, timeoutMs: TIMEOUT_MS,
+      }));
+    } catch (error) {
+      if (action === "hint" && !request.signal.aborted) return studyHint(question, input);
+      throw originalProviderError(error);
+    }
+  }
   if (nativeAvailable) {
     try {
       return validate(await requestWorkersAiJson(env, {
         request, instructions, context, schema, name: `original_practice_${action}`,
-        maxTokens: action === "hint" ? 400 : 3000,
-        timeoutMs: apiKey && model ? 22000 : TIMEOUT_MS,
+        maxTokens: action === "hint" ? 600 : 3500,
+        timeoutMs: apiKey && model ? 30000 : TIMEOUT_MS,
       }));
     } catch (error) {
-      console.warn("Original practice Workers AI failed", { action, reason: error instanceof AuthError ? error.code : error.name });
+      console.warn("Original practice Workers AI failed", { action, reason: error instanceof ModelProviderError ? error.reason : "invalid-result" });
       if (request.signal.aborted || !apiKey || !model) {
         if (action === "hint" && !request.signal.aborted) return studyHint(question, input);
-        throw new AuthError(502, "AI feedback is temporarily unavailable.", "ORIGINAL_AI_UNAVAILABLE");
+        throw originalProviderError(error);
       }
     }
   }
@@ -240,6 +256,14 @@ export async function originalPracticeFeedback(request, env, userId, action, que
   } catch (error) {
     console.warn("Original practice Responses AI failed", { action, reason: error instanceof AuthError ? error.code : error.name });
     if (action === "hint" && !request.signal.aborted) return studyHint(question, input);
-    throw error;
+    throw originalProviderError(error);
   }
+}
+
+function originalProviderError(error) {
+  if (error instanceof AuthError) return error;
+  const status = providerFailureStatus(error);
+  if (status === 504) return new AuthError(status, "AI feedback timed out.", "ORIGINAL_AI_TIMEOUT");
+  if (status === 503) return new AuthError(status, "The AI service is busy or unavailable. Please try again.", "ORIGINAL_AI_UNAVAILABLE");
+  return invalidResult();
 }

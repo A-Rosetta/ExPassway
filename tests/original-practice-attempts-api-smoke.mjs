@@ -136,6 +136,7 @@ try {
     { revision: -1, attempt: started },
     { revision: 0, attempt: started, userId: "bob" },
     { revision: 0, attempt: { ...started, aiFeedback: "AI content" } },
+    { revision: 0, attempt: { ...started, elapsedMs: 1200 } },
     { revision: 0, attempt: { ...started, fields: { "other-question": "answer" } } },
     { revision: 0, attempt: { ...started, fields: { [key]: "答".repeat(3001) } } },
     { revision: 0, attempt: { ...started, fields: { [graph]: [[[641, 0]]] } } },
@@ -186,7 +187,12 @@ try {
   const choiceKey = exam.questions[0].id;
   const choices = { ...started, fields: { [choiceKey]: 0 } };
   assert.equal((await put({ revision: 0, attempt: { ...choices, fields: { [choiceKey]: "0" } } }, { path: exam.id })).status, 400);
-  assert.equal((await put({ revision: 0, attempt: choices }, { path: exam.id })).data.attempt.fields[choiceKey], 0);
+  for (const elapsedMs of [-1, 1.2, 99_000_000, "1200"]) {
+    assert.equal((await put({ revision: 0, attempt: { ...choices, elapsedMs } }, { path: exam.id })).status, 400);
+  }
+  assert.equal((await put({ revision: 0, attempt: { ...reset, elapsedMs: 0 } }, { path: exam.id })).status, 400);
+  const timedChoice = { ...choices, elapsedMs: 23_000 };
+  assert.deepEqual((await put({ revision: 0, attempt: timedChoice }, { path: exam.id })).data.attempt, timedChoice);
 
   const computingTopic = { code: "9618", path: "computing-topic" };
   const checked = {
@@ -209,7 +215,7 @@ try {
 
   const mixedRubric = { ...submitted, marks: { [`${key}/0`]: true, [`${key}/1`]: false } };
   assert.equal((await put({ revision: 3, attempt: started, previous: mixedRubric })).status, 200);
-  assert.equal((await put({ revision: 1, attempt: { ...choices, finished: true } }, { path: exam.id })).status, 200);
+  assert.equal((await put({ revision: 1, attempt: { ...timedChoice, finished: true } }, { path: exam.id })).status, 200);
   await DB.batch([
     DB.prepare(`INSERT INTO exam_subjects (code, name, asset_key) VALUES ('0625', 'Physics', 'fixture-physics'), ('9618', 'Computer Science', 'fixture-cs')`),
     DB.prepare(`INSERT INTO original_practice_attempts (user_id, subject_code, paper_id, revision, snapshot)

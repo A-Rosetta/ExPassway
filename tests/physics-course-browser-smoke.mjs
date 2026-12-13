@@ -330,8 +330,31 @@ try {
   });
   assert.equal(await page.locator("#mock-q1").getByRole("button", { name: "AI grading" }).count(), 0);
   assert.equal(await answersControl.isEnabled(), true);
-  assert.notEqual(await startToolbar.evaluate((el) => getComputedStyle(el).backgroundColor), "rgba(0, 0, 0, 0)");
+  assert.equal(await startToolbar.evaluate((el) => getComputedStyle(el).backgroundColor), "rgba(0, 0, 0, 0)");
+  assert.equal(await startToolbar.locator("#mockClock").evaluate((el) => getComputedStyle(el).backdropFilter), "blur(14px)");
   assert.match(await page.locator("#mockClock").textContent(), /^(45:00|44:5\d)$/);
+  await page.clock.fastForward(8_000);
+  const beforeBackground = await page.locator("#mockClock").textContent();
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await page.getByText("Progress saved to your account.", { exact: true }).waitFor();
+  await page.clock.fastForward(46 * 60_000);
+  assert.equal(await page.locator("#mockClock").textContent(), beforeBackground);
+  assert.equal(submissions.length, 0, "Background browser time does not cause a submission.");
+  await page.evaluate(() => {
+    delete document.hidden;
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await page.clock.fastForward(4_000);
+  assert.notEqual(await page.locator("#mockClock").textContent(), beforeBackground);
+  const beforePageHide = await page.locator("#mockClock").textContent();
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+  await page.getByText("Progress saved to your account.", { exact: true }).waitFor();
+  await page.clock.fastForward(60_000);
+  assert.equal(await page.locator("#mockClock").textContent(), beforePageHide);
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
   assert.equal(await page.locator(".mock-question").count(), 40);
   assert.equal(await page.getByRole("radio").count(), 160);
   await page.locator("#mock-q40").scrollIntoViewIfNeeded();
@@ -348,9 +371,12 @@ try {
   assert.equal(submissions.length, 0);
   assert.equal(await page.locator("#mock-q2").getByRole("radio", { name: "B. Two" }).isChecked(), true);
   await page.getByText("Progress saved to your account.", { exact: true }).waitFor();
+  const beforeReloadTimer = await page.locator("#mockClock").textContent();
   await page.reload();
   await page.locator("#mock-q1").getByRole("radio", { name: "A. One" }).waitFor();
   assert.equal(await page.locator("#mock-q1").getByRole("radio", { name: "A. One" }).isChecked(), true);
+  assert.match(await page.locator("#mockClock").textContent(), /^44:[0-5]\d$/);
+  assert.ok((await page.locator("#mockClock").textContent()) <= beforeReloadTimer);
   await submit();
   await page.getByText("Score 1 / 40", { exact: true }).waitFor();
   assert.deepEqual(submissions[0].choices, [0, 1, ...Array(38).fill(null)]);
@@ -629,7 +655,7 @@ try {
   await computerMcq.getByText("Please wait 13 seconds before another AI request.").waitFor();
   nextAiFailure = 503;
   await computerHint.click();
-  await computerMcq.getByText("AI feedback is temporarily unavailable. Please try again.").waitFor();
+  await computerMcq.getByText("The AI service is busy or unavailable. Please try again shortly.").waitFor();
   await computerHint.click();
   await computerMcq.getByText("Think about the relationship required by the question.").waitFor();
   const computerAnswers = await save("All practice answers PDF", "expassway-exam-practice-9618-answers.pdf");
@@ -706,10 +732,27 @@ try {
   await choice.evaluate((radio) => { radio.dataset.sameAttemptElement = "true"; });
   await page.getByRole("tab", { name: "Syllabus" }).click();
   assert.equal(await practice.isVisible(), false);
+  const timeOnSubjectTabExit = await page.locator("#mockClock").textContent();
+  await page.clock.fastForward(46 * 60_000);
+  assert.equal(await page.locator("#mockClock").textContent(), timeOnSubjectTabExit);
   assert.equal(new URL(page.url()).searchParams.get("mock"), "1");
   await page.getByRole("tab", { name: "Exam practice" }).click();
   assert.equal(await choice.isChecked(), true);
   assert.equal(await choice.getAttribute("data-same-attempt-element"), "true");
+  const timerValue = async () => {
+    const [minutes, seconds] = (await page.locator("#mockClock").textContent()).split(":").map(Number);
+    return minutes * 60 + seconds;
+  };
+  const timeBeforeLeaving = await timerValue();
+  await practice.getByRole("link", { name: "All papers and topics" }).click();
+  await practice.getByRole("button", { name: "Mock 2", exact: true }).waitFor();
+  const submissionCountOnLeaving = submissions.length;
+  await page.clock.fastForward(46 * 60_000);
+  assert.equal(submissions.length, submissionCountOnLeaving);
+  await page.goBack();
+  await choice.waitFor();
+  assert.equal(await choice.isChecked(), true);
+  assert.ok(Math.abs(await timerValue() - timeBeforeLeaving) <= 2, "Time on the practice index is excluded from the timer.");
 
   await page.locator("#subjectLanguage").click();
   await page.getByRole("button", { name: "交卷", exact: true }).first().waitFor();

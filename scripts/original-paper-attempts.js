@@ -162,6 +162,7 @@ export async function openPaperAttempt({ subject, paperId, timed, getToken, clou
 
   const store = {
     token,
+    flush,
     get attempt() { return data.attempt; },
     get previous() { return data.previous; },
     watch(callback, routeSignal) {
@@ -172,13 +173,13 @@ export async function openPaperAttempt({ subject, paperId, timed, getToken, clou
         void flush();
       }, { once: true });
     },
-    save(attempt, previous = data.previous) {
+    save(attempt, previous = data.previous, { deferSync = false } = {}) {
       if (token !== getToken()) return;
       data = { ...data, attempt, previous, pending: sync };
       persist();
       if (conflict) publish("conflict");
       else if (!sync) publish(localSaved ? "local" : "unsaved");
-      else {
+      else if (!deferSync) {
         publish("saving");
         clearTimeout(timer);
         timer = setTimeout(flush, 550);

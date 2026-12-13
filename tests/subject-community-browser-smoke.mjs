@@ -167,7 +167,6 @@ try {
   const navigation = page.getByRole("tablist", { name: "Subject sections" });
   const practiceTab = navigation.getByRole("tab", { name: "Exam practice" });
   const syllabusTabButton = navigation.getByRole("tab", { name: "Syllabus" });
-  const thresholdTabButton = navigation.getByRole("tab", { name: "Grade thresholds" });
   const forumTabButton = navigation.getByRole("tab", { name: "Subject discussions" });
   const practicePanel = page.getByRole("tabpanel", { name: "Exam practice" });
   await practicePanel.getByRole("link", { name: /Motion practice/ }).waitFor();
@@ -187,16 +186,16 @@ try {
   assert.equal(await currentEdition.locator(".syllabus-topic p").count(), 6);
   assert.equal(await currentEdition.evaluate((details) => details.open), true);
   assert.equal(await syllabusPanel.locator("details[open]").count(), 1);
-  assert.equal(await page.locator("#subjectReadiness").getByText(/Syllabus|Grade thresholds/).count(), 0);
+  assert.equal(await page.locator("#subjectReadiness, #subjectBuilder, [data-view=papers]").count(), 0);
   const heroActions = page.locator(".subject-hero__actions");
   await heroActions.getByRole("link", { name: "Study my document" }).waitFor();
   const assertNavigation = async () => {
     const tabs = await navigation.getByRole("tab").all();
     const bounds = await Promise.all(tabs.map((tab) => tab.boundingBox()));
-    const gaps = bounds.slice(1).map((tab, index) => tab.x - bounds[index].x - bounds[index].width);
-    assert.ok(gaps.every((gap) => gap > 0 && Math.abs(gap - gaps[0]) < 1));
-    assert.ok(bounds.every((tab) => Math.abs(tab.y - bounds[0].y) < 1));
-    assert.equal(await thresholdTabButton.evaluate((tab) => tab.nextElementSibling.dataset.view), "forum");
+    const sameRow = bounds.slice(1).flatMap((tab, index) => Math.abs(tab.y - bounds[index].y) < 1 ? [tab.x - bounds[index].x - bounds[index].width] : []);
+    assert.ok(sameRow.every((gap) => gap > 0 && Math.abs(gap - sameRow[0]) < 1));
+    assert.deepEqual(await navigation.getByRole("tab").evaluateAll((items) => items.map(({ dataset }) => dataset.view)),
+      ["practice", "syllabus", "thresholds", "forum", "notebook", "analysis"]);
   };
   await assertNavigation();
   const actionYs = await heroActions.locator(".btn-secondary").evaluateAll((items) => items.map((item) => item.getBoundingClientRect().y));
@@ -206,9 +205,15 @@ try {
   assert.ok(Math.abs((titleBounds.y + titleBounds.height / 2) - (studyBounds.y + studyBounds.height / 2)) < 2, JSON.stringify({ titleBounds, studyBounds }));
   assert.equal(await page.locator("#subjectSubtitle").count(), 0);
   await currentEdition.locator(".syllabus-topic p").first().waitFor();
+  const saveSyllabus = currentEdition.locator("..").getByRole("button", { name: "Save syllabus PDF" });
+  const [syllabusHeadingBounds, syllabusButtonBounds] = await Promise.all([
+    currentEdition.getByRole("heading", { name: "Exam years 2026–2028" }).boundingBox(), saveSyllabus.boundingBox(),
+  ]);
+  assert.ok(Math.abs(syllabusHeadingBounds.y + syllabusHeadingBounds.height / 2 - syllabusButtonBounds.y - syllabusButtonBounds.height / 2) < 5);
+  assert.ok(syllabusButtonBounds.x > syllabusHeadingBounds.x + syllabusHeadingBounds.width);
   const [syllabusDownload] = await Promise.all([
     page.waitForEvent("download"),
-    currentEdition.getByRole("button", { name: "Save syllabus PDF" }).click(),
+    saveSyllabus.click(),
   ]);
   assert.equal(syllabusDownload.suggestedFilename(), "0625-syllabus-2026-2028-en.pdf");
   const syllabusBytes = await readFile(await syllabusDownload.path());
@@ -240,6 +245,8 @@ try {
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await capture("subject-syllabus-desktop.png");
   await syllabusTabButton.press("End");
+  assert.equal(await navigation.getByRole("tab", { name: "Analysis" }).getAttribute("aria-selected"), "true");
+  await forumTabButton.click();
   assert.equal(await forumTabButton.getAttribute("aria-selected"), "true");
   const forumPanel = page.getByRole("tabpanel", { name: "Subject discussions" });
   const forumLink = forumPanel.getByRole("link", { name: subjectThread.title });
@@ -257,7 +264,8 @@ try {
   assert.equal(await practiceTab.count(), 1);
 
   await page.goto(`${base}/pages/subject.html?subject=0625&view=papers&paper=${pastPaper.slug}`);
-  await page.getByText(pastPaper.slug, { exact: true }).waitFor();
+  await practicePanel.getByRole("link", { name: /Motion practice/ }).waitFor();
+  assert.equal(new URL(page.url()).searchParams.has("paper"), false);
   await page.getByRole("tab", { name: "Grade thresholds" }).click();
   const thresholdPanel = page.getByRole("tabpanel", { name: "Grade thresholds" });
   assert.equal(await thresholdPanel.locator("#subjectThresholdDirectory").evaluate((details) => details.open), true);
@@ -276,7 +284,7 @@ try {
   retired = true;
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${base}/pages/subject.html?subject=0625&view=papers&paper=${pastPaper.slug}`);
-  await page.getByText("Past papers are no longer available", { exact: false }).waitFor();
+  assert.equal(await page.locator("#subjectReadiness, #subjectBuilder, [data-view=papers]").count(), 0);
   assert.equal(await page.getByRole("tab", { name: "Past papers" }).count(), 0);
   await practicePanel.getByRole("link", { name: /Motion practice/ }).waitFor();
   assert.equal(await page.locator("#subjectOriginalPractice").count(), 0);
@@ -293,8 +301,8 @@ try {
   await lookup.click();
   const lookupDialog = page.getByRole("dialog", { name: "China component quick lookup" });
   await lookupDialog.waitFor();
-  const lookupSubject = lookupDialog.getByLabel("Subject");
-  assert.equal(await lookupSubject.inputValue(), subject.code);
+  assert.equal(await lookupDialog.getByLabel("Subject").count(), 0);
+  assert.match(await lookupDialog.locator("#chinaComponentStatus").textContent(), /^0625 · Physics/);
   await lookupDialog.getByRole("row", { name: /Paper 2.*Extended.*22.*Multiple Choice/ }).waitFor();
   const tableFits = await lookupDialog.locator("#chinaComponentTableWrap")
     .evaluate((table) => table.scrollWidth <= table.clientWidth + 1);
@@ -321,11 +329,18 @@ try {
   assert.equal(await lookupDialog.getByRole("link").count(), 0);
   await chinaThresholdSummary.scrollIntoViewIfNeeded();
   await capture("subject-china-threshold-lookup-mobile.png");
-  await lookupSubject.selectOption("0654");
+  await lookupDialog.getByRole("button", { name: "Close component lookup" }).click();
+
+  await page.goto(base + "/pages/subject.html?subject=0654");
+  await lookup.click();
   await weighted.getByRole("columnheader", { name: "A*A*", exact: true }).waitFor();
   await weighted.getByRole("columnheader", { name: "GG", exact: true }).waitFor();
   await weighted.getByRole("cell", { name: "176", exact: true }).waitFor();
-  await lookupSubject.selectOption("9702");
+  assert.match(await lookupDialog.locator("#chinaComponentStatus").textContent(), /^0654/);
+  await lookupDialog.getByRole("button", { name: "Close component lookup" }).click();
+
+  await page.goto(base + "/pages/subject.html?subject=9702");
+  await lookup.click();
   await lookupDialog.getByRole("row", { name: /Paper 3.*AS.*37 \/ 38.*Advanced Practical Skills/ }).waitFor();
   await lookupDialog.getByText("No grade thresholds have been published here for this selection.").waitFor();
   assert.equal(await lookupDialog.getByRole("cell", { name: "145" }).count(), 0);
@@ -346,11 +361,12 @@ try {
   await lookupDialog.getByRole("button", { name: "Close component lookup" }).click();
   await lookupDialog.waitFor({ state: "hidden" });
   await lookup.click();
-  await lookupDialog.getByRole("row", { name: /Paper 2.*Extended.*22.*Multiple Choice/ }).waitFor();
-  assert.equal(await lookupSubject.inputValue(), subject.code);
+  assert.match(await lookupDialog.locator("#chinaComponentStatus").textContent(), /^9702/);
   assert.equal(await chinaDetails.evaluate((details) => details.open), true);
-  await raw.getByRole("cell", { name: "35" }).waitFor();
   assert.equal(physicsChinaRequests, 1);
+  await lookupDialog.getByRole("button", { name: "Close component lookup" }).click();
+  await page.goto(base + "/pages/subject.html?subject=0625");
+  await lookup.click();
   await lookupDialog.getByRole("button", { name: "Close component lookup" }).click();
   await page.locator("#subjectLanguage").click();
   await page.getByRole("heading", { name: "物理", level: 1 }).waitFor();
@@ -358,7 +374,8 @@ try {
   assert.equal(await page.title(), "物理 · 学科中心");
   await page.getByRole("button", { name: "中国卷别快查" }).click();
   const chineseLookup = page.getByRole("dialog", { name: "中国卷别快查" });
-  assert.equal(await chineseLookup.getByLabel("科目").inputValue(), subject.code);
+  assert.equal(await chineseLookup.getByLabel("科目").count(), 0);
+  assert.match(await chineseLookup.locator("#chinaComponentStatus").textContent(), /^0625 · 物理/);
   await chineseLookup.getByRole("row", { name: /Paper 2.*拓展.*22.*选择题/ }).waitFor();
   await capture("subject-china-components-zh-mobile.png");
 
@@ -377,10 +394,8 @@ try {
   for (const code of subjectCodes) {
     await page.goto(`${base}/pages/subject.html?subject=${code}`, { waitUntil: "domcontentloaded" });
     assert.equal(await practiceTab.getAttribute("aria-selected"), "true");
-    for (const [selector, route] of [["#subjectNotebook", "notebook"], ["#subjectAnalysis", "analysis"]]) {
-      await page.waitForFunction(([id, query]) => document.querySelector(id).search === query, [selector, `?subjectCode=${code}`]);
-      assert.equal(await page.locator(selector).getAttribute("href"), `./${route}.html?subjectCode=${code}`);
-    }
+    assert.equal(await navigation.getByRole("tab", { name: "Notebook" }).count(), 1);
+    assert.equal(await navigation.getByRole("tab", { name: "Analysis" }).count(), 1);
     if (practiceSubjects.has(code)) {
       await practicePanel.getByText("Practice by topic", { exact: true }).waitFor();
     } else {
@@ -405,7 +420,8 @@ try {
     assert.equal(await thresholdTab.getByRole("link").count(), 0);
     await page.getByRole("button", { name: "China components" }).click();
     const dialog = page.getByRole("dialog", { name: "China component quick lookup" });
-    assert.equal(await dialog.getByLabel("Subject").inputValue(), code);
+    assert.equal(await dialog.getByLabel("Subject").count(), 0);
+    assert.equal((await dialog.locator("#chinaComponentStatus").textContent()).slice(0, 4), code);
     await dialog.locator("#chinaComponentTableWrap tbody tr").first().waitFor();
     assert.equal(await dialog.getByRole("link").count(), 0);
   }

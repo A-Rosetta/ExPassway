@@ -46,14 +46,27 @@ export async function renderPhysicsMock({ number, set = "1", review, token, sign
 export async function renderPhysicsPaper({
   paper, title, fileId = paper.id, backHref, studyNote, submitPaper, loadSetup, loadAnswers, resetView, signal,
   pdfControl, saveQuestionsPdf, saveAnswersPdf, container, node, say, questionText, diagramUrl, renderTable, statusText, renderAiControls,
-  persistence, replay, noteDownload,
+  persistence, replay, noteDownload, practiceActivity,
 }) {
   const timed = paper.minutes > 0;
   const store = await openPaperAttempt({ ...persistence, paperId: paper.id, timed, signal });
   if (!store || signal.aborted) return;
   const viewingPrevious = Boolean(replay && store.previous);
   const attempt = viewingPrevious ? structuredClone(store.previous) : store.attempt;
-  const save = () => { if (!viewingPrevious) store.save(attempt); };
+  const durationMs = paper.minutes * 60_000;
+  let elapsedMs = timed && attempt.startedAt
+    ? Math.max(0, Math.min(durationMs, attempt.elapsedMs ?? Date.now() - attempt.startedAt))
+    : 0;
+  let runningSince = null;
+  function currentElapsed() {
+    const currentSegment = runningSince === null ? 0 : Math.max(0, performance.now() - runningSince);
+    return Math.min(durationMs, Math.round(elapsedMs + currentSegment));
+  }
+  function save({ deferSync = false } = {}) {
+    if (viewingPrevious || store.attempt !== attempt) return;
+    if (timed && attempt.startedAt) attempt.elapsedMs = currentElapsed();
+    store.save(attempt, undefined, { deferSync });
+  }
 
   const clock = node("span", "mock-clock");
   clock.id = "mockClock";
@@ -229,7 +242,7 @@ export async function renderPhysicsPaper({
 
   let requesting = false;
   let markSheet;
-  const deadline = () => attempt.startedAt + paper.minutes * 60_000;
+  let pageHidden = false;
   function renderControls() {
     const active = Boolean(attempt.startedAt);
     start.hidden = active;
@@ -312,7 +325,12 @@ export async function renderPhysicsPaper({
     if (requesting || markSheet || !attempt.startedAt) return;
     attempt.finished = true;
     requesting = true;
-    if (!restoring) save();
+    if (!restoring) {
+      if (timed) elapsedMs = currentElapsed();
+      runningSince = null;
+      save();
+      void store.flush();
+    }
     renderControls();
     try {
       const choices = paper.questions.filter(({ type }) => type === "mcq").map(({ id }) => attempt.fields[id] ?? null);
@@ -339,23 +357,53 @@ export async function renderPhysicsPaper({
   }
 
   function tick() {
-    if (!attempt.startedAt || attempt.finished || !timed) return;
-    const remaining = Math.max(0, Math.ceil((deadline() - Date.now()) / 1000));
+    if (runningSince === null) return;
+    const elapsed = currentElapsed();
+    const remaining = Math.ceil((durationMs - elapsed) / 1000);
     clock.textContent = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`;
     if (!remaining) void submit();
+    else if (elapsed - (attempt.elapsedMs ?? 0) >= 10_000) save({ deferSync: true });
   }
 
-  start.addEventListener("click", () => { attempt.startedAt = Date.now(); save(); renderControls(); tick(); questions.scrollIntoView(); });
+  function updateTimer() {
+    if (!timed || !attempt.startedAt || attempt.finished) return;
+    const isActive = practiceActivity.active && !document.hidden && !pageHidden && !signal.aborted;
+    if (isActive && runningSince === null) {
+      runningSince = performance.now();
+      tick();
+    } else if (!isActive && runningSince !== null) {
+      elapsedMs = currentElapsed();
+      runningSince = null;
+      save();
+      void store.flush();
+    }
+  }
+
+  start.addEventListener("click", () => {
+    attempt.startedAt = Date.now();
+    save();
+    renderControls();
+    updateTimer();
+    questions.scrollIntoView();
+  });
   finish.addEventListener("click", () => { void submit(attempt.finished); });
   finishBelow.addEventListener("click", () => { void submit(attempt.finished); });
   reset.addEventListener("click", () => { store.save(emptyPaperAttempt(), attempt); resetView(); });
   previous.addEventListener("click", () => resetView(!viewingPrevious));
   renderControls();
   if (attempt.finished) void submit(true);
-  tick();
   if (timed) {
+    practiceActivity.addEventListener("change", updateTimer, { signal });
+    document.addEventListener("visibilitychange", updateTimer, { signal, capture: true });
+    window.addEventListener("pagehide", () => { pageHidden = true; updateTimer(); }, { signal, capture: true });
+    window.addEventListener("pageshow", () => { pageHidden = false; updateTimer(); }, { signal });
     const interval = window.setInterval(tick, 1000);
-    signal?.addEventListener("abort", () => window.clearInterval(interval), { once: true });
+    signal.addEventListener("abort", () => {
+      updateTimer();
+      window.clearInterval(interval);
+    }, { once: true });
+    if (attempt.startedAt && !attempt.finished && attempt.elapsedMs === undefined) save();
+    updateTimer();
   }
 
   function button(text, className = "btn-primary") {

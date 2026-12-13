@@ -16,12 +16,15 @@
       chooseRights: "请选择", ownWork: "材料由我本人创作", approvedWork: "我获得了明确许可，允许本站及其供应商使用 AI 处理材料",
       rightsHelp: "仅可提交符合上述条件的自编或获准材料。Cambridge 试卷、评分细则及其摘录不适用。提交时仅发送选区内的题图。",
       workersAiDisclosure: "提交时，选区内的题图由 Cloudflare Workers AI 处理。原始文件留在浏览器中。",
+      rayinLunaDisclosure: "提交时，选区内的题图由 RayinAI 使用 GPT-5.6 Luna 处理。原始文件留在浏览器中。",
       submit: "获取提示", clear: "清除文档和结果", hint: "提示", steps: "查看分步解析", answer: "查看 AI 参考答案",
       checking: "正在检查访问权限…", loginRequired: "登录后即可打开文档预览。", unavailable: "暂时无法验证你的登录状态，请重新登录后再试。",
       loading: "正在本地预览…", fileType: "请选择 PDF、PNG 或 JPEG 文件。", fileSize: "文件过大，请选择较小的文档。",
       unreadableFile: "无法预览。请尝试未加密的 PDF 或清晰的图片。", invalidCrop: "请选择包含完整题目的有效区域。",
       restrictedPdf: "本地检查识别到 Cambridge 考试资料。请选择自编或明确获准用于 AI 的其他材料。",
       working: "正在生成提示…", failed: "暂时无法生成辅导内容，请稍后再试。", finished: "提示已生成。",
+      providerUnavailable: "AI 辅导服务暂时不可用。选区已保留，请稍后再试。",
+      timeout: "AI 辅导请求超时。选区已保留，可以重试。",
       rate: "请等待 {seconds} 秒后再试。", cleared: "本页的文档和结果已清除。", session: "登录状态已改变，请重新打开此页。",
     },
     en: {
@@ -30,8 +33,11 @@
       unreadableFile: "This file could not be previewed. Try an unencrypted PDF or a clear image.", invalidCrop: "Select a valid area containing the complete question.",
       restrictedPdf: "The local check found Cambridge exam material. Choose other material you created or have explicit permission to process with AI.",
       working: "Preparing a hint…", failed: "Study assistance is temporarily unavailable. Try again shortly.", finished: "Your hint is ready.",
+      providerUnavailable: "The AI study service is temporarily unavailable. Your selection is ready to retry.",
+      timeout: "The AI request timed out. Your selection is ready to retry.",
       rate: "Wait {seconds} seconds before trying again.", cleared: "The document and result have been cleared from this page.", session: "Your sign-in changed. Reopen this page to continue.",
       workersAiDisclosure: "Cloudflare Workers AI processes the selected image when you submit. The original file stays in your browser.",
+      rayinLunaDisclosure: "RayinAI processes the selected image with GPT-5.6 Luna when you submit. The original file stays in your browser.",
     },
   };
 
@@ -47,6 +53,7 @@
   const englishLabels = new Map(Array.from(document.querySelectorAll("[data-byod]"), (node) => [node, node.textContent]));
   let accessToken = "";
   let canAssist = false;
+  let processorDisclosure = "";
   let pdfTask = null;
   let pdfDocument = null;
   let renderTask = null;
@@ -66,6 +73,7 @@
   function translatePage() {
     const lang = i18n.getLanguage();
     for (const [node, english] of englishLabels) node.textContent = messages[lang]?.[node.dataset.byod] || english;
+    byId("Processor").textContent = localize(processorDisclosure);
     document.title = `${byId("Title").textContent} · ExpAssWay`;
     renderStatus();
   }
@@ -91,7 +99,9 @@
     byId("LocalHeading").hidden = available;
     byId("LocalMode").hidden = available;
     for (const id of ["AssistHeading", "RightsField", "RightsHelp", "Submit"]) byId(id).hidden = !available;
-    byId("Processor").hidden = !available || processor !== "cloudflare-workers-ai";
+    processorDisclosure = { "cloudflare-workers-ai": "workersAiDisclosure", "rayin-luna": "rayinLunaDisclosure" }[processor] || "";
+    byId("Processor").hidden = !available || !processorDisclosure;
+    byId("Processor").textContent = localize(processorDisclosure);
     rights.required = available;
     rights.disabled = !available;
     updateSubmit();
@@ -374,13 +384,17 @@
       if (controller.signal.aborted || !verifySession()) return;
       if (response.ok) displayResult(payload.data);
       else if (response.status === 429) setStatus("rate", { error: true, values: { seconds: payload.error?.details?.retryAfterSeconds || 30 } });
-      else if (response.status === 401 || response.status === 403 || response.status === 503) {
+      else if (response.status === 401 || response.status === 403) {
         clearDocument();
         await checkAccess();
+      } else if (response.status === 503) {
+        setStatus("providerUnavailable", { error: true });
+      } else if (response.status === 504) {
+        setStatus("timeout", { error: true });
       } else if (response.status === 413 || response.status === 422) setStatus("invalidCrop", { error: true });
       else setStatus("failed", { error: true });
-    } catch (_error) {
-      if (!controller.signal.aborted) setStatus("failed", { error: true });
+    } catch (error) {
+      if (!controller.signal.aborted) setStatus(error?.name === "TimeoutError" ? "timeout" : "failed", { error: true });
     } finally {
       if (assistance === controller) assistance = null;
       updateSubmit();

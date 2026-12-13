@@ -257,6 +257,7 @@ try {
   globalThis.fetch = async (url, options) => {
     assert.equal(url, "https://www.rayinai.com/v1/responses");
     const modelRequest = JSON.parse(options.body);
+    if (modelRequest.model === "gpt-5.6-luna") assert.equal(options.redirect, "error");
     assert.equal(modelRequest.store, false);
     assert.equal(modelRequest.stream, true);
     const context = JSON.parse(modelRequest.input[0].content[0].text);
@@ -316,7 +317,7 @@ try {
         assert.equal(model, "@cf/google/gemma-4-26b-a4b-it");
         assert.equal(payload.store, false);
         assert.doesNotMatch(payload.messages[1].content, /MOCK_GRADING_ONLY|correctIndex/);
-        return { choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ hint: "Check which quantity the question asks you to compare." }) } }] };
+        return { choices: [{ finish_reason: "stop", message: { content: "```json\n{\"hint\":\"Check which quantity the question asks you to compare.\"}\n```" } }] };
       },
     },
   });
@@ -336,6 +337,23 @@ try {
   assert.equal(invalidHint.status, 200);
   assert.equal(invalidHint.data.source, "study-guide");
   assert.doesNotMatch(invalidHint.data.hint, /correct answer is A/i);
+
+  reserved = false;
+  modelReply = { parts: [{ partId: "a", earnedMarks: 1, feedback: "Correct explanation." }], feedback: "Good." };
+  const lunaEnv = { ...aiEnv, AI_PROVIDER: "luna", BYOD_AI: { run: () => assert.fail("Explicit Luna uses only Rayin") } };
+  const lunaGrade = await ai("9618/ai/grade", written, learner, lunaEnv);
+  assert.equal(lunaGrade.status, 200);
+  assert.equal(lunaGrade.data.earnedMarks, 1);
+  reserved = false;
+  assert.equal((await ai("9618/ai/grade", written, learner, { ...lunaEnv, OPENAI_API_BASE_URL: "https://www.rayinai.com@other.test" })).status, 503);
+  assert.equal(reserved, false);
+  globalThis.fetch = async (_url, { body }) => {
+    assert.equal(JSON.parse(body).model, "gpt-5.6-luna");
+    return new Response("upstream payload must stay private", { status: 404 });
+  };
+  const gated = await ai("9618/ai/grade", written, learner, lunaEnv);
+  assert.equal(gated.status, 503);
+  assert.doesNotMatch(JSON.stringify(gated.error), /upstream payload/);
 } finally {
   globalThis.fetch = originalFetch;
 }

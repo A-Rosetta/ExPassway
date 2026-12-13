@@ -7,6 +7,7 @@ import { reserveAiCallStatement } from "../cloudflare/ai-call-cooldown.js";
 const authSecret = "admissions-smoke-test-only-auth-secret";
 const destinationIds = ["us", "uk", "ca", "au", "sg", "hk", "nl", "de"];
 const miniflare = new Miniflare({ modules: true, script: "export default { fetch: () => new Response() };", d1Databases: { DB: "admissions-test" } });
+const actualFetch = globalThis.fetch;
 
 function auth(user) {
   const iat = Math.floor(Date.now() / 1000);
@@ -43,7 +44,7 @@ try {
       assert(!text.includes("learner-b"));
       assert(!text.includes(authSecret));
       context = JSON.parse(text);
-      return { choices: [{ message: { content: JSON.stringify(modelOutput) }, finish_reason: "stop" }] };
+      return { response: modelOutput };
     },
   } };
   const request = (path, options = {}, overrides = {}) => handleAdmissionsRequest(new Request(`https://example.test/api/admissions/${path}`, options), { ...env, ...overrides });
@@ -103,7 +104,26 @@ try {
   modelOutput = { ...plan, actions: [{ title: "One step", description: "Incomplete" }] };
   assert.equal((await submit(payload, learnerB)).status, 502);
   assert.equal(modelCalls, 2);
+
+  await DB.prepare("UPDATE ai_call_cooldowns SET called_at = 0 WHERE user_id = 'learner-b'").run();
+  const luna = { AI_PROVIDER: "luna", OPENAI_API_KEY: "synthetic-rayin-key", OPENAI_API_BASE_URL: "https://www.rayinai.com" };
+  globalThis.fetch = async (url, { body, redirect }) => {
+    assert.equal(url, "https://www.rayinai.com/v1/responses");
+    assert.equal(redirect, "error");
+    const sent = JSON.parse(body);
+    assert.equal(sent.model, "gpt-5.6-luna");
+    assert.equal(sent.store, false);
+    assert.equal(sent.stream, true);
+    assert.equal(sent.text.format.name, "admissions_plan");
+    assert.doesNotMatch(body, /learner-b|synthetic-rayin-key/);
+    return Response.json({ status: "completed", output_text: JSON.stringify(plan) });
+  };
+  const lunaResult = await submit(payload, learnerB, luna);
+  assert.equal(lunaResult.status, 200);
+  assert.deepEqual((await lunaResult.json()).data.plan, plan);
+  assert.equal(modelCalls, 2);
   console.log("Admissions official destination content, authentication, input validation, model payload privacy, output validation, and shared cooldown passed.");
 } finally {
+  globalThis.fetch = actualFetch;
   await miniflare.dispose();
 }

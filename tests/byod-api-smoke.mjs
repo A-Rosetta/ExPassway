@@ -132,6 +132,56 @@ try {
   assert.equal(bindingCalls, 2);
   assert.equal(calls, 2, "Cloudflare mode never falls back to the Responses processor.");
 
+  const rayin = {
+    ...nativeOptions, BYOD_PROVIDER: "rayin-luna",
+    OPENAI_API_KEY: "synthetic-rayin-key", OPENAI_API_BASE_URL: "https://www.rayinai.com",
+  };
+  assert.deepEqual(await status(another, rayin), { previewAvailable: true, available: true, processor: "rayin-luna" });
+  assert.deepEqual(await status(another, { ...rayin, BYOD_PROCESSOR_APPROVED: "false" }), localOnly);
+  assert.deepEqual(await status(another, { ...rayin, OPENAI_API_KEY: "" }), localOnly);
+  await db.prepare("UPDATE ai_call_cooldowns SET called_at = 0 WHERE user_id = 'another'").run();
+
+  let rayinStatus = 200;
+  globalThis.fetch = async (url, sent) => {
+    assert.equal(url, "https://www.rayinai.com/v1/responses");
+    assert.equal(sent.redirect, "error");
+    const body = JSON.parse(sent.body);
+    assert.equal(body.model, "gpt-5.6-luna");
+    assert.equal(body.store, false);
+    assert.equal(body.stream, true);
+    assert.equal(body.text.format.name, "byod_tutoring");
+    assert.deepEqual(body.input[0].content[1], { type: "input_image", image_url: `data:image/jpeg;base64,${jpeg.toString("base64")}`, detail: "high" });
+    assert.doesNotMatch(sent.body, /another|synthetic-rayin-key/);
+    if (rayinStatus !== 200) return new Response("provider credentials or private details", { status: rayinStatus });
+    const event = { type: "response.completed", response: { output_text: JSON.stringify({ kind: "unclear", message: "Show the whole problem." }) } };
+    return new Response(`data: ${JSON.stringify(event)}\n\n`, { headers: { "Content-Type": "text/event-stream" } });
+  };
+  const luna = await call("assist", another, rayin, withMarker);
+  assert.equal(luna.status, 200);
+  assert.deepEqual((await luna.json()).data, { kind: "unclear", message: "Show the whole problem." });
+
+  for (const [upstream, responseStatus, code] of [[429, 503, "BYOD_PROVIDER_UNAVAILABLE"], [415, 502, "BYOD_PROVIDER_FAILED"]]) {
+    await db.prepare("UPDATE ai_call_cooldowns SET called_at = 0 WHERE user_id = 'another'").run();
+    rayinStatus = upstream;
+    const result = await call("assist", another, rayin, jpeg);
+    assert.equal(result.status, responseStatus);
+    const error = (await result.json()).error;
+    assert.equal(error.code, code);
+    assert.doesNotMatch(JSON.stringify(error), /private details/);
+  }
+  assert.equal(bindingCalls, 2, "Explicit Luna never resends crops to the binding.");
+
+  for (const [providerError, responseStatus, code] of [
+    ["3036: exhausted account allocation", 503, "BYOD_PROVIDER_UNAVAILABLE"],
+    ["3007: inference timed out", 504, "BYOD_PROVIDER_TIMEOUT"],
+  ]) {
+    await db.prepare("UPDATE ai_call_cooldowns SET called_at = 0 WHERE user_id = 'another'").run();
+    const result = await call("assist", another, {
+      ...nativeOptions, BYOD_AI: { run: async () => { throw new Error(providerError); } },
+    }, jpeg);
+    assert.equal(result.status, responseStatus);
+    assert.equal((await result.json()).error.code, code);
+  }
   assert.equal((await call("results/learner", auth)).status, 404, "No result history or share route is exposed.");
   console.log("BYOD API invited and authenticated access, provider isolation, image sanitation, shared cooldown, and result checks passed.");
 } finally {

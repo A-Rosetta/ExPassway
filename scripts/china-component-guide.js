@@ -39,14 +39,6 @@ function makeDialog() {
   intro.id = "chinaComponentDialogIntro";
 
   const controls = create("div", "china-component-controls");
-  const subjectLabel = create("label");
-  const subjectLabelText = create("span", "china-component-control-label");
-  subjectLabel.appendChild(subjectLabelText);
-  const subjectSelect = document.createElement("select");
-  subjectSelect.id = "chinaComponentSubject";
-  subjectSelect.addEventListener("change", () => { state.code = subjectSelect.value; render(); });
-  subjectLabel.appendChild(subjectSelect);
-
   const yearLabel = create("label");
   const yearLabelText = create("span", "china-component-control-label");
   yearLabel.appendChild(yearLabelText);
@@ -72,7 +64,7 @@ function makeDialog() {
   });
   seasonSelect.addEventListener("change", () => { state.season = seasonSelect.value; render(); });
   seasonLabel.appendChild(seasonSelect);
-  controls.append(subjectLabel, yearLabel, seasonLabel);
+  controls.append(yearLabel, seasonLabel);
 
   const status = create("p", "china-component-status");
   status.id = "chinaComponentStatus";
@@ -137,22 +129,14 @@ function renderTable(session) {
 }
 
 function render() {
-  const subjectSelect = document.getElementById("chinaComponentSubject");
   const yearSelect = document.getElementById("chinaComponentYear");
   const seasonSelect = document.getElementById("chinaComponentSeason");
-  subjectSelect.replaceChildren(...subjects.map((subject) => {
-    const option = create("option", "", `${subject.code} · ${isZh() ? subject.nameZh : subject.name} · ${subject.qualification}`);
-    option.value = subject.code;
-    return option;
-  }));
-  if (state.code) subjectSelect.value = state.code;
-  state.code = subjectSelect.value;
   yearSelect.value = String(state.year);
   const seriesLabels = ["subjectSeasonJune", "subjectSeasonMarch", "subjectSeasonNovember"];
   [...seasonSelect.options].forEach((option, index) => { option.textContent = window.ALevelI18n.t(seriesLabels[index]); });
   seasonSelect.value = state.season;
 
-  const subject = subjects.find((entry) => entry.code === state.code) || subjects[0];
+  const subject = subjects.find((entry) => entry.code === state.code);
   const session = getChinaComponentSession(state.code, state.year, state.season);
   document.getElementById("chinaComponentDialogTitle").textContent = text("China component quick lookup", "中国卷别快查");
   document.getElementById("closeChinaComponentGuide").setAttribute("aria-label", text("Close component lookup", "关闭卷别快查"));
@@ -160,7 +144,6 @@ function render() {
     "Mainland China entry components for Cambridge IGCSE and Cambridge International AS & A Level. Confirm your components with your exam centre before registering.",
     "查询剑桥 IGCSE 和国际 AS & A Level 的中国大陆卷别。正式报名之前，请向考点确认所报组件。",
   );
-  document.querySelector("#chinaComponentSubject").previousElementSibling.textContent = text("Subject", "科目");
   document.querySelector("#chinaComponentYear").previousElementSibling.textContent = text("Year", "年份");
   document.querySelector("#chinaComponentSeason").previousElementSibling.textContent = text("Series", "季节");
   document.getElementById("chinaComponentThresholdIntro").textContent = text(
@@ -189,7 +172,8 @@ function setup() {
     button.setAttribute("aria-haspopup", "dialog");
     button.addEventListener("click", () => {
       const code = button.dataset.subjectCode || knownSubject;
-      if (code && subjects.some((subject) => subject.code === code)) state.code = code;
+      if (!subjects.some((subject) => subject.code === code)) return;
+      state.code = code;
       document.getElementById("chinaComponentThresholds").open = true;
       render();
       dialog.showModal();

@@ -34,6 +34,7 @@
       load: "Loading official destination guides…", loadFailed: "Official guides could not be loaded.",
       select: "Select at least one destination.", max: "Four destinations selected.", planLoading: "Building your plan…",
       loginRequired: "Sign in to generate an AI plan.", unavailable: "AI planning is temporarily unavailable. You can still use the official guides.", failed: "AI planning failed. Review the official guides and try again later.",
+      timeout: "The AI request timed out. Your profile is ready to retry.",
       invalid: "Check the intake year, submission month, and profile fields. Remove any identifying or contact details.",
       cooldown: "Wait {seconds} seconds before trying again.",
     },
@@ -53,6 +54,7 @@
       load: "正在加载各目的地官方指南…", loadFailed: "官方指南加载失败。",
       select: "请至少选择一个目的地。", max: "已选择四个目的地。", planLoading: "正在生成规划…",
       loginRequired: "登录后才能生成 AI 规划。", unavailable: "AI 规划暂时不可用，官方指南仍可查看。", failed: "AI 规划生成失败。请查看官方指南，或稍后重试。",
+      timeout: "AI 规划请求超时。已保留填写的资料，可以重试。",
       invalid: "请检查入学年份、提交月份和表单，并移除身份信息或联系方式。", cooldown: "请等待 {seconds} 秒后重试。",
     },
   };
@@ -214,10 +216,10 @@
         showPlanStatus("cooldown", true, seconds);
         return;
       }
-      const key = { 400: "invalid", 401: "loginRequired", 403: "loginRequired", 413: "invalid", 503: "unavailable" }[response.status] || "failed";
+      const key = { 400: "invalid", 401: "loginRequired", 403: "loginRequired", 413: "invalid", 503: "unavailable", 504: "timeout" }[response.status] || "failed";
       showPlanStatus(key, true);
-    } catch (_error) {
-      showPlanStatus("failed", true);
+    } catch (error) {
+      showPlanStatus(error?.name === "TimeoutError" ? "timeout" : "failed", true);
     } finally {
       generate.disabled = false;
     }

@@ -163,6 +163,14 @@ try {
   await page.mouse.up();
   await page.locator("#byodCropBox").waitFor({ timeout: 3000 });
   await page.locator("#byodRights").selectOption("ai-permission");
+  await page.route("**/api/byod/assist", (route) => route.fulfill({
+    status: 503, json: { ok: false, error: { code: "BYOD_PROVIDER_UNAVAILABLE" } },
+  }), { times: 1 });
+  await page.locator("#byodSubmit").click();
+  await page.getByText(/The AI study service is temporarily unavailable/).waitFor();
+  assert.equal(await page.locator("#byodCropBox").isVisible(), true);
+  assert.equal(await page.locator("#byodRights").inputValue(), "ai-permission");
+  assert.equal(await page.locator("#byodSubmit").isEnabled(), true);
   await page.locator("#byodSubmit").click();
   await page.getByText("Include the missing diagram.").waitFor();
   assert(providerRequests[1][0] < 150 && providerRequests[1][1] < 75, "Dragging sets the region sent by the mobile layout.");
@@ -184,7 +192,7 @@ try {
   await page.locator("#byodFull").click();
   await page.locator("#byodCropBox").waitFor();
   await page.locator("#byodForm").evaluate((form) => form.requestSubmit());
-  assert.equal(assistRequests, 2, "Preview-only submission does not call the Worker.");
+  assert.equal(assistRequests, 3, "Preview-only submission does not call the Worker.");
   assert.equal(providerRequests.length, 2, "Preview-only mode never transmits the document.");
   assert.deepEqual(errors, []);
   console.log("BYOD Chromium desktop/mobile local PDF rendering and restricted-text checks, cropped transmission, progressive help, PNG/JPEG, unclear feedback, and account cleanup passed.");

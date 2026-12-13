@@ -284,7 +284,7 @@ function selectQuestion(id, scroll = true) {
 function render() {
   applyPage(); byId("practiceLanguage").textContent = getLanguage() === "en" ? "中文" : "EN";
   byId("practiceStatus").textContent = state.statusKey ? t(state.statusKey) : ""; byId("practiceStatus").classList.toggle("is-error", state.statusError);
-  byId("practiceBack").href = `./subject.html?subject=${encodeURIComponent(state.paper?.subjectCode || "9618")}&view=papers&paper=${encodeURIComponent(paperSlug)}`;
+  byId("practiceBack").href = `./subject.html?subject=${encodeURIComponent(state.paper?.subjectCode || "9618")}`;
   byId("practicePaperCode").textContent = paperSlug;
   byId("practicePaperMeta").textContent = state.paper ? [t("subjectPaperLabel", { number: state.paper.paperNumber }), t("subjectMinutes", { count: state.paper.durationMinutes }), t("subjectMarks", { count: state.paper.totalMarks })].join(" · ") : "";
   const instructions = byId("practiceAnswerInstructions"); instructions.textContent = state.paper?.metadata?.answerInstructions || ""; instructions.hidden = !instructions.textContent;

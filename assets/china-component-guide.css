@@ -19,7 +19,7 @@
 .china-component-dialog__header { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
 .china-component-dialog__header h2 { margin: 3px 0 0; }
 .china-component-dialog__intro { max-width: 700px; margin: 8px 0 20px; color: var(--muted, #687386); line-height: 1.55; }
-.china-component-controls { display: grid; grid-template-columns: minmax(0, 1.7fr) repeat(2, minmax(120px, .8fr)); gap: 12px; margin-bottom: 16px; }
+.china-component-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
 .china-component-controls label { display: grid; gap: 6px; min-width: 0; }
 .china-component-control-label { color: var(--muted, #687386); font-size: .82rem; font-weight: 700; }
 .china-component-controls select { width: 100%; min-width: 0; }
@@ -48,7 +48,6 @@
 .china-component-threshold-notes p { margin: 6px 0; }
 @media (max-width: 700px) {
   .china-component-dialog__shell { padding: 18px; }
-  .china-component-controls { grid-template-columns: 1fr; }
   .china-component-table:not(.china-component-threshold-table) :is(th, td) { padding: 8px 6px; }
   .china-component-table:not(.china-component-threshold-table) :is(th, td):is(:nth-child(2), :nth-child(4)) { white-space: normal; }
   .china-component-thresholds { margin-top: 18px; padding-top: 16px; }
