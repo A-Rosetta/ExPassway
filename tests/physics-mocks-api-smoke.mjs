@@ -366,9 +366,16 @@ try {
     assert.equal(modelRequest.model, "gpt-5.6-luna");
     assert.equal(modelRequest.text.format.name, "original_practice_grade_paper");
     assert.deepEqual(modelRequest.reasoning, { effort: "low" });
-    return { parts: context.questions.flatMap((question) => question.answers.map(({ key, criteria }) => ({
-      key, criteria: criteria.map((_point, index) => index === 0), feedback: "Review the final step.",
-    }))).reverse() };
+    const grades = context.questions.flatMap((question) => question.answers.map(({ key, criteria }) => [key, {
+      criteria: criteria.map((_point, index) => index === 0), feedback: "Review the final step.",
+    }]));
+    const schema = modelRequest.text.format.schema;
+    assert.deepEqual(schema.required, grades.map(([key]) => key));
+    for (const [key, result] of grades) {
+      assert.equal(schema.properties[key].properties.criteria.minItems, result.criteria.length);
+      assert.equal(schema.properties[key].properties.criteria.maxItems, result.criteria.length);
+    }
+    return Object.fromEntries(grades.reverse());
   };
   modelReply = contextGrade;
   const theoryQuestion = theory.data.questions[0].id;
@@ -415,7 +422,7 @@ try {
   assert.equal(computingPaperGrade.status, 200);
   assert.equal(computingPaperGrade.data.earnedMarks, 1);
   reserved = false;
-  modelReply = { parts: [{ key: `${writtenQuestion}/a`, criteria: [true, true], feedback: "Over-award" }] };
+  modelReply = { [`${writtenQuestion}/a`]: { criteria: [true, true], feedback: "Over-award" } };
   assert.equal((await ai("9618/ai/grade-paper", computingSheet, learner, lunaEnv)).error.code, "ORIGINAL_AI_INVALID_RESULT");
 
   reserved = false;

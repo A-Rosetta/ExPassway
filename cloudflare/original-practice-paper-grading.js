@@ -1,5 +1,6 @@
 import { aiCallCooldownError, reserveAiCallStatement } from "./ai-call-cooldown.js";
 import { AuthError } from "./auth-api.js";
+import { ModelProviderError } from "./model-json.js";
 import { compactContext, originalPaperGradingProvider, originalProviderError, readOriginalAiBody } from "./original-practice-ai.js";
 
 const MAX_REQUEST_BYTES = 1_900_000;
@@ -78,26 +79,24 @@ function batchContext(batch) {
 }
 
 function batchSchema(batch) {
+  const properties = Object.fromEntries(batch.map(({ item, key }) => [key, {
+    type: "object", additionalProperties: false, required: ["criteria", "feedback"],
+    properties: {
+      criteria: { type: "array", minItems: item.maxMarks, maxItems: item.maxMarks, items: { type: "boolean" } },
+      feedback: { type: "string" },
+    },
+  }]));
   return {
-    type: "object", additionalProperties: false, required: ["parts"],
-    properties: { parts: { type: "array", items: {
-      type: "object", additionalProperties: false, required: ["key", "criteria", "feedback"],
-      properties: {
-        key: { type: "string", enum: batch.map(({ key }) => key) },
-        criteria: { type: "array", items: { type: "boolean" } },
-        feedback: { type: "string" },
-      },
-    } } },
+    type: "object", additionalProperties: false, required: batch.map(({ key }) => key), properties,
   };
 }
 
 function combineGrade(batch, output) {
   const invalid = new AuthError(502, "AI returned an invalid result. Try again.", "ORIGINAL_AI_INVALID_RESULT");
-  if (!Array.isArray(output?.parts) || output.parts.length !== batch.length) throw invalid;
-  const graded = new Map(output.parts.map((part) => [part?.key, part]));
-  if (graded.size !== batch.length) throw invalid;
+  if (!output || typeof output !== "object" || Array.isArray(output)
+    || Object.keys(output).length !== batch.length) throw invalid;
   for (const { item, key } of batch) {
-    const result = graded.get(key);
+    const result = output[key];
     if (!Array.isArray(result?.criteria) || result.criteria.length !== item.maxMarks
       || result.criteria.some((value) => typeof value !== "boolean")
       || typeof result.feedback !== "string" || !result.feedback.trim() || result.feedback.length > 400) throw invalid;
@@ -132,6 +131,11 @@ async function gradeWritten(request, env, userId, language, written) {
     }));
   } catch (error) {
     controller.abort();
+    console.warn("Original practice paper AI request failed", {
+      reason: error instanceof ModelProviderError ? error.reason
+        : error instanceof AuthError ? error.code : "unexpected",
+      upstreamStatus: error instanceof ModelProviderError && Number.isInteger(error.status) ? error.status : undefined,
+    });
     throw originalProviderError(error);
   }
 }

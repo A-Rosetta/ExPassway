@@ -89,6 +89,7 @@ export async function renderOriginalPaper({
   const score = node("p", "mock-score");
   score.setAttribute("role", "status");
   const grading = renderPaperAiGrading(paper, attempt);
+  grading.action.classList.replace("btn-secondary", "btn-primary");
   const scores = node("div", "mock-score-row");
   scores.append(score, grading.score);
   const toolbar = node("div", "mock-toolbar");
@@ -99,9 +100,11 @@ export async function renderOriginalPaper({
   const back = node("a", "btn-secondary", say("All papers and topics", "所有试卷和考点"));
   back.href = backHref;
   back.dataset.practiceRoute = "";
+  const actions = node("div", "mock-toolbar-actions");
+  actions.append(grading.action, back);
   const trailing = node("div", "mock-toolbar-trailing");
-  trailing.append(reset, clock, back);
-  toolbar.append(start, finish, grading.action, previous, trailing);
+  trailing.append(reset, clock);
+  toolbar.append(start, finish, actions, previous, trailing);
 
   const sheet = node("article", "mock-paper");
   const meta = node("p", "practice-muted", [
@@ -282,6 +285,7 @@ export async function renderOriginalPaper({
     previous.hidden = !store.previous;
     toolbar.classList.toggle("mock-toolbar--active", active && !attempt.finished);
     clock.hidden = !active || (!timed && !attempt.finished);
+    trailing.hidden = reset.hidden && clock.hidden;
     if (attempt.finished) clock.textContent = say("Submitted", "已交卷");
     questions.hidden = !active;
     for (const field of fields) field.disabled = !active || attempt.finished;

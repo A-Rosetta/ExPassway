@@ -251,6 +251,12 @@ export async function originalPracticeFeedback(request, env, userId, action, que
         reasoningEffort: action === "hint" ? "none" : undefined,
       }));
     } catch (error) {
+      console.warn("Original practice Luna request failed", {
+        action,
+        reason: error instanceof ModelProviderError ? error.reason
+          : error instanceof AuthError ? error.code : "unexpected",
+        upstreamStatus: error instanceof ModelProviderError && Number.isInteger(error.status) ? error.status : undefined,
+      });
       if (action === "hint" && !request.signal.aborted) return studyHint(question, input);
       throw originalProviderError(error);
     }

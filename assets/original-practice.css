@@ -374,6 +374,7 @@
 }
 
 .mock-toolbar--active > button,
+.mock-toolbar--active .mock-toolbar-actions > :is(button, a),
 .mock-toolbar--active .mock-toolbar-trailing > :is(button, a, .mock-clock) {
   backdrop-filter: blur(14px);
 }
@@ -398,6 +399,7 @@
 }
 
 .mock-score-row,
+.mock-toolbar-actions,
 .mock-toolbar-trailing {
   display: flex;
   flex-wrap: wrap;
@@ -417,10 +419,14 @@
   display: none;
 }
 
+.mock-toolbar-actions,
+.mock-toolbar-trailing {
+  gap: 8px;
+}
+
 .mock-toolbar-trailing {
   justify-content: flex-end;
   margin-inline-start: auto;
-  gap: 8px;
 }
 
 .mock-toolbar-trailing .mock-clock {

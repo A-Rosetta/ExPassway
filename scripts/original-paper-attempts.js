@@ -15,13 +15,13 @@ export function paperSavePanel({ store, node, say, signal, reload }) {
   panel.append(status, local, account);
   store.watch((state) => {
     status.textContent = {
-      saved: say("Progress saved to your account.", "进度已保存到账号。"),
+      saved: "",
       saving: say("Saving progress…", "正在保存进度…"),
       local: "",
       conflict: say("Your account has a different saved attempt. Choose which progress to keep.", "此设备与账号中的答卷不同。请选择要保留的答卷。"),
       unsaved: say("This device could not save your progress.", "此设备无法保存进度。"),
     }[state];
-    panel.hidden = state === "local" || (!store.attempt.startedAt && !store.previous && !["saving", "conflict", "unsaved"].includes(state));
+    panel.hidden = !status.textContent;
     local.hidden = account.hidden = state !== "conflict";
   }, signal);
   local.addEventListener("click", () => store.keepDevice());

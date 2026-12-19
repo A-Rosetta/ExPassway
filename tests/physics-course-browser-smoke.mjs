@@ -408,7 +408,7 @@ try {
     Object.defineProperty(document, "hidden", { configurable: true, value: true });
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  await page.getByText("Progress saved to your account.", { exact: true }).waitFor();
+  await page.locator(".mock-save-panel").waitFor({ state: "hidden" });
   await page.clock.fastForward(46 * 60_000);
   assert.equal(await page.locator("#mockClock").textContent(), beforeBackground);
   assert.equal(submissions.length, 0, "Background browser time does not cause a submission.");
@@ -420,7 +420,7 @@ try {
   assert.notEqual(await page.locator("#mockClock").textContent(), beforeBackground);
   const beforePageHide = await page.locator("#mockClock").textContent();
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
-  await page.getByText("Progress saved to your account.", { exact: true }).waitFor();
+  await page.locator(".mock-save-panel").waitFor({ state: "hidden" });
   await page.clock.fastForward(60_000);
   assert.equal(await page.locator("#mockClock").textContent(), beforePageHide);
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
@@ -439,7 +439,7 @@ try {
   assert.match(activeAnswers.text, /Worked MCQ explanation\./);
   assert.equal(submissions.length, 0);
   assert.equal(await page.locator("#mock-q2").getByRole("radio", { name: "B. Two" }).isChecked(), true);
-  await page.getByText("Progress saved to your account.", { exact: true }).waitFor();
+  await page.locator(".mock-save-panel").waitFor({ state: "hidden" });
   const beforeReloadTimer = await page.locator("#mockClock").textContent();
   await page.reload();
   await page.locator("#mock-q1").getByRole("radio", { name: "A. One" }).waitFor();
@@ -454,7 +454,16 @@ try {
   assert.equal(await page.locator(".mock-marking:visible").count(), 40);
   const afterSubmitToolbar = page.locator(".mock-toolbar").first();
   const toolbarButtons = await afterSubmitToolbar.locator("button:visible, a:visible, #mockClock:visible").allTextContents();
-  assert.deepEqual(toolbarButtons, ["AI grade this paper", "Start a new attempt", "Submitted", "All papers and topics"]);
+  assert.deepEqual(toolbarButtons, ["AI grade this paper", "All papers and topics", "Start a new attempt", "Submitted"]);
+  assert.equal(await paperGrade.evaluate((button) => button.classList.contains("btn-primary")), true);
+  const gradeAction = await paperGrade.boundingBox();
+  const backAction = await afterSubmitToolbar.getByRole("link", { name: "All papers and topics" }).boundingBox();
+  const retakeAction = await afterSubmitToolbar.getByRole("button", { name: "Start a new attempt" }).boundingBox();
+  const submittedAction = await afterSubmitToolbar.locator("#mockClock").boundingBox();
+  const submittedToolbar = await afterSubmitToolbar.boundingBox();
+  assert.ok(Math.abs(gradeAction.x + gradeAction.width + 8 - backAction.x) < 1);
+  assert.ok(retakeAction.x > backAction.x + backAction.width && submittedAction.x > retakeAction.x);
+  assert.ok(Math.abs(submittedToolbar.x + submittedToolbar.width - submittedAction.x - submittedAction.width) < 1);
   const paperGradeCount = paperGradeRequests.length;
   await paperGrade.click();
   await page.getByText("AI grading score 1 / 40", { exact: true }).waitFor();
@@ -573,8 +582,11 @@ try {
   const checkBounds = await checkRow.locator("input").boundingBox();
   const textBounds = await checkRow.locator("span").boundingBox();
   assert.ok(checkBounds.width <= 18 && textBounds.x > checkBounds.x && Math.abs(textBounds.y - checkBounds.y) < 8);
-  const resumeMessage = page.getByText("Progress saved to your account.", { exact: true });
-  await resumeMessage.waitFor();
+  const savePanel = page.locator(".mock-save-panel");
+  await savePanel.waitFor({ state: "hidden" });
+  assert.equal(storedAttempts.get("Bearer practice-fixture/0625/test-paper-6").attempt.finished, true);
+  assert.doesNotMatch(await savePanel.textContent(), /Progress saved to your account|进度已保存到账号/);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   const submissionCountBeforeReplay = submissions.length;
   await page.reload();
   await page.getByText("Self-assessed score 1 / 40").waitFor();
@@ -582,7 +594,7 @@ try {
   assert.equal(submissions.length, submissionCountBeforeReplay, "Restoring submitted answers does not post another submission.");
   await page.getByRole("button", { name: "Start a new attempt" }).click();
   await page.getByRole("button", { name: "Start timed paper" }).waitFor();
-  await resumeMessage.waitFor();
+  await savePanel.waitFor({ state: "hidden" });
   await page.getByRole("button", { name: "Review previous submission" }).click();
   await page.getByText("Self-assessed score 1 / 40").waitFor();
   assert.equal(await page.getByRole("checkbox", { name: "Award mark 1 for this point." }).first().isDisabled(), true);
@@ -743,7 +755,7 @@ try {
   await computerWritten.getByRole("checkbox", { name: "Selects Title." }).check();
   assert.equal(await computerWritten.getByText("Self-assessed score: 1 / 2", { exact: true }).isVisible(), true);
   assert.equal(await computerWritten.getByRole("heading", { name: "AI grading · 1 / 2" }).isVisible(), true);
-  await computerTopics.getByText("Progress saved to your account.", { exact: true }).waitFor();
+  await computerTopics.locator(".mock-save-panel").waitFor({ state: "hidden" });
   await page.reload();
   await computerWritten.getByText("Self-assessed score: 1 / 2", { exact: true }).waitFor();
   assert.equal(await computerWritten.getByRole("textbox").inputValue(), "SELECT Title FROM Books WHERE ID = 1;");
@@ -924,7 +936,7 @@ try {
   await migratedAnswer.waitFor();
   assert.equal(await migratedAnswer.inputValue(), "SELECT Title FROM Books;");
   assert.equal(await migratedAnswer.isEditable(), true);
-  await page.getByText("Progress saved to your account.", { exact: true }).waitFor();
+  await page.locator(".mock-save-panel").waitFor({ state: "hidden" });
   const migrated = storedAttempts.get(migratedKey);
   assert.equal(migrated.attempt.finished, false);
   assert.equal(migrated.attempt.marks["computer-topic-written/a/0"], true);
@@ -960,7 +972,7 @@ try {
   let codeAnswer = page.locator("#mock-q1 textarea");
   await codeAnswer.fill(programAnswer);
   assert.equal(await codeAnswer.getAttribute("spellcheck"), "false");
-  await page.getByText("Progress saved to your account.", { exact: true }).waitFor();
+  await page.locator(".mock-save-panel").waitFor({ state: "hidden" });
   await page.reload();
   codeAnswer = page.locator("#mock-q1 textarea");
   await codeAnswer.waitFor();
